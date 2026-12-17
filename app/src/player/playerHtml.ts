@@ -4,7 +4,7 @@ export function playerHtml(videoId: string): string {
 <html>
 <head>
 <!-- PC 크기로 그리고 줄여서 보여준다. 유튜브가 띄우는 제목·일시정지 표시가 그만큼 작아진다. -->
-<meta name="viewport" content="width=1280">
+<meta name="viewport" content="width=1920, minimum-scale=0.1">
 <style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000}</style>
 </head>
 <body>

@@ -49,7 +49,7 @@ test('keeps turning captions off while playing', () => {
   expect(p.calls.filter(c => c[1] === 'captions')).toHaveLength(1);
 });
 test('draws the player at desktop size so YouTube overlays stay small', () => {
-  expect(playerHtml('aaaaaaaaaaa')).toContain('content="width=1280"');
+  expect(playerHtml('aaaaaaaaaaa')).toContain('content="width=1920, minimum-scale=0.1"');
 });
 test('turns captions off whenever the player loads them', () => {
   const p = run();
