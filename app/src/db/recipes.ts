@@ -7,6 +7,12 @@ export async function initDb(db: Db): Promise<void> {
   await db.execAsync(
     'CREATE TABLE IF NOT EXISTS recipes (videoId TEXT PRIMARY KEY, createdAt INTEGER NOT NULL, json TEXT NOT NULL)',
   );
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS recipe_state (videoId TEXT PRIMARY KEY, favorite INTEGER DEFAULT 0, viewedAt INTEGER, servings REAL, have TEXT);
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE IF NOT EXISTS shopping (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, amount TEXT, videoId TEXT, dish TEXT, checked INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS pantry (name TEXT PRIMARY KEY);
+  `);
 }
 
 export async function saveRecipe(db: Db, r: Recipe): Promise<void> {
@@ -30,6 +36,7 @@ export async function listRecipes(db: Db): Promise<Recipe[]> {
 
 export async function deleteRecipe(db: Db, videoId: string): Promise<void> {
   await db.runAsync('DELETE FROM recipes WHERE videoId = ?', videoId);
+  await db.runAsync('DELETE FROM recipe_state WHERE videoId = ?', videoId);
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
