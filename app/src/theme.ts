@@ -4,6 +4,8 @@ export const C = {
   sub: '#66726a',
   soft: '#eef2ee',
   line: '#e5eae5',
+  band: '#f1f4f2',
+  onAccSoft: '#cfe3d6',
   acc: '#245c3a',
   onAcc: '#ffffff',
   danger: '#b3261e',

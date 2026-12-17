@@ -23,7 +23,7 @@ test('이미 산 것은 새로 살 양에 더하지 않는다', async () => {
 });
 test('합칠 수 없는 같은 분량도 두 번으로 센다', () => {
   expect(addAmounts(['2~3개', '2~3개'])).toBe('4~6개');
-  expect(addAmounts(['반 개', '반 개'])).toBe('반 개 ×2');
+  expect(addAmounts(['반 개', '반 개'])).toBe('1개');
   expect(addAmounts(['약 200g', '약 200g'])).toBe('약 200g ×2');
   expect(addAmounts(['적당히', '적당히'])).toBe('적당히');
 });

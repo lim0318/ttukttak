@@ -3,9 +3,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
-import Chips from '../../components/Chips';
+import TopBar from '../../components/TopBar';
+import TopTabs from '../../components/TopTabs';
 import {
   addManual,
   clearAll,
@@ -96,10 +96,10 @@ export default function Shopping() {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.top}>
-          <Text style={styles.title}>장보기</Text>
+    <View style={styles.screen}>
+      <TopBar
+        title="장보기"
+        right={
           <View style={styles.headActions}>
             {lines.some(l => l.checked) && (
               <Pressable accessibilityRole="button" hitSlop={10} onPress={() => clearChecked(db).then(reload)}>
@@ -112,9 +112,11 @@ export default function Shopping() {
               </Pressable>
             )}
           </View>
-        </View>
+        }
+      />
+      {lines.length > 0 && <TopTabs options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {lines.length === 0 && <Text style={styles.empty}>레시피에서 '장보기에 담기'를 누르면 여기에 모여요.</Text>}
-        {lines.length > 0 && <Chips options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
         {view === '합쳐 보기'
           ? lines.map(line => row(line, true))
           : groups.map(group => (
@@ -151,30 +153,28 @@ export default function Shopping() {
           <Button title="추가" kind="sub" onPress={add} />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  content: { padding: 20, paddingTop: 12 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  title: { fontSize: 26, fontFamily: F.b, color: C.ink },
-  clear: { fontSize: 14, fontFamily: F.r, color: C.sub },
+  content: { paddingBottom: 24 },
+  clear: { fontSize: 14, fontFamily: F.sb, color: C.onAccSoft },
   empty: { paddingVertical: 32, fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
   done: { opacity: 0.45 },
   headActions: { flexDirection: 'row', gap: 18 },
-  group: { marginTop: 16 },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8, borderBottomWidth: 2, borderBottomColor: C.ink },
+  group: { borderBottomWidth: 8, borderBottomColor: C.band, paddingBottom: 8 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 4 },
   groupName: { fontSize: 17, fontFamily: F.b, color: C.ink },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
   name: { fontSize: 17, fontFamily: F.b, color: C.ink },
   amount: { fontFamily: F.r },
   dishes: { fontSize: 12, fontFamily: F.r, color: C.sub },
-  shop: { paddingHorizontal: 11, paddingVertical: 9, borderRadius: 10, backgroundColor: C.soft },
+  shop: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line },
   shopText: { fontSize: 13, fontFamily: F.sb, color: C.ink },
-  addRow: { flexDirection: 'row', gap: 8, marginTop: 18 },
-  input: { flex: 1, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.soft, fontSize: 15, fontFamily: F.r, color: C.ink },
+  addRow: { flexDirection: 'row', gap: 8, marginTop: 18, paddingHorizontal: 20 },
+  input: { flex: 1, paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.band, fontSize: 15, fontFamily: F.r, color: C.ink },
 });

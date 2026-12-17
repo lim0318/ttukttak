@@ -9,18 +9,18 @@ import Button from '../../components/Button';
 import Chips from '../../components/Chips';
 import { confirmDelete } from '../../components/confirmDelete';
 import { amountLabel } from '../../components/format';
+import { useShop } from '../../components/useShop';
 import { getState, setState, type RecipeState } from '../../db/meta';
 import { deleteRecipe, getRecipe, saveRecipe } from '../../db/recipes';
-import { addFromRecipe } from '../../db/shopping';
-import { baseServings, scaleAmount, servingFactor } from '../../shared/amount';
+import { baseServings, scaleText, servingFactor } from '../../shared/amount';
 import { CATEGORIES, categoryOf, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
 import { NO_EMBED_NOTICE } from '../../shared/notice';
 import { displayName } from '../../shared/title';
 import { C, F, thumb } from '../../theme';
 
-const MULTIPLES = [0.5, 1, 2, 3];
-const MULTIPLE_LABELS: Record<number, string> = { 0.5: '½배', 1: '1배', 2: '2배', 3: '3배' };
+const MULTIPLES = [0.5, 1, 1.5, 2, 3];
+const MULTIPLE_LABELS: Record<number, string> = { 0.5: '½배', 1: '1배', 1.5: '1.5배', 2: '2배', 3: '3배' };
 
 export default function RecipeScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -29,6 +29,7 @@ export default function RecipeScreen() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [state, setLocal] = useState<RecipeState>({ favorite: false, have: [] });
   const [editing, setEditing] = useState(false);
+  const shop = useShop(db);
 
   useFocusEffect(
     useCallback(() => {
@@ -58,17 +59,6 @@ export default function RecipeScreen() {
 
   const toggleHave = (name: string) =>
     update({ have: state.have.includes(name) ? state.have.filter(n => n !== name) : [...state.have, name] });
-
-  const addToShopping = async () => {
-    const items = recipe.ingredients
-      .filter(i => !state.have.includes(i.name))
-      .map(i => ({ name: i.name, amount: scaleAmount(i.amount, factor) }));
-    await addFromRecipe(db, videoId, displayName(recipe), items);
-    Alert.alert('장보기에 담았어요', `재료 ${items.length}개`, [
-      { text: '닫기', style: 'cancel' },
-      { text: '장보기 보기', onPress: () => router.dismissTo('/shopping') },
-    ]);
-  };
 
   const setStepText = (index: number, text: string) =>
     setRecipe({ ...recipe, steps: recipe.steps.map((s, n) => (n === index ? { ...s, text } : s)) });
@@ -137,6 +127,7 @@ export default function RecipeScreen() {
           </>
         )}
 
+        <View style={styles.band} />
         <View style={styles.head}>
           <Text style={styles.heading}>재료</Text>
           <View style={styles.serving}>
@@ -169,20 +160,21 @@ export default function RecipeScreen() {
           );
         })}
 
-        <Text style={[styles.heading, styles.gap]}>순서</Text>
-        {factor !== 1 && <Text style={styles.note}>설명 속 분량은 원래 인분 기준이에요.</Text>}
+        <View style={styles.band} />
+        <Text style={styles.heading}>순서</Text>
+        {factor !== 1 && <Text style={styles.note}>설명 속 계량은 바꿨어요. 개수와 시간은 원래 그대로예요.</Text>}
         {recipe.steps.map((s, n) =>
           editing ? (
             <TextInput key={n} style={styles.input} value={s.text} onChangeText={text => setStepText(n, text)} multiline />
           ) : (
-            <Text key={n} style={styles.body}>{`${n + 1}. ${s.text}`}</Text>
+            <Text key={n} style={styles.body}>{`${n + 1}. ${scaleText(s.text, factor)}`}</Text>
           ),
         )}
         <Text style={[styles.note, styles.gap]}>영상에서 자동으로 정리해서 틀릴 수 있어요.</Text>
         <Button title={editing ? '저장' : '글자 고치기'} kind="sub" onPress={toggleEdit} />
       </ScrollView>
       <View style={styles.footer}>
-        <Button title="장보기에 담기" kind="sub" style={styles.half} onPress={addToShopping} />
+        <Button title="장보기에 담기" kind="sub" style={styles.half} onPress={() => shop(recipe, state)} />
         <Button title="요리 시작" style={styles.half} onPress={() => router.push(`/cook/${videoId}`)} />
       </View>
     </SafeAreaView>
@@ -193,11 +185,12 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   actions: { flexDirection: 'row', gap: 20 },
   content: { padding: 20, gap: 8 },
-  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16, backgroundColor: C.soft },
+  photo: { marginHorizontal: -20, marginTop: -20, aspectRatio: 16 / 9, backgroundColor: C.band },
+  band: { height: 8, marginHorizontal: -20, marginTop: 14, marginBottom: 8, backgroundColor: C.band },
   title: { marginTop: 8, fontSize: 24, fontFamily: F.b, color: C.ink },
   sub: { fontSize: 14, fontFamily: F.r, color: C.sub },
   link: { color: C.ink, textDecorationLine: 'underline' },
-  head: { marginTop: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heading: { fontSize: 18, fontFamily: F.b, color: C.ink },
   gap: { marginTop: 18 },
   serving: { flexDirection: 'row', alignItems: 'center', gap: 14 },

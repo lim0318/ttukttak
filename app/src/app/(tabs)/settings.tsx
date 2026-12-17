@@ -3,8 +3,8 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Chips from '../../components/Chips';
+import TopBar from '../../components/TopBar';
 import { getSettings, setSetting, type Settings } from '../../db/meta';
 import { C, F } from '../../theme';
 
@@ -42,9 +42,9 @@ export default function SettingsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <View style={styles.screen}>
+      <TopBar title="설정" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>설정</Text>
         {toggle('단계 영상 반복', 'autoLoop')}
         {toggle('요리 중 화면 켜 두기', 'keepAwake')}
         <View style={styles.block}>
@@ -60,14 +60,13 @@ export default function SettingsScreen() {
           <Text style={styles.value}>{Constants.expoConfig?.version}</Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  content: { padding: 20, paddingTop: 12 },
-  title: { marginBottom: 12, fontSize: 26, fontFamily: F.b, color: C.ink },
+  content: { paddingHorizontal: 20 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 60, borderBottomWidth: 1, borderBottomColor: C.line },
   block: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   label: { fontSize: 16, fontFamily: F.r, color: C.ink },

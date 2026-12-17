@@ -18,7 +18,7 @@ export default function Button({ title, onPress, disabled, kind = 'main', style 
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  base: { minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   main: { backgroundColor: C.acc },
   sub: { backgroundColor: C.soft },
   off: { opacity: 0.35 },

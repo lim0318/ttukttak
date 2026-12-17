@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Player from '../player/Player';
+import { scaleText } from '../shared/amount';
 import { adjustStep } from '../db/recipes';
 import type { Recipe } from '../shared/recipe';
 import { C, F } from '../theme';
@@ -82,14 +83,14 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         </View>
         <Text style={styles.count}>{`${recipe.steps.length}단계 중 ${index + 1}단계`}</Text>
         {step.dish ? <Text style={styles.count}>{step.dish}</Text> : null}
-        <Text style={[styles.title, size(26)]}>{step.text}</Text>
+        <Text style={[styles.title, size(26)]}>{scaleText(step.text, factor)}</Text>
         {stepIngredients(recipe, step, factor).map((label, n) => (
           <Text key={n} style={[styles.ingredient, size(19)]}>{label}</Text>
         ))}
         {(step.details ?? []).map((detail, n) => (
-          <Text key={n} style={[styles.body, size(17)]}>{`• ${detail}`}</Text>
+          <Text key={n} style={[styles.body, size(17)]}>{`• ${scaleText(detail, factor)}`}</Text>
         ))}
-        {step.tip ? <Text style={[styles.body, size(17)]}>{`팁: ${step.tip}`}</Text> : null}
+        {step.tip ? <Text style={[styles.body, size(17)]}>{`팁: ${scaleText(step.tip, factor)}`}</Text> : null}
         {!blocked && (
           <View style={styles.row}>
             {NUDGES.map(([title, field, delta]) => (

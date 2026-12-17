@@ -1,12 +1,12 @@
-import Feather from '@expo/vector-icons/Feather';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { C, F } from '../../theme';
 
 const TABS = [
   ['index', '홈', 'home'],
   ['favorites', '즐겨찾기', 'heart'],
-  ['shopping', '장보기', 'shopping-bag'],
-  ['settings', '설정', 'sliders'],
+  ['shopping', '장보기', 'bag'],
+  ['settings', '설정', 'settings'],
 ] as const;
 
 export default function TabLayout() {
@@ -25,7 +25,12 @@ export default function TabLayout() {
         <Tabs.Screen
           key={name}
           name={name}
-          options={{ title, tabBarIcon: ({ color }) => <Feather name={icon} size={22} color={color as string} /> }}
+          options={{
+            title,
+            tabBarIcon: ({ color, focused }) => (
+              <Ionicons name={focused ? icon : `${icon}-outline`} size={23} color={color as string} />
+            ),
+          }}
         />
       ))}
     </Tabs>

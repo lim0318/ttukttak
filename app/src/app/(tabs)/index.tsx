@@ -2,12 +2,14 @@ import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
-import Chips from '../../components/Chips';
+import CuisineTiles from '../../components/CuisineTiles';
 import RecipeCard from '../../components/RecipeCard';
 import { recipeMenu } from '../../components/recipeMenu';
+import TopBar from '../../components/TopBar';
+import TopTabs from '../../components/TopTabs';
+import { useShop } from '../../components/useShop';
 import { listStates, type RecipeState } from '../../db/meta';
 import { listRecipes } from '../../db/recipes';
 import { homeSections } from '../../flow/homeList';
@@ -15,11 +17,13 @@ import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { errorMessage } from '../../flow/messages';
 import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
-import { C, F } from '../../theme';
+import { displayName } from '../../shared/title';
+import { C, F, thumb } from '../../theme';
 
 export default function Home() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const shop = useShop(db);
   const { error } = useLocalSearchParams<{ error?: string }>();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [states, setStates] = useState<Record<string, RecipeState>>({});
@@ -46,20 +50,31 @@ export default function Home() {
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
   const menu = (r: Recipe) => recipeMenu(db, r, !!states[r.videoId]?.favorite, reload);
 
+  const card = (r: Recipe) => (
+    <RecipeCard
+      key={r.videoId}
+      recipe={r}
+      style={styles.cell}
+      onPress={() => open(r)}
+      onLongPress={() => menu(r)}
+      onAdd={() => shop(r, states[r.videoId])}
+    />
+  );
+  const tiles = [
+    { name: '모든 나라' },
+    ...cuisines.map(name => ({ name, videoId: recipes.find(r => cuisineOf(r) === name)?.videoId })),
+  ];
+
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.top}>
-          <Text style={styles.brand}>뚝딱</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="레시피 추가"
-            style={styles.plus}
-            onPress={() => router.push('/add')}
-          >
-            <Feather name="plus" size={24} color={C.onAcc} />
+    <View style={styles.screen}>
+      <TopBar
+        title="뚝딱"
+        right={
+          <Pressable accessibilityRole="button" accessibilityLabel="장보기 열기" hitSlop={10} onPress={() => router.push('/shopping')}>
+            <Feather name="shopping-bag" size={24} color={C.onAcc} />
           </Pressable>
-        </View>
+        }
+      >
         <View style={styles.search}>
           <Feather name="search" size={19} color={C.sub} />
           <TextInput
@@ -70,6 +85,15 @@ export default function Home() {
             onChangeText={setQuery}
           />
         </View>
+      </TopBar>
+      {recipes.length > 0 && (
+        <TopTabs
+          options={['모든 종류', ...CATEGORIES]}
+          selected={category === '전체' ? '모든 종류' : category}
+          onSelect={name => setCategory(name === '모든 종류' ? '전체' : name)}
+        />
+      )}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {error === 'not_youtube' && <Text style={styles.error}>유튜브 링크가 아니에요.</Text>}
         {pending.map(job => (
           <View key={job.videoId} style={styles.job}>
@@ -85,56 +109,66 @@ export default function Home() {
         ))}
         {recent && (
           <>
-            <Text style={styles.heading}>최근에 본 요리</Text>
-            <RecipeCard big recipe={recent} onPress={() => open(recent)} onLongPress={() => menu(recent)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={`이어서 보기: ${displayName(recent)}`} onPress={() => open(recent)} onLongPress={() => menu(recent)}>
+              <Image style={styles.hero} source={{ uri: thumb(recent.videoId) }} />
+              <View style={styles.heroText}>
+                <View style={styles.flex}>
+                  <Text style={styles.heroLabel}>최근에 본 요리</Text>
+                  <Text style={styles.heroName} numberOfLines={2}>{displayName(recent)}</Text>
+                </View>
+                <Feather name="chevron-right" size={22} color={C.sub} />
+              </View>
+            </Pressable>
+            <View style={styles.band} />
           </>
         )}
         {cuisines.length > 1 && (
-          <Chips
-            options={['모든 나라', ...cuisines]}
+          <CuisineTiles
+            tiles={tiles}
             selected={picked === '전체' ? '모든 나라' : picked}
             onSelect={name => setCuisine(name === '모든 나라' ? '전체' : name)}
           />
         )}
-        {recipes.length > 0 && (
-          <Chips
-            options={['모든 종류', ...CATEGORIES]}
-            selected={category === '전체' ? '모든 종류' : category}
-            onSelect={name => setCategory(name === '모든 종류' ? '전체' : name)}
-          />
-        )}
-        <View style={styles.grid}>
-          {all.map(r => (
-            <RecipeCard key={r.videoId} recipe={r} style={styles.cell} onPress={() => open(r)} onLongPress={() => menu(r)} />
-          ))}
-        </View>
+        {recipes.length > 0 && <Text style={styles.heading}>{`저장한 요리 ${all.length}`}</Text>}
+        <View style={styles.grid}>{all.map(card)}</View>
         {all.length === 0 && (
           <Text style={styles.empty}>
             {recipes.length === 0
-              ? '유튜브에서 요리 영상을 공유하거나\n+ 를 눌러 링크를 붙여넣어 보세요.'
+              ? "유튜브에서 요리 영상을 공유하거나\n'레시피 추가'에 링크를 붙여넣어 보세요."
               : '찾는 레시피가 없어요.'}
           </Text>
         )}
       </ScrollView>
-    </SafeAreaView>
+      <Pressable accessibilityRole="button" accessibilityLabel="레시피 추가" style={styles.fab} onPress={() => router.push('/add')}>
+        <Feather name="plus" size={20} color={C.onAcc} />
+        <Text style={styles.fabText}>레시피 추가</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  content: { padding: 20, paddingTop: 12, gap: 10 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  brand: { fontSize: 26, fontFamily: F.b, color: C.ink },
-  plus: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.acc, alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15, borderRadius: 12, backgroundColor: C.soft },
-  input: { flex: 1, paddingVertical: 12, fontSize: 15, fontFamily: F.r, color: C.ink },
-  error: { color: C.danger, fontSize: 15, fontFamily: F.r },
-  job: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, borderRadius: 12, backgroundColor: C.soft },
+  content: { paddingBottom: 90 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.bg },
+  input: { flex: 1, paddingVertical: 10, fontSize: 15, fontFamily: F.r, color: C.ink },
+  error: { padding: 20, paddingBottom: 4, color: C.danger, fontSize: 15, fontFamily: F.r },
+  job: { flexDirection: 'row', alignItems: 'center', gap: 8, margin: 16, marginBottom: 0, padding: 14, borderRadius: 8, backgroundColor: C.band },
   flex: { flex: 1 },
   jobTitle: { fontSize: 16, fontFamily: F.sb, color: C.ink },
   jobSub: { fontSize: 13, fontFamily: F.r, color: C.sub },
-  heading: { marginTop: 10, fontSize: 17, fontFamily: F.b, color: C.ink },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
-  cell: { width: '48%' },
-  empty: { paddingVertical: 40, textAlign: 'center', fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub },
+  hero: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.band },
+  heroText: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingVertical: 14 },
+  heroLabel: { fontSize: 13, fontFamily: F.sb, color: C.acc },
+  heroName: { marginTop: 2, fontSize: 19, lineHeight: 26, fontFamily: F.b, color: C.ink },
+  band: { height: 8, backgroundColor: C.band },
+  heading: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, fontSize: 19, fontFamily: F.b, color: C.ink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 16, rowGap: 24 },
+  cell: { width: '48.5%' },
+  empty: { paddingVertical: 48, paddingHorizontal: 20, textAlign: 'center', fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub },
+  fab: {
+    position: 'absolute', right: 16, bottom: 16, height: 52, paddingHorizontal: 20, borderRadius: 26,
+    flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.acc, elevation: 4,
+  },
+  fabText: { fontSize: 16, fontFamily: F.b, color: C.onAcc },
 });

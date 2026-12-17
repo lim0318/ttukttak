@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { useEffect } from 'react';
+import { StatusBar } from 'react-native';
 import { initDb } from '../db/recipes';
 import { seedSamples } from '../dev/seed';
 import { routeForShare } from '../flow/share';
@@ -29,6 +30,7 @@ export default function Layout() {
   if (!loaded && !error) return null;
   return (
     <ShareIntentProvider>
+      <StatusBar barStyle="dark-content" />
       <SQLiteProvider databaseName="ttukttak.db" onInit={setUp}>
         <Stack
           screenOptions={{
