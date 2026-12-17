@@ -20,7 +20,14 @@ for (const url of process.argv.slice(2)) {
   }
   const started = Date.now();
   try {
-    const a = await analyzeVideo(id, { GEMINI_API_KEY: key, GEMINI_MODEL: model });
+    // 실패 원인을 볼 수 있게 원본 응답을 남긴다
+    let calls = 0;
+    const record: typeof fetch = async (input, init) => {
+      const response = await fetch(input, init);
+      writeFileSync(new URL(`${id}.${model}.raw${++calls}.json`, out), await response.clone().text());
+      return response;
+    };
+    const a = await analyzeVideo(id, { GEMINI_API_KEY: key, GEMINI_MODEL: model }, record);
     const took = Math.round((Date.now() - started) / 1000);
     const lines = [
       `# ${id} (${model}, 분석 ${took}초, 영상 ${clock(a.durationSec)}, 요리 영상: ${a.isCooking ? '예' : '아니오'})`,
