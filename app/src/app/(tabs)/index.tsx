@@ -41,7 +41,7 @@ export default function Home() {
   // 저장해 둔 나라만 보여준다. 고른 나라의 레시피가 다 없어지면 전체로 돌아간다.
   const cuisines = CUISINES.filter(c => recipes.some(r => cuisineOf(r) === c));
   const picked = cuisines.some(c => c === cuisine) ? cuisine : '전체';
-  const { recent, favorites, all } = homeSections(recipes, states, query, category, picked);
+  const { recent, all } = homeSections(recipes, states, query, category, picked);
 
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
   const menu = (r: Recipe) => recipeMenu(db, r, !!states[r.videoId]?.favorite, reload);
@@ -89,16 +89,6 @@ export default function Home() {
             <RecipeCard big recipe={recent} onPress={() => open(recent)} onLongPress={() => menu(recent)} />
           </>
         )}
-        {favorites.length > 0 && (
-          <>
-            <Text style={styles.heading}>즐겨찾기</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
-              {favorites.map(r => (
-                <RecipeCard key={r.videoId} recipe={r} style={styles.small} onPress={() => open(r)} onLongPress={() => menu(r)} />
-              ))}
-            </ScrollView>
-          </>
-        )}
         {cuisines.length > 1 && (
           <Chips
             options={['모든 나라', ...cuisines]}
@@ -144,8 +134,6 @@ const styles = StyleSheet.create({
   jobTitle: { fontSize: 16, fontFamily: F.sb, color: C.ink },
   jobSub: { fontSize: 13, fontFamily: F.r, color: C.sub },
   heading: { marginTop: 10, fontSize: 17, fontFamily: F.b, color: C.ink },
-  shelf: { gap: 12 },
-  small: { width: 150 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
   cell: { width: '48%' },
   empty: { paddingVertical: 40, textAlign: 'center', fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub },

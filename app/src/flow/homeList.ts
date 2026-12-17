@@ -12,8 +12,8 @@ export function homeSections(recipes: Recipe[], states: Record<string, RecipeSta
       (category === '전체' || categoryOf(r) === category) &&
       (cuisine === '전체' || cuisineOf(r) === cuisine),
   );
-  if (q) return { recent: null, favorites: [], all };
+  if (q) return { recent: null, all };
   const viewedAt = (r: Recipe) => states[r.videoId]?.viewedAt ?? 0;
   const recent = recipes.filter(r => viewedAt(r) > 0).sort((a, b) => viewedAt(b) - viewedAt(a))[0] ?? null;
-  return { recent, favorites: recipes.filter(r => states[r.videoId]?.favorite), all };
+  return { recent, all };
 }

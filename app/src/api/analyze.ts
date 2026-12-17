@@ -32,7 +32,9 @@ function withoutSingleDish<T extends Pick<Analysis, 'ingredients' | 'steps'>>(a:
 async function analyze(videoId: string, deps: Deps): Promise<Recipe> {
   const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
   const info = await deps.fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`);
-  if ([401, 403, 404].includes(info.status)) throw new ApiError('not_public');
+  // oEmbed 의 401 은 보통 올린 사람이 퍼가기를 막은 영상이다. 유튜브에서는 그대로 보인다.
+  if (info.status === 401) throw new ApiError('no_embed');
+  if ([403, 404].includes(info.status)) throw new ApiError('not_public');
   if (!info.ok) throw new ApiError('analysis_failed');
   const { title, author_name } = await info.json();
 
