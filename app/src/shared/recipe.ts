@@ -1,0 +1,57 @@
+export type Ingredient = { dish?: string; name: string; amount?: string };
+export type Step = {
+  dish?: string;
+  text: string;
+  ingredients: string[];
+  startSec: number;
+  endSec: number;
+  tip?: string;
+};
+export type Analysis = {
+  isCooking: boolean;
+  durationSec: number;
+  servings?: string;
+  ingredients: Ingredient[];
+  steps: Step[];
+};
+export type Recipe = Omit<Analysis, 'isCooking'> & {
+  videoId: string;
+  title: string;
+  channel: string;
+  createdAt: number;
+};
+
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
+const isText = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '';
+const isOptional = (x: unknown) => x === undefined || typeof x === 'string';
+const isSecond = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+
+const isIngredient = (x: unknown) => isObj(x) && isText(x.name) && isOptional(x.amount) && isOptional(x.dish);
+
+const isStep = (x: unknown, durationSec: number) =>
+  isObj(x) &&
+  isText(x.text) &&
+  Array.isArray(x.ingredients) &&
+  x.ingredients.every(isText) &&
+  isSecond(x.startSec) &&
+  isSecond(x.endSec) &&
+  x.startSec < x.endSec &&
+  x.endSec <= durationSec &&
+  isOptional(x.dish) &&
+  isOptional(x.tip);
+
+export function validateAnalysis(x: unknown): { ok: true; value: Analysis } | { ok: false; reason: string } {
+  const fail = (reason: string) => ({ ok: false as const, reason });
+  if (!isObj(x) || typeof x.isCooking !== 'boolean') return fail('not an analysis object');
+  const { durationSec, ingredients, steps } = x;
+  if (!isSecond(durationSec)) return fail('bad durationSec');
+  if (!isOptional(x.servings)) return fail('bad servings');
+  if (!Array.isArray(ingredients) || !ingredients.every(isIngredient)) return fail('bad ingredients');
+  if (!Array.isArray(steps)) return fail('bad steps');
+  if (x.isCooking) {
+    if (steps.length === 0) return fail('no steps');
+    if (!steps.every(s => isStep(s, durationSec))) return fail('bad step');
+  }
+  return { ok: true, value: x as Analysis };
+}
