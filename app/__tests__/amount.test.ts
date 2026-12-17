@@ -26,3 +26,12 @@ test('같은 단위만 더한다', () => {
   expect(addAmounts(['적당히', '적당히'])).toBe('적당히');
   expect(addAmounts([undefined])).toBe('');
 });
+
+test.each([
+  ['1컵 반', 2, '3컵'],
+  ['2큰술 반', 2, '5큰술'],
+  ['1큰술 + 2작은술', 2, '1큰술 + 2작은술'],
+  ['200g(1컵)', 2, '200g(1컵)'],
+  ['1개 반 정도', 2, '1개 반 정도'],
+  ['1/2개 정도', 2, '1개 정도'],
+])('계산을 확신할 수 없으면 그대로: %s', (amount, factor, out) => expect(scaleAmount(amount, factor)).toBe(out));

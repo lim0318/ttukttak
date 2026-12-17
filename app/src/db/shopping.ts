@@ -8,7 +8,7 @@ type Row = { id: number; name: string; amount: string | null; dish: string | nul
 async function insert(db: Db, name: string, amount?: string, videoId?: string, dish?: string): Promise<void> {
   const trimmed = name.trim();
   if (!trimmed) return;
-  const owned = await db.getFirstAsync('SELECT name FROM pantry WHERE name = ?', trimmed);
+  const owned = trimmed === '물' || await db.getFirstAsync('SELECT name FROM pantry WHERE name = ?', trimmed);
   await db.runAsync(
     'INSERT INTO shopping (name, amount, videoId, dish, checked) VALUES (?, ?, ?, ?, ?)',
     trimmed,

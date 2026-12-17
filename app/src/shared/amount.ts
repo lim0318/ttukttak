@@ -14,8 +14,12 @@ const format = (n: number) => String(Math.round(n * 100) / 100);
 function parse(amount: string) {
   const found = amount.match(AMOUNT);
   if (!found) return null;
-  const [, from, to, unit] = found;
-  return { from: value(from), to: to ? value(to) : undefined, unit };
+  const [, from, to, rest] = found;
+  // "1컵 반" 은 1.5컵이다. 그 밖에 숫자나 "반" 이 더 있으면 틀리게 계산할 수 있어 읽지 않는다.
+  const half = !to && rest.match(/^(\s*[^\d\s+()]+)\s*반\s*$/);
+  if (half) return { from: value(from) + 0.5, to: undefined, unit: half[1] };
+  if (/\d|(^|\s)반(\s|$)/.test(rest)) return null;
+  return { from: value(from), to: to ? value(to) : undefined, unit: rest };
 }
 
 export function scaleAmount(amount: string | undefined, factor: number): string | undefined {

@@ -55,6 +55,11 @@ test('설정 기본값과 저장', async () => {
   expect(await getSettings(db)).toEqual({ autoLoop: false, fontScale: 1.3, keepAwake: true });
 });
 
+test('물은 살 것이 아니라 체크되어 들어간다', async () => {
+  await addFromRecipe(db, 'a', '두부조림', [{ name: '물', amount: '1컵' }]);
+  expect(await listShopping(db)).toMatchObject([{ name: '물', checked: true }]);
+});
+
 test('같은 레시피를 두 번 담아도 양이 같다', async () => {
   await addFromRecipe(db, 'a', '두부조림', tofu);
   await addFromRecipe(db, 'a', '두부조림', tofu);
