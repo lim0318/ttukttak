@@ -23,7 +23,7 @@ export default function TopTabs({ options, selected, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.line },
+  bar: { flexGrow: 0, flexShrink: 0, borderBottomWidth: 1, borderBottomColor: C.line },
   row: { paddingHorizontal: 12 },
   tab: { paddingHorizontal: 9, paddingTop: 14, paddingBottom: 11, borderBottomWidth: 3, borderBottomColor: 'transparent' },
   on: { borderBottomColor: C.acc },

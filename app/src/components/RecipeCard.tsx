@@ -29,7 +29,7 @@ export default function RecipeCard({ recipe, onPress, onLongPress, onAdd, style 
 }
 
 const styles = StyleSheet.create({
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 8, backgroundColor: C.band },
+  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: 8, backgroundColor: C.band },
   add: {
     marginTop: 8, height: 38, borderRadius: 8, borderWidth: 1, borderColor: C.line,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
