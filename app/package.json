@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@react-native-firebase/ai": "^27.2.0",
+    "@react-native-firebase/app": "^27.2.0",
+    "@react-native-firebase/app-check": "^27.2.0",
     "expo": "~58.1.4",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",

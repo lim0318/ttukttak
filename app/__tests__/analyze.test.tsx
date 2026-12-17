@@ -11,6 +11,7 @@ jest.mock('expo-router', () => {
     useFocusEffect: (cb: () => void) => useEffect(() => { if (mockFocused) cb(); }),
   };
 });
+jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockRouter }));
 jest.mock('../src/flow/addRecipe', () => ({ addRecipe: jest.fn(async () => 'saved') }));
 

@@ -7,15 +7,13 @@ import Button from '../../components/Button';
 import { addRecipe } from '../../flow/addRecipe';
 
 const MESSAGES: Record<string, string> = {
-  no_server: '분석 서버가 아직 연결되지 않았어요.',
   offline: '인터넷 연결을 확인해 주세요.',
   timeout: '분석이 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.',
   quota: '오늘 쓸 수 있는 분석 횟수를 다 썼어요.',
-  daily_limit: '오늘 쓸 수 있는 분석 횟수를 다 썼어요.',
   not_public: '비공개이거나 볼 수 없는 영상이에요.',
   not_cooking: '요리 영상이 아닌 것 같아요.',
-  unauthorized: '앱 설정이 서버와 맞지 않아요.',
-  busy: '분석 서버가 붐벼요. 잠시 후 다시 시도해 주세요.',
+  unauthorized: '앱 확인(App Check)에 실패했어요.',
+  busy: 'AI 서버가 붐벼요. 잠시 후 다시 시도해 주세요.',
 };
 
 export default function Analyze() {
@@ -36,8 +34,7 @@ export default function Analyze() {
   useEffect(() => {
     const controller = new AbortController();
     setError(undefined);
-    const request = process.env.EXPO_PUBLIC_API_URL ? undefined : async () => Promise.reject(new ApiError('no_server'));
-    addRecipe(db, videoId, controller.signal, request).then(
+    addRecipe(db, videoId, controller.signal).then(
       result => {
         if (result !== 'cancelled') setDone(true);
       },

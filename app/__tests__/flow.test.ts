@@ -1,7 +1,9 @@
-import { ApiError, requestAnalysis } from '../src/api/analyze';
+import { ApiError } from '../src/api/analyze';
+
 import { addRecipe } from '../src/flow/addRecipe';
 import { getRecipe, saveRecipe } from '../src/db/recipes';
 
+jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
 jest.mock('../src/db/recipes', () => {
   const store = new Map();
   return {
@@ -34,13 +36,3 @@ test('errors pass through', async () => {
   await expect(addRecipe(db, 'x', live(), request)).rejects.toMatchObject({ code: 'quota' });
 });
 
-describe('requestAnalysis', () => {
-  test('network failure is offline', async () => {
-    global.fetch = jest.fn(async () => { throw new TypeError('Network request failed'); }) as any;
-    await expect(requestAnalysis('x', live())).rejects.toMatchObject({ code: 'offline' });
-  });
-  test('server error code is kept', async () => {
-    global.fetch = jest.fn(async () => ({ ok: false, json: async () => ({ error: 'not_public' }) })) as any;
-    await expect(requestAnalysis('x', live())).rejects.toMatchObject({ code: 'not_public' });
-  });
-});
