@@ -21,7 +21,16 @@ test('returns a recipe and counts usage', async () => {
   const r = await handle(req(), e, { fetch: oembed(), analyze: analyze() });
   expect(r.status).toBe(200);
   expect(await r.json()).toMatchObject({ videoId: 'dQw4w9WgXcQ', title: '제목', channel: '채널', durationSec: 100 });
-  expect([...e.store.values()]).toEqual(['1']);
+  expect(e.store.get(new Date().toISOString().slice(0, 10))).toBe('1');
+});
+test('a repeated request returns the cached result without calling gemini', async () => {
+  const e = env();
+  const a = analyze();
+  const first = await (await handle(req(), e, { fetch: oembed(), analyze: a })).json();
+  const second = await handle(req(), e, { fetch: oembed(), analyze: a });
+  expect(await second.json()).toEqual(first);
+  expect(a).toHaveBeenCalledTimes(1);
+  expect(e.store.get(new Date().toISOString().slice(0, 10))).toBe('1');
 });
 test('rejects a wrong token', async () =>
   expect(await code(await handle(req(undefined, 'no'), env(), { fetch: oembed(), analyze: analyze() }))).toEqual([401, 'unauthorized']));

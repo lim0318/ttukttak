@@ -11,6 +11,8 @@ export class AnalyzeError extends Error {
 
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
+const RETRY_WITHIN_MS = 100_000;
+
 type Interaction = { steps?: { type?: string; content?: { type?: string; text?: string }[] }[] };
 
 function outputText(body: Interaction): string {
@@ -40,7 +42,10 @@ export async function analyzeVideo(videoId: string, env: GeminiEnv, fetchFn: typ
   };
 
   let reason = '';
+  const started = Date.now();
   for (let attempt = 0; attempt < 2; attempt++) {
+    // 첫 호출이 이미 오래 걸렸으면 앱의 제한 시간을 넘기므로 다시 부르지 않는다.
+    if (attempt > 0 && Date.now() - started > RETRY_WITHIN_MS) break;
     const response = await fetchFn(ENDPOINT, request);
     if (!response.ok) {
       const code = response.status === 429 ? 'quota' : response.status === 503 ? 'busy' : 'upstream';

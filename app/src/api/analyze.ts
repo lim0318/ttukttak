@@ -6,7 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-const TIMEOUT_MS = 240_000;
+const TIMEOUT_MS = 300_000;
 
 export async function requestAnalysis(videoId: string, signal: AbortSignal): Promise<Recipe> {
   const controller = new AbortController();

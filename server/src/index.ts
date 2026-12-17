@@ -22,6 +22,10 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   const videoId = body?.videoId;
   if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return error(400, 'bad_request');
 
+  // 앱이 제한 시간을 넘겨 다시 요청해도 같은 분석에 한도를 또 쓰지 않는다.
+  const cached = await env.USAGE.get(`recipe:${videoId}`);
+  if (cached) return Response.json(JSON.parse(cached));
+
   const day = new Date().toISOString().slice(0, 10);
   const used = Number((await env.USAGE.get(day)) ?? 0);
   if (used >= Number(env.DAILY_LIMIT)) return error(429, 'daily_limit');
@@ -38,6 +42,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
     const { isCooking, ...analysis } = await deps.analyze(videoId, env);
     if (!isCooking) return error(422, 'not_cooking');
     const recipe: Recipe = { ...analysis, videoId, title, channel: author_name, createdAt: Date.now() };
+    await env.USAGE.put(`recipe:${videoId}`, JSON.stringify(recipe), { expirationTtl: 604_800 });
     return Response.json(recipe);
   } catch (e) {
     if (e instanceof AnalyzeError && e.code === 'quota') return error(429, 'quota');

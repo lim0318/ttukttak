@@ -29,6 +29,14 @@ test('retries once on invalid output', async () => {
   expect(f).toHaveBeenCalledTimes(2);
 });
 
+test('does not retry when the first call was already slow', async () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValueOnce(0).mockReturnValue(101_000);
+  const f = vi.fn(async () => reply({ nope: true }));
+  await expect(analyzeVideo('dQw4w9WgXcQ', env, f)).rejects.toMatchObject({ code: 'bad_output' });
+  expect(f).toHaveBeenCalledTimes(1);
+  now.mockRestore();
+});
+
 test('fails after two invalid outputs', async () => {
   const f = vi.fn(async () => reply({ nope: true }));
   await expect(analyzeVideo('dQw4w9WgXcQ', env, f)).rejects.toMatchObject({ code: 'bad_output' });

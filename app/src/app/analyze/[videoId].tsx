@@ -1,6 +1,6 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../api/analyze';
 import Button from '../../components/Button';
@@ -24,6 +24,14 @@ export default function Analyze() {
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+  const [done, setDone] = useState(false);
+
+  // 분석 중에 다른 화면이 위에 열렸으면, 이 화면으로 돌아왔을 때 이동한다.
+  useFocusEffect(
+    useCallback(() => {
+      if (done) router.replace(`/recipe/${videoId}`);
+    }, [done, router, videoId]),
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,12 +39,12 @@ export default function Analyze() {
     const request = process.env.EXPO_PUBLIC_API_URL ? undefined : async () => Promise.reject(new ApiError('no_server'));
     addRecipe(db, videoId, controller.signal, request).then(
       result => {
-        if (result !== 'cancelled') router.replace(`/recipe/${videoId}`);
+        if (result !== 'cancelled') setDone(true);
       },
       e => setError(e instanceof ApiError ? e.code : 'analysis_failed'),
     );
     return () => controller.abort();
-  }, [db, videoId, router, attempt]);
+  }, [db, videoId, attempt]);
 
   return (
     <View style={styles.screen}>
