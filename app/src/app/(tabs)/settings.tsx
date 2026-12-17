@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import Chips from '../../components/Chips';
+import { TAB_SPACE } from '../../components/TabBar';
 import TopBar from '../../components/TopBar';
 import { getSettings, setSetting, type Settings } from '../../db/meta';
 import { C, F } from '../../theme';
@@ -66,7 +67,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  content: { paddingHorizontal: 20 },
+  content: { paddingHorizontal: 20, paddingBottom: TAB_SPACE },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 60, borderBottomWidth: 1, borderBottomColor: C.line },
   block: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   label: { fontSize: 16, fontFamily: F.r, color: C.ink },

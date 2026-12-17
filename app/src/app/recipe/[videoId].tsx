@@ -29,6 +29,7 @@ export default function RecipeScreen() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [state, setLocal] = useState<RecipeState>({ favorite: false, have: [] });
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState('재료');
   const shop = useShop(db);
 
   useFocusEffect(
@@ -77,30 +78,55 @@ export default function RecipeScreen() {
     saveRecipe(db, next);
   };
 
+  const more = () =>
+    Alert.alert(displayName(recipe), undefined, [
+      { text: '글자 고치기', onPress: () => setEditing(true) },
+      { text: '삭제', style: 'destructive', onPress: remove },
+      { text: '닫기', style: 'cancel' },
+    ]);
+  const showSteps = tab === '순서' || editing;
+
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen
         options={{
           headerRight: () => (
-            <View style={styles.actions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="즐겨찾기"
-                accessibilityState={{ selected: state.favorite }}
-                hitSlop={10}
-                onPress={() => update({ favorite: !state.favorite })}
-              >
-                <Ionicons name={state.favorite ? 'heart' : 'heart-outline'} size={25} color={state.favorite ? C.acc : C.sub} />
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="삭제" hitSlop={10} onPress={remove}>
-                <Feather name="trash-2" size={22} color={C.sub} />
-              </Pressable>
-            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
+              <Feather name="more-horizontal" size={24} color={C.ink} />
+            </Pressable>
           ),
         }}
       />
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.who}>
+          <Image style={styles.avatar} source={{ uri: thumb(videoId) }} />
+          <View style={styles.flex}>
+            {recipe.channel ? <Text style={styles.channel}>{recipe.channel}</Text> : null}
+            <Text style={styles.sub}>{`${cuisineOf(recipe)}, ${categoryOf(recipe)}`}</Text>
+          </View>
+          <Text accessibilityRole="link" style={styles.link} onPress={() => Linking.openURL(`https://youtu.be/${videoId}`)}>
+            원본 영상 보기
+          </Text>
+        </View>
         <Image style={styles.photo} source={{ uri: thumb(videoId) }} />
+        <View style={styles.acts}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="즐겨찾기"
+            accessibilityState={{ selected: state.favorite }}
+            hitSlop={10}
+            onPress={() => update({ favorite: !state.favorite })}
+          >
+            <Ionicons name={state.favorite ? 'heart' : 'heart-outline'} size={28} color={state.favorite ? C.acc : C.ink} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="장보기에 담기" hitSlop={10} onPress={() => shop(recipe, state)}>
+            <Ionicons name="bag-outline" size={26} color={C.ink} />
+          </Pressable>
+          <Pressable accessibilityRole="button" style={styles.cook} onPress={() => router.push(`/cook/${videoId}`)}>
+            <Feather name="play" size={14} color={C.onAcc} />
+            <Text style={styles.cookText}>요리 시작</Text>
+          </Pressable>
+        </View>
         {editing ? (
           <TextInput
             style={styles.input}
@@ -111,12 +137,6 @@ export default function RecipeScreen() {
           <Text style={styles.title}>{displayName(recipe)}</Text>
         )}
         {recipe.dishName && recipe.dishName !== recipe.title ? <Text style={styles.sub}>{recipe.title}</Text> : null}
-        <Text style={styles.sub}>
-          {recipe.channel ? `${recipe.channel}  ` : ''}
-          <Text style={styles.link} onPress={() => Linking.openURL(`https://youtu.be/${videoId}`)}>
-            원본 영상 보기
-          </Text>
-        </Text>
         {recipe.noEmbed && (
           <Text style={styles.blocked}>{NO_EMBED_NOTICE} 요리할 때 단계마다 유튜브에서 그 장면부터 열 수 있어요.</Text>
         )}
@@ -127,9 +147,18 @@ export default function RecipeScreen() {
           </>
         )}
 
-        <View style={styles.band} />
-        <View style={styles.head}>
-          <Text style={styles.heading}>재료</Text>
+        <View style={styles.tabs}>
+          {['재료', '순서'].map(name => (
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityState={{ selected: tab === name }}
+              style={[styles.tab, tab === name && styles.tabOn]}
+              onPress={() => setTab(name)}
+            >
+              <Text style={[styles.tabText, tab === name && styles.tabTextOn]}>{name}</Text>
+            </Pressable>
+          ))}
           <View style={styles.serving}>
             <Pressable accessibilityRole="button" accessibilityLabel="줄이기" style={styles.round} onPress={() => change(-1)}>
               <Feather name="minus" size={18} color={C.ink} />
@@ -140,6 +169,8 @@ export default function RecipeScreen() {
             </Pressable>
           </View>
         </View>
+        {!showSteps && (
+          <>
         <Text style={styles.note}>집에 있는 재료를 눌러 두면 장보기에서 빠져요.</Text>
         {recipe.ingredients.map((i, n) => {
           const have = state.have.includes(i.name);
@@ -160,8 +191,10 @@ export default function RecipeScreen() {
           );
         })}
 
-        <View style={styles.band} />
-        <Text style={styles.heading}>순서</Text>
+          </>
+        )}
+        {showSteps && (
+          <>
         {factor !== 1 && <Text style={styles.note}>설명 속 계량은 바꿨어요. 개수와 시간은 원래 그대로예요.</Text>}
         {recipe.steps.map((s, n) =>
           editing ? (
@@ -170,38 +203,42 @@ export default function RecipeScreen() {
             <Text key={n} style={styles.body}>{`${n + 1}. ${scaleText(s.text, factor)}`}</Text>
           ),
         )}
+          </>
+        )}
         <Text style={[styles.note, styles.gap]}>영상에서 자동으로 정리해서 틀릴 수 있어요.</Text>
-        <Button title={editing ? '저장' : '글자 고치기'} kind="sub" onPress={toggleEdit} />
+        {editing && <Button title="저장" onPress={toggleEdit} />}
       </ScrollView>
-      <View style={styles.footer}>
-        <Button title="장보기에 담기" kind="sub" style={styles.half} onPress={() => shop(recipe, state)} />
-        <Button title="요리 시작" style={styles.half} onPress={() => router.push(`/cook/${videoId}`)} />
-      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  actions: { flexDirection: 'row', gap: 20 },
-  content: { padding: 20, gap: 8 },
-  photo: { marginHorizontal: -20, marginTop: -20, aspectRatio: 16 / 9, backgroundColor: C.band },
-  band: { height: 8, marginHorizontal: -20, marginTop: 14, marginBottom: 8, backgroundColor: C.band },
-  title: { marginTop: 8, fontSize: 24, fontFamily: F.b, color: C.ink },
-  sub: { fontSize: 14, fontFamily: F.r, color: C.sub },
-  link: { color: C.ink, textDecorationLine: 'underline' },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heading: { fontSize: 18, fontFamily: F.b, color: C.ink },
+  content: { paddingHorizontal: 16, paddingBottom: 32, gap: 8 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.band },
+  flex: { flex: 1 },
+  channel: { fontSize: 15, fontFamily: F.sb, color: C.ink },
+  photo: { marginHorizontal: -16, aspectRatio: 4 / 3, backgroundColor: C.band },
+  acts: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingVertical: 4 },
+  cook: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 18, height: 44, borderRadius: 10, backgroundColor: C.acc },
+  cookText: { fontSize: 16, fontFamily: F.b, color: C.onAcc },
+  title: { fontSize: 20, fontFamily: F.b, color: C.ink },
+  sub: { fontSize: 13, fontFamily: F.r, color: C.sub },
+  link: { fontSize: 13, fontFamily: F.r, color: C.ink, textDecorationLine: 'underline' },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line },
+  tab: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 999, backgroundColor: C.band },
+  tabOn: { backgroundColor: C.ink },
+  tabText: { fontSize: 14, fontFamily: F.sb, color: C.ink },
+  tabTextOn: { color: C.bg },
+  serving: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  round: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.band, alignItems: 'center', justifyContent: 'center' },
+  people: { minWidth: 46, textAlign: 'center', fontSize: 15, fontFamily: F.b, color: C.ink },
   gap: { marginTop: 18 },
-  serving: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  round: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
-  people: { minWidth: 48, textAlign: 'center', fontSize: 16, fontFamily: F.b, color: C.ink },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line },
   body: { flexShrink: 1, fontSize: 16, lineHeight: 25, fontFamily: F.r, color: C.ink },
   owned: { color: C.sub },
   blocked: { marginTop: 8, padding: 14, borderRadius: 12, backgroundColor: C.soft, fontSize: 14, lineHeight: 22, fontFamily: F.r, color: C.ink },
   note: { fontSize: 13, fontFamily: F.r, color: C.sub },
   input: { fontSize: 16, fontFamily: F.r, color: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 10 },
-  footer: { flexDirection: 'row', gap: 10, padding: 12 },
-  half: { flex: 1, minHeight: 60 },
 });

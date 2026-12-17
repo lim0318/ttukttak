@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
 import Home from '../src/app/(tabs)/index';
 import CookView from '../src/components/CookView';
-import { addFromRecipe } from '../src/db/shopping';
 import type { Recipe } from '../src/shared/recipe';
 
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
@@ -21,7 +20,6 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
 jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
-jest.mock('../src/db/shopping', () => ({ addFromRecipe: jest.fn(async () => {}) }));
 jest.mock('../src/db/recipes', () => ({
   listRecipes: jest.fn(async () => [
     {
@@ -37,11 +35,11 @@ jest.mock('../src/db/meta', () => ({
   setState: jest.fn(),
 }));
 
-test('홈 카드에서 바로 장보기에 담으면 고른 인분으로, 집에 있는 것은 빼고 담는다', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+test('홈은 사진 격자라 누르면 바로 레시피가 열린다', async () => {
   await render(<Home />);
-  await fireEvent.press(await screen.findByRole('button', { name: '두부조림 장보기에 담기' }));
-  expect(addFromRecipe).toHaveBeenCalledWith(mockDb, 'a', '두부조림', [{ name: '두부', amount: '3/4모' }]);
+  await fireEvent.press(await screen.findByRole('button', { name: '두부조림' }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/recipe/a');
+  expect(screen.queryByRole('button', { name: /담기/ })).toBeNull();
 });
 
 test('레시피 추가 버튼으로 링크 넣는 화면을 연다', async () => {
@@ -66,7 +64,7 @@ test('검색어를 넣으면 유튜브에서 찾는 버튼이 나오고, 홈 위
   await screen.findByRole('button', { name: '레시피 추가' });
   expect(screen.queryByRole('button', { name: '장보기 열기' })).toBeNull();
   expect(screen.queryByRole('button', { name: /유튜브에서/ })).toBeNull();
-  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료로 찾기'), ' 김치찌개 ');
+  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료'), ' 김치찌개 ');
   await fireEvent.press(screen.getByRole('button', { name: "유튜브에서 '김치찌개' 찾기" }));
   expect(open).toHaveBeenCalledWith(`https://www.youtube.com/results?search_query=${encodeURIComponent('김치찌개 레시피')}`);
 });

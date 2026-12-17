@@ -4,7 +4,7 @@ import CookView from '../src/components/CookView';
 import { getSettings, setSetting } from '../src/db/meta';
 import { initDb, type Db } from '../src/db/recipes';
 import { addFromRecipe, addManual, clearAll, listByDish, listShopping, removeDish, setPantry } from '../src/db/shopping';
-import { homeSections } from '../src/flow/homeList';
+import { homeList } from '../src/flow/homeList';
 import { playerHtml } from '../src/player/playerHtml';
 import { cuisineOf } from '../src/shared/category';
 import { validateAnalysis, type Recipe } from '../src/shared/recipe';
@@ -55,9 +55,9 @@ const make = (videoId: string, cuisine?: string, category?: string): Recipe => (
 test('나라와 종류를 함께 거른다', () => {
   const list = [make('a', '한식', '밥'), make('b', '베트남', '면'), make('c', undefined, '면')];
   expect(cuisineOf(list[2])).toBe('기타');
-  expect(homeSections(list, {}, '', '전체', '베트남').all).toEqual([list[1]]);
-  expect(homeSections(list, {}, '', '면', '전체').all).toEqual([list[1], list[2]]);
-  expect(homeSections(list, {}, '', '밥', '베트남').all).toEqual([]);
+  expect(homeList(list, '', '전체', '베트남')).toEqual([list[1]]);
+  expect(homeList(list, '', '면', '전체')).toEqual([list[1], list[2]]);
+  expect(homeList(list, '', '밥', '베트남')).toEqual([]);
 });
 
 test('cuisine 은 글이어야 한다', () => {

@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
+import { TAB_SPACE } from '../../components/TabBar';
 import TopBar from '../../components/TopBar';
 import TopTabs from '../../components/TopTabs';
 import {
@@ -159,8 +160,8 @@ export default function Shopping() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  content: { paddingBottom: 24 },
-  clear: { fontSize: 14, fontFamily: F.sb, color: C.onAccSoft },
+  content: { paddingBottom: TAB_SPACE },
+  clear: { fontSize: 14, fontFamily: F.sb, color: C.sub },
   empty: { paddingVertical: 32, fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
   done: { opacity: 0.45 },

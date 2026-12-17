@@ -43,7 +43,7 @@ export default function Layout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="add" options={{ title: '레시피 추가' }} />
           <Stack.Screen name="analyze/[videoId]" options={{ title: '가져오기' }} />
-          <Stack.Screen name="recipe/[videoId]" options={{ title: '' }} />
+          <Stack.Screen name="recipe/[videoId]" options={{ title: '레시피', headerTitleAlign: 'center' }} />
           <Stack.Screen name="cook/[videoId]" options={{ title: '' }} />
         </Stack>
         <ShareHandler />
