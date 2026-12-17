@@ -14,6 +14,7 @@ function run() {
     seekTo: (s: number) => calls.push(['seek', s]),
     playVideo: () => calls.push(['play']),
     getPlayerState: () => state,
+    unloadModule: (name: string) => calls.push(['unload', name]),
   };
   const win: any = { ReactNativeWebView: { postMessage: (m: string) => messages.push(JSON.parse(m)) } };
   const YT = { Player: function (_: string, o: any) { events = o.events; return player; }, PlayerState: { ENDED: 0 } };
@@ -38,8 +39,24 @@ test('looping does not press play again, so the controls stay hidden', () => {
   const p = run();
   p.win.setSegment(10, 20);
   p.at(21.2);
-  expect(p.calls).toEqual([['seek', 9]]);
+  expect(p.calls.filter(c => c[0] !== 'unload')).toEqual([['seek', 9]]);
   expect(playerHtml('aaaaaaaaaaa')).toContain('controls: 0');
+});
+test('keeps turning captions off while playing', () => {
+  const p = run();
+  p.win.setSegment(10, 20);
+  p.at(15);
+  expect(p.calls.filter(c => c[1] === 'captions')).toHaveLength(1);
+});
+test('draws the player at desktop size so YouTube overlays stay small', () => {
+  expect(playerHtml('aaaaaaaaaaa')).toContain('content="width=1280"');
+});
+test('turns captions off whenever the player loads them', () => {
+  const p = run();
+  p.calls.length = 0;
+  p.events.onApiChange();
+  p.events.onStateChange({ data: 1 });
+  expect(p.calls.filter(c => c[1] === 'captions')).toHaveLength(2);
 });
 test('seeks immediately on a new segment and clamps to the video', () => {
   const p = run();
@@ -55,7 +72,7 @@ test('replays when the video ends and reports errors', () => {
   p.calls.length = 0;
   p.setState(0);
   p.events.onStateChange({ data: 0 });
-  expect(p.calls).toEqual([['seek', 89], ['play']]);
+  expect(p.calls.filter(c => c[0] !== 'unload')).toEqual([['seek', 89], ['play']]);
   p.events.onError({ data: 150 });
   expect(p.messages).toEqual([{ type: 'error', code: 150 }]);
 });

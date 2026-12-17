@@ -3,7 +3,8 @@ export function playerHtml(videoId: string): string {
   return `<!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PC 크기로 그리고 줄여서 보여준다. 유튜브가 띄우는 제목·일시정지 표시가 그만큼 작아진다. -->
+<meta name="viewport" content="width=1280">
 <style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000}</style>
 </head>
 <body>
@@ -15,6 +16,8 @@ export function playerHtml(videoId: string): string {
   function to() { var d = player.getDuration() || Infinity; return Math.min(d, segment[1] + 1); }
   // 재생 중에 playVideo 를 또 부르면 조작 버튼이 다시 뜬다.
   function restart() { player.seekTo(from(), true); if (player.getPlayerState() !== 1) player.playVideo(); }
+  // 유튜브 자막 끄기. 문서에 없는 방법이라 유튜브가 바꾸면 다시 나올 수 있다.
+  function noCaptions() { if (player.unloadModule) { player.unloadModule('captions'); player.unloadModule('cc'); } }
   window.setSegment = function (start, end) {
     segment = [start, end];
     if (ready) restart();
@@ -26,14 +29,16 @@ export function playerHtml(videoId: string): string {
       height: '100%',
       playerVars: { controls: 0, autoplay: 1, playsinline: 1, rel: 0 },
       events: {
-        onReady: function () { ready = true; if (segment) restart(); },
-        onStateChange: function (e) { if (e.data === YT.PlayerState.ENDED && segment) restart(); },
+        onReady: function () { ready = true; noCaptions(); if (segment) restart(); },
+        onApiChange: noCaptions,
+        onStateChange: function (e) { if (e.data === 1) noCaptions(); if (e.data === YT.PlayerState.ENDED && segment) restart(); },
         onError: function (e) { post({ type: 'error', code: e.data }); }
       }
     });
   };
   setInterval(function () {
     if (!ready || !segment) return;
+    noCaptions(); // 자막 모듈이 늦게 로드되는 경우까지 끈다.
     var t = player.getCurrentTime();
     if (t >= to() || t < from() - 1) player.seekTo(from(), true);
   }, 250);
