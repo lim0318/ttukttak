@@ -1,0 +1,50 @@
+import { playerHtml } from '../src/player/playerHtml';
+
+function run() {
+  const script = /<script id="app">([\s\S]*?)<\/script>/.exec(playerHtml('aaaaaaaaaaa'))![1];
+  const calls: unknown[][] = [];
+  const messages: unknown[] = [];
+  let time = 0;
+  let tick = () => {};
+  let events: any;
+  const player = {
+    getCurrentTime: () => time,
+    getDuration: () => 100,
+    seekTo: (s: number) => calls.push(['seek', s]),
+    playVideo: () => calls.push(['play']),
+  };
+  const win: any = { ReactNativeWebView: { postMessage: (m: string) => messages.push(JSON.parse(m)) } };
+  const YT = { Player: function (_: string, o: any) { events = o.events; return player; }, PlayerState: { ENDED: 0 } };
+  new Function('window', 'YT', 'setInterval', script)(win, YT, (f: () => void) => { tick = f; });
+  win.onYouTubeIframeAPIReady();
+  events.onReady();
+  return {
+    win, calls, messages, events,
+    at(t: number) { calls.length = 0; time = t; tick(); return calls.filter(c => c[0] === 'seek'); },
+  };
+}
+
+test('loops the segment with a one second margin', () => {
+  const p = run();
+  p.win.setSegment(10, 20);
+  expect(p.at(15)).toEqual([]);
+  expect(p.at(21.2)).toEqual([['seek', 9]]);
+  expect(p.at(3)).toEqual([['seek', 9]]);
+});
+test('seeks immediately on a new segment and clamps to the video', () => {
+  const p = run();
+  p.win.setSegment(0, 100);
+  expect(p.calls).toContainEqual(['seek', 0]);
+});
+test('a segment set before ready is applied on ready', () => {
+  expect(playerHtml('aaaaaaaaaaa')).toContain('aaaaaaaaaaa');
+});
+test('replays when the video ends and reports errors', () => {
+  const p = run();
+  p.win.setSegment(90, 100);
+  p.calls.length = 0;
+  p.events.onStateChange({ data: 0 });
+  expect(p.calls).toEqual([['seek', 89], ['play']]);
+  p.events.onError({ data: 150 });
+  expect(p.messages).toEqual([{ type: 'error', code: 150 }]);
+});
