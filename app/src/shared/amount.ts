@@ -39,6 +39,8 @@ export function baseServings(servings?: string): number | null {
 const VAGUE = /^(적당히|적당량|조금|조금씩|약간|취향껏)$/;
 
 export function addAmounts(amounts: (string | undefined)[]): string {
+  const given = amounts.filter(Boolean);
+  if (given.length === 1) return given[0]!;
   const sums = new Map<string, { from: number; to: number; range: boolean }>();
   const others = new Map<string, number>();
   for (const amount of amounts) {

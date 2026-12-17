@@ -114,8 +114,20 @@ export default function Home() {
             </ScrollView>
           </>
         )}
-        {cuisines.length > 1 && <Chips options={['전체', ...cuisines]} selected={picked} onSelect={setCuisine} />}
-        {recipes.length > 0 && <Chips options={['전체', ...CATEGORIES]} selected={category} onSelect={setCategory} />}
+        {cuisines.length > 1 && (
+          <Chips
+            options={['모든 나라', ...cuisines]}
+            selected={picked === '전체' ? '모든 나라' : picked}
+            onSelect={name => setCuisine(name === '모든 나라' ? '전체' : name)}
+          />
+        )}
+        {recipes.length > 0 && (
+          <Chips
+            options={['모든 종류', ...CATEGORIES]}
+            selected={category === '전체' ? '모든 종류' : category}
+            onSelect={name => setCategory(name === '모든 종류' ? '전체' : name)}
+          />
+        )}
         <View style={styles.grid}>
           {all.map(r => (
             <RecipeCard key={r.videoId} recipe={r} style={styles.cell} onPress={() => open(r)} onLongPress={() => menu(r)} />
