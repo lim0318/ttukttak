@@ -1,5 +1,7 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import Analyze from '../src/app/analyze/[videoId]';
+import { getJobs, resetJobs } from '../src/flow/jobs';
+import { addRecipe } from '../src/flow/addRecipe';
 
 let mockFocused = false;
 const mockRouter = { replace: jest.fn(), back: jest.fn(), canGoBack: () => true };
@@ -14,6 +16,7 @@ jest.mock('expo-router', () => {
 jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockRouter }));
 jest.mock('../src/flow/addRecipe', () => ({ addRecipe: jest.fn(async () => 'saved') }));
+beforeEach(() => { resetJobs(); jest.clearAllMocks(); mockFocused = false; });
 
 test('a finished analysis waits for its own screen before navigating', async () => {
   const view = await render(<Analyze />);
@@ -21,4 +24,14 @@ test('a finished analysis waits for its own screen before navigating', async () 
   mockFocused = true;
   await view.rerender(<Analyze />);
   expect(mockRouter.replace).toHaveBeenCalledWith('/recipe/aaaaaaaaaaa');
+});
+test('leaving keeps the analysis, cancel stops it', async () => {
+  (addRecipe as jest.Mock).mockImplementation(() => new Promise(() => {}));
+  const view = await render(<Analyze />);
+  await view.unmount();
+  expect(getJobs()).toMatchObject([{ status: 'running' }]);
+  await render(<Analyze />);
+  await fireEvent.press(screen.getByRole('button', { name: '분석 취소' }));
+  expect(getJobs()).toEqual([]);
+  expect(mockRouter.back).toHaveBeenCalled();
 });

@@ -23,7 +23,7 @@ test('walks through the steps and shows details', async () => {
   expect(screen.getByRole('button', { name: '이전' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: '다음' }));
   screen.getByText('2 / 3');
-  screen.getByText('쪽파 (영상에 안 나옴)');
+  screen.getByText('쪽파 (분량 안 나옴)');
   await fireEvent.press(screen.getByRole('button', { name: '다음' }));
   expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
 });

@@ -1,6 +1,6 @@
 import type { Ingredient, Recipe, Step } from '../shared/recipe';
 
-export const amountLabel = (i: Ingredient) => (i.amount ? `${i.name} ${i.amount}` : `${i.name} (영상에 안 나옴)`);
+export const amountLabel = (i: Ingredient) => (i.amount ? `${i.name} ${i.amount}` : `${i.name} (분량 안 나옴)`);
 
 export function stepIngredients(recipe: Recipe, step: Step): string[] {
   return step.ingredients.map(name => {

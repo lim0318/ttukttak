@@ -107,7 +107,8 @@
     "startSec": 27,
     "endSec": 38
    }
-  ]
+  ],
+  "category": "밥"
  },
  {
   "videoId": "rzdmyb17uSE",
@@ -259,7 +260,8 @@
     "startSec": 695,
     "endSec": 755
    }
-  ]
+  ],
+  "category": "밥"
  },
  {
   "videoId": "mw7pftQHqlQ",
@@ -394,6 +396,7 @@
     "startSec": 225,
     "endSec": 246
    }
-  ]
+  ],
+  "category": "반찬"
  }
 ]

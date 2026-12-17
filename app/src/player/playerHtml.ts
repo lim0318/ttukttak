@@ -13,7 +13,8 @@ export function playerHtml(videoId: string): string {
   function post(m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
   function from() { return Math.max(0, segment[0] - 1); }
   function to() { var d = player.getDuration() || Infinity; return Math.min(d, segment[1] + 1); }
-  function restart() { player.seekTo(from(), true); player.playVideo(); }
+  // 재생 중에 playVideo 를 또 부르면 조작 버튼이 다시 뜬다.
+  function restart() { player.seekTo(from(), true); if (player.getPlayerState() !== 1) player.playVideo(); }
   window.setSegment = function (start, end) {
     segment = [start, end];
     if (ready) restart();
@@ -23,7 +24,7 @@ export function playerHtml(videoId: string): string {
       videoId: '${videoId}',
       width: '100%',
       height: '100%',
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+      playerVars: { controls: 0, autoplay: 1, playsinline: 1, rel: 0 },
       events: {
         onReady: function () { ready = true; if (segment) restart(); },
         onStateChange: function (e) { if (e.data === YT.PlayerState.ENDED && segment) restart(); },

@@ -12,6 +12,7 @@ export type Analysis = {
   isCooking: boolean;
   durationSec: number;
   servings?: string;
+  category?: string;
   ingredients: Ingredient[];
   steps: Step[];
 };
@@ -49,6 +50,7 @@ export function validateAnalysis(x: unknown): { ok: true; value: Analysis } | { 
   const { durationSec, ingredients, steps } = x;
   if (!isSecond(durationSec)) return fail('bad durationSec');
   if (!isOptional(x.servings)) return fail('bad servings');
+  if (!isOptional(x.category)) return fail('bad category');
   if (!Array.isArray(ingredients) || !ingredients.every(isIngredient)) return fail('bad ingredients');
   if (!Array.isArray(steps)) return fail('bad steps');
   if (x.isCooking) {
