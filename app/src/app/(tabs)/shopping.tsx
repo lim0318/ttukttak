@@ -28,7 +28,10 @@ export default function Shopping() {
   const pantry = (line: ShoppingLine) =>
     Alert.alert(line.name, '집에 늘 있는 재료로 해 두면 다음부터 체크된 채로 담겨요.', [
       { text: '닫기', style: 'cancel' },
-      { text: '늘 사야 해요', onPress: () => setPantry(db, line.name, false) },
+      {
+        text: '늘 사야 해요',
+        onPress: () => setPantry(db, line.name, false).then(() => setChecked(db, line.ids, false)).then(reload),
+      },
       {
         text: '집에 있어요',
         onPress: () => setPantry(db, line.name, true).then(() => setChecked(db, line.ids, true)).then(reload),
@@ -48,7 +51,7 @@ export default function Shopping() {
         </View>
         {lines.length === 0 && <Text style={styles.empty}>레시피에서 '장보기에 담기'를 누르면 여기에 모여요.</Text>}
         {lines.map(line => (
-          <View key={line.name} style={[styles.row, line.checked && styles.done]}>
+          <View key={`${line.name}-${line.checked}`} style={[styles.row, line.checked && styles.done]}>
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: line.checked }}

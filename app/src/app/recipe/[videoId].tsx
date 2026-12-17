@@ -64,7 +64,7 @@ export default function RecipeScreen() {
     await addFromRecipe(db, videoId, displayName(recipe), items);
     Alert.alert('장보기에 담았어요', `재료 ${items.length}개`, [
       { text: '닫기', style: 'cancel' },
-      { text: '장보기 보기', onPress: () => router.navigate('/shopping') },
+      { text: '장보기 보기', onPress: () => router.dismissTo('/shopping') },
     ]);
   };
 

@@ -31,20 +31,29 @@ export function scaleAmount(amount: string | undefined, factor: number): string 
 }
 
 export function baseServings(servings?: string): number | null {
-  const found = servings?.match(/\d+/);
-  return found && Number(found[0]) > 0 ? Number(found[0]) : null;
+  // "30개", "500g" 처럼 사람 수가 아닌 표기는 배수로 조절한다.
+  const found = servings?.match(/^\s*(?:약\s*)?(\d+)(?:\s*[~-]\s*\d+)?\s*(?:인분|인|명|명분)?\s*(?:분량|기준)?\s*$/);
+  return found && Number(found[1]) > 0 ? Number(found[1]) : null;
 }
 
+const VAGUE = /^(적당히|적당량|조금|조금씩|약간|취향껏)$/;
+
 export function addAmounts(amounts: (string | undefined)[]): string {
-  const sums = new Map<string, number>();
-  const others: string[] = [];
+  const sums = new Map<string, { from: number; to: number; range: boolean }>();
+  const others = new Map<string, number>();
   for (const amount of amounts) {
     if (!amount) continue;
     const p = parse(amount);
-    if (p && p.to === undefined) sums.set(p.unit.trim(), (sums.get(p.unit.trim()) ?? 0) + p.from);
-    else if (!others.includes(amount)) others.push(amount);
+    if (p) {
+      const unit = p.unit.trim();
+      const sum = sums.get(unit) ?? { from: 0, to: 0, range: false };
+      sums.set(unit, { from: sum.from + p.from, to: sum.to + (p.to ?? p.from), range: sum.range || p.to !== undefined });
+    } else others.set(amount, (others.get(amount) ?? 0) + 1);
   }
-  return [...[...sums].map(([unit, sum]) => format(sum) + unit), ...others].join(' + ');
+  return [
+    ...[...sums].map(([unit, s]) => format(s.from) + (s.range ? `~${format(s.to)}` : '') + unit),
+    ...[...others].map(([text, count]) => (count > 1 && !VAGUE.test(text) ? `${text} ×${count}` : text)),
+  ].join(' + ');
 }
 
 /** 저장해 둔 값은 레시피에 인분 수가 있으면 인분 수, 없으면 배수다. */

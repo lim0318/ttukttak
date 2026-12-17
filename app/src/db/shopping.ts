@@ -8,7 +8,9 @@ type Row = { id: number; name: string; amount: string | null; dish: string | nul
 async function insert(db: Db, name: string, amount?: string, videoId?: string, dish?: string): Promise<void> {
   const trimmed = name.trim();
   if (!trimmed) return;
-  const owned = trimmed === '물' || await db.getFirstAsync('SELECT name FROM pantry WHERE name = ?', trimmed);
+  // 손으로 적은 것은 사려고 적은 것이라 그대로 살 것으로 넣는다.
+  const owned =
+    !!videoId && (trimmed === '물' || !!(await db.getFirstAsync('SELECT name FROM pantry WHERE name = ?', trimmed)));
   await db.runAsync(
     'INSERT INTO shopping (name, amount, videoId, dish, checked) VALUES (?, ?, ?, ?, ?)',
     trimmed,
@@ -19,7 +21,21 @@ async function insert(db: Db, name: string, amount?: string, videoId?: string, d
   );
 }
 
-export async function addFromRecipe(
+// 담기를 연달아 눌러도 지우기와 넣기가 섞이지 않게 차례로 처리한다.
+let queue: Promise<unknown> = Promise.resolve();
+
+export function addFromRecipe(
+  db: Db,
+  videoId: string,
+  dish: string,
+  items: { name: string; amount?: string }[],
+): Promise<void> {
+  const run = queue.then(() => replaceRecipe(db, videoId, dish, items));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function replaceRecipe(
   db: Db,
   videoId: string,
   dish: string,
@@ -35,13 +51,17 @@ export const addManual = (db: Db, name: string) => insert(db, name);
 export async function listShopping(db: Db): Promise<ShoppingLine[]> {
   const rows = await db.getAllAsync<Row>('SELECT id, name, amount, dish, checked FROM shopping ORDER BY id');
   const groups = new Map<string, Row[]>();
-  for (const row of rows) groups.set(row.name, [...(groups.get(row.name) ?? []), row]);
-  const lines = [...groups].map(([name, group]) => ({
-    name,
+  // 산 것과 살 것은 따로 센다.
+  for (const row of rows) {
+    const key = `${row.checked}|${row.name}`;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const lines = [...groups.values()].map(group => ({
+    name: group[0].name,
     amount: addAmounts(group.map(r => r.amount ?? undefined)),
     dishes: [...new Set(group.flatMap(r => (r.dish ? [r.dish] : [])))],
     ids: group.map(r => r.id),
-    checked: group.every(r => r.checked),
+    checked: !!group[0].checked,
   }));
   return [...lines.filter(l => !l.checked), ...lines.filter(l => l.checked)];
 }
