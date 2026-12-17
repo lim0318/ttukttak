@@ -1,0 +1,67 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
+import { Vibration } from 'react-native';
+import CookView from '../src/components/CookView';
+import { cancelTimer, getTimers } from '../src/flow/timers';
+import type { Recipe } from '../src/shared/recipe';
+import { clock, findTimes } from '../src/shared/time';
+
+jest.mock('react-native-webview', () => ({ WebView: () => null }));
+jest.mock('@expo/vector-icons/Feather', () => () => null);
+
+test.each([
+  ['5분 끓인다', [300]],
+  ['30초간 볶는다', [30]],
+  ['1시간 10분 재운다', [4200]],
+  ['1분 30초 데운다', [90]],
+  ['2~3분 굽는다', [120]],
+  ['중불에서 3분, 약불에서 10분', [180, 600]],
+  ['180도 오븐에 2인분을 넣는다', []],
+  ['충분히 볶는다', []],
+])('%s', (text, seconds) => expect(findTimes(text)).toEqual(seconds));
+
+test('남은 시간 표시', () => {
+  expect(clock(300)).toBe('5:00');
+  expect(clock(65)).toBe('1:05');
+  expect(clock(4200)).toBe('1:10:00');
+});
+
+const recipe: Recipe = {
+  videoId: 'a', title: 't', channel: '', createdAt: 1, durationSec: 100,
+  ingredients: [{ name: '두부', amount: '1모' }],
+  steps: [
+    { text: '5분 끓인다', ingredients: ['두부'], startSec: 0, endSec: 10 },
+    { text: '담는다', ingredients: [], startSec: 10, endSec: 20 },
+  ],
+};
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  getTimers().forEach(t => cancelTimer(t.id));
+  jest.useRealTimers();
+});
+
+test('타이머는 다음 단계에서도 가고, 끝나면 울리고 지울 수 있다', async () => {
+  const buzz = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  await render(<CookView recipe={recipe} onChange={() => {}} />);
+  await fireEvent.press(screen.getByRole('button', { name: '5분 타이머' }));
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
+  screen.getByText('5:00');
+  await fireEvent.press(screen.getByRole('button', { name: '다음' }));
+  await act(() => jest.advanceTimersByTimeAsync(61_000));
+  screen.getByText('3:59');
+  await act(() => jest.advanceTimersByTimeAsync(240_000));
+  screen.getByText('끝났어요');
+  expect(buzz).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: '1단계 타이머 지우기' }));
+  expect(screen.queryByText('끝났어요')).toBeNull();
+});
+
+test('넣은 재료는 눌러서 체크해 둔다', async () => {
+  await render(<CookView recipe={recipe} onChange={() => {}} />);
+  const box = screen.getByRole('checkbox', { name: '두부 1모' });
+  await fireEvent.press(box);
+  expect(screen.getByRole('checkbox', { name: '두부 1모' }).props.accessibilityState.checked).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: '재료 전체 보기' }));
+  expect(screen.getAllByRole('checkbox', { name: '두부 1모', checked: true })).toHaveLength(2);
+});
