@@ -4,6 +4,7 @@ import { C, F } from '../../theme';
 
 const TABS = [
   ['index', '홈', 'home'],
+  ['favorites', '즐겨찾기', 'heart'],
   ['shopping', '장보기', 'shopping-bag'],
   ['settings', '설정', 'sliders'],
 ] as const;

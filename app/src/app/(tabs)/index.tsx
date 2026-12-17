@@ -2,20 +2,19 @@ import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
 import Chips from '../../components/Chips';
-import { confirmDelete } from '../../components/confirmDelete';
 import RecipeCard from '../../components/RecipeCard';
-import { listStates, setState, type RecipeState } from '../../db/meta';
-import { deleteRecipe, listRecipes } from '../../db/recipes';
+import { recipeMenu } from '../../components/recipeMenu';
+import { listStates, type RecipeState } from '../../db/meta';
+import { listRecipes } from '../../db/recipes';
 import { homeSections } from '../../flow/homeList';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { errorMessage } from '../../flow/messages';
 import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
-import { displayName } from '../../shared/title';
 import { C, F } from '../../theme';
 
 export default function Home() {
@@ -45,21 +44,7 @@ export default function Home() {
   const { recent, favorites, all } = homeSections(recipes, states, query, category, picked);
 
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
-  const menu = (r: Recipe) => {
-    const favorite = !!states[r.videoId]?.favorite;
-    Alert.alert(displayName(r), undefined, [
-      {
-        text: favorite ? '즐겨찾기 빼기' : '즐겨찾기',
-        onPress: () => setState(db, r.videoId, { favorite: !favorite }).then(reload),
-      },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: () => confirmDelete(displayName(r), () => deleteRecipe(db, r.videoId).then(reload)),
-      },
-      { text: '닫기', style: 'cancel' },
-    ]);
-  };
+  const menu = (r: Recipe) => recipeMenu(db, r, !!states[r.videoId]?.favorite, reload);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
