@@ -4,7 +4,7 @@ import { PROMPT, SCHEMA } from './prompt';
 export type GeminiEnv = { GEMINI_API_KEY: string; GEMINI_MODEL: string };
 
 export class AnalyzeError extends Error {
-  constructor(public code: 'bad_output' | 'quota' | 'upstream', detail = '') {
+  constructor(public code: 'bad_output' | 'quota' | 'busy' | 'upstream', detail = '') {
     super(`${code} ${detail}`.trim());
   }
 }
@@ -43,7 +43,7 @@ export async function analyzeVideo(videoId: string, env: GeminiEnv, fetchFn: typ
   for (let attempt = 0; attempt < 2; attempt++) {
     const response = await fetchFn(ENDPOINT, request);
     if (!response.ok) {
-      const code = response.status === 429 ? 'quota' : 'upstream';
+      const code = response.status === 429 ? 'quota' : response.status === 503 ? 'busy' : 'upstream';
       throw new AnalyzeError(code, `${response.status} ${(await response.text()).slice(0, 500)}`);
     }
     try {

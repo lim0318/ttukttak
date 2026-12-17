@@ -35,7 +35,7 @@ test('fails after two invalid outputs', async () => {
   expect(f).toHaveBeenCalledTimes(2);
 });
 
-test.each([[429, 'quota'], [500, 'upstream']])('maps %i to %s without retry', async (status, code) => {
+test.each([[429, 'quota'], [503, 'busy'], [500, 'upstream']])('maps %i to %s without retry', async (status, code) => {
   const f = vi.fn(async () => new Response('{"error":{"message":"x"}}', { status }));
   await expect(analyzeVideo('dQw4w9WgXcQ', env, f)).rejects.toMatchObject({ code });
   expect(f).toHaveBeenCalledTimes(1);
