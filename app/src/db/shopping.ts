@@ -3,7 +3,9 @@ import type { Db } from './recipes';
 
 export type ShoppingLine = { name: string; amount: string; dishes: string[]; ids: number[]; checked: boolean };
 
-type Row = { id: number; name: string; amount: string | null; dish: string | null; checked: number };
+export type DishGroup = { videoId: string | null; dish: string; lines: ShoppingLine[] };
+
+type Row = { id: number; name: string; amount: string | null; videoId: string | null; dish: string | null; checked: number };
 
 async function insert(db: Db, name: string, amount?: string, videoId?: string, dish?: string): Promise<void> {
   const trimmed = name.trim();
@@ -48,10 +50,12 @@ async function replaceRecipe(
 
 export const addManual = (db: Db, name: string) => insert(db, name);
 
-export async function listShopping(db: Db): Promise<ShoppingLine[]> {
-  const rows = await db.getAllAsync<Row>('SELECT id, name, amount, dish, checked FROM shopping ORDER BY id');
+const select = (db: Db) =>
+  db.getAllAsync<Row>('SELECT id, name, amount, videoId, dish, checked FROM shopping ORDER BY id');
+
+// 같은 재료는 한 줄로 합친다. 산 것과 살 것은 따로 센다.
+function merge(rows: Row[]): ShoppingLine[] {
   const groups = new Map<string, Row[]>();
-  // 산 것과 살 것은 따로 센다.
   for (const row of rows) {
     const key = `${row.checked}|${row.name}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
@@ -64,6 +68,29 @@ export async function listShopping(db: Db): Promise<ShoppingLine[]> {
     checked: !!group[0].checked,
   }));
   return [...lines.filter(l => !l.checked), ...lines.filter(l => l.checked)];
+}
+
+export const listShopping = async (db: Db): Promise<ShoppingLine[]> => merge(await select(db));
+
+/** 담은 요리별 묶음. 손으로 적은 것은 맨 뒤에 둔다. */
+export async function listByDish(db: Db): Promise<DishGroup[]> {
+  const groups = new Map<string | null, Row[]>();
+  for (const row of await select(db)) groups.set(row.videoId, [...(groups.get(row.videoId) ?? []), row]);
+  const list = [...groups].map(([videoId, rows]) => ({
+    videoId,
+    dish: videoId ? (rows[0].dish ?? '') : '직접 적은 것',
+    lines: merge(rows),
+  }));
+  return [...list.filter(g => g.videoId), ...list.filter(g => !g.videoId)];
+}
+
+export async function removeDish(db: Db, videoId: string | null): Promise<void> {
+  if (videoId) await db.runAsync('DELETE FROM shopping WHERE videoId = ?', videoId);
+  else await db.runAsync('DELETE FROM shopping WHERE videoId IS NULL');
+}
+
+export async function clearAll(db: Db): Promise<void> {
+  await db.runAsync('DELETE FROM shopping');
 }
 
 export async function setChecked(db: Db, ids: number[], checked: boolean): Promise<void> {

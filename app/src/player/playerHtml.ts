@@ -10,7 +10,7 @@ export function playerHtml(videoId: string): string {
 <body>
 <div id="player"></div>
 <script id="app">
-  var player, segment, ready = false, loop = true;
+  var player, segment, ready = false, loop = true, rate = 1;
   function post(m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
   function from() { return Math.max(0, segment[0] - 1); }
   function to() { var d = player.getDuration() || Infinity; return Math.min(d, segment[1] + 1); }
@@ -19,6 +19,7 @@ export function playerHtml(videoId: string): string {
   // 유튜브 자막 끄기. 문서에 없는 방법이라 유튜브가 바꾸면 다시 나올 수 있다.
   function noCaptions() { if (player.unloadModule) { player.unloadModule('captions'); player.unloadModule('cc'); } }
   window.setLoop = function (on) { loop = on; };
+  window.setRate = function (r) { rate = r; if (ready) player.setPlaybackRate(rate); };
   window.setSegment = function (start, end) {
     segment = [start, end];
     if (ready) restart();
@@ -30,7 +31,7 @@ export function playerHtml(videoId: string): string {
       height: '100%',
       playerVars: { controls: 0, autoplay: 1, playsinline: 1, rel: 0 },
       events: {
-        onReady: function () { ready = true; noCaptions(); if (segment) restart(); },
+        onReady: function () { ready = true; noCaptions(); if (rate !== 1) player.setPlaybackRate(rate); if (segment) restart(); },
         onApiChange: noCaptions,
         onStateChange: function (e) { if (e.data === 1) { noCaptions(); if (!loop && segment && player.getCurrentTime() >= to()) restart(); } if (e.data === YT.PlayerState.ENDED && segment && loop) restart(); },
         onError: function (e) { post({ type: 'error', code: e.data }); }

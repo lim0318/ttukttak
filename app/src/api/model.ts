@@ -1,7 +1,7 @@
 import { getApp } from '@react-native-firebase/app';
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from '@react-native-firebase/ai';
 import { initializeAppCheck, ReactNativeFirebaseAppCheckProvider } from '@react-native-firebase/app-check';
-import { CATEGORIES } from '../shared/category';
+import { CATEGORIES, CUISINES } from '../shared/category';
 import { PROMPT } from '../shared/prompt';
 
 const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
@@ -15,6 +15,7 @@ const SCHEMA = Schema.object({
     dishName: text,
     servings: text,
     category: Schema.enumString({ enum: [...CATEGORIES] }),
+    cuisine: Schema.enumString({ enum: [...CUISINES] }),
     ingredients: Schema.array({
       items: Schema.object({ properties: { dish: text, name: text, amount: text }, optionalProperties: ['dish', 'amount'] }),
     }),
@@ -33,7 +34,7 @@ const SCHEMA = Schema.object({
       }),
     }),
   },
-  optionalProperties: ['dishName', 'servings', 'category'],
+  optionalProperties: ['dishName', 'servings', 'category', 'cuisine'],
 });
 
 // 직접 설치한 APK 는 Play Integrity 를 통과하지 못해 콘솔에 등록한 디버그 토큰을 쓴다.

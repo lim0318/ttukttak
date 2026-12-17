@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
@@ -12,7 +13,7 @@ import { getState, setState, type RecipeState } from '../../db/meta';
 import { deleteRecipe, getRecipe, saveRecipe } from '../../db/recipes';
 import { addFromRecipe } from '../../db/shopping';
 import { baseServings, scaleAmount, servingFactor } from '../../shared/amount';
-import { CATEGORIES, categoryOf } from '../../shared/category';
+import { CATEGORIES, categoryOf, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
 import { displayName } from '../../shared/title';
 import { C, F, thumb } from '../../theme';
@@ -79,17 +80,11 @@ export default function RecipeScreen() {
   const remove = () =>
     confirmDelete(displayName(recipe), () => deleteRecipe(db, videoId).then(() => router.back()));
 
-  const setCategory = (category: string) => {
-    const next = { ...recipe, category };
+  const setKind = (patch: Partial<Recipe>) => {
+    const next = { ...recipe, ...patch };
     setRecipe(next);
     saveRecipe(db, next);
   };
-
-  const icon = (name: 'heart' | 'trash-2', label: string, color: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={10} onPress={onPress}>
-      <Feather name={name} size={22} color={color} />
-    </Pressable>
-  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -97,8 +92,18 @@ export default function RecipeScreen() {
         options={{
           headerRight: () => (
             <View style={styles.actions}>
-              {icon('heart', '즐겨찾기', state.favorite ? C.acc : C.sub, () => update({ favorite: !state.favorite }))}
-              {icon('trash-2', '삭제', C.sub, remove)}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="즐겨찾기"
+                accessibilityState={{ selected: state.favorite }}
+                hitSlop={10}
+                onPress={() => update({ favorite: !state.favorite })}
+              >
+                <Ionicons name={state.favorite ? 'heart' : 'heart-outline'} size={25} color={state.favorite ? C.acc : C.sub} />
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="삭제" hitSlop={10} onPress={remove}>
+                <Feather name="trash-2" size={22} color={C.sub} />
+              </Pressable>
             </View>
           ),
         }}
@@ -122,7 +127,12 @@ export default function RecipeScreen() {
             원본 영상 보기
           </Text>
         </Text>
-        {editing && <Chips options={CATEGORIES} selected={categoryOf(recipe)} onSelect={setCategory} />}
+        {editing && (
+          <>
+            <Chips options={CUISINES} selected={cuisineOf(recipe)} onSelect={cuisine => setKind({ cuisine })} />
+            <Chips options={CATEGORIES} selected={categoryOf(recipe)} onSelect={category => setKind({ category })} />
+          </>
+        )}
 
         <View style={styles.head}>
           <Text style={styles.heading}>재료</Text>

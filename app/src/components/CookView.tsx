@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Player from '../player/Player';
 import { adjustStep } from '../db/recipes';
 import type { Recipe } from '../shared/recipe';
@@ -13,7 +13,11 @@ type Props = {
   factor?: number;
   loop?: boolean;
   fontScale?: number;
+  rate?: number;
+  onRate?: (rate: number) => void;
 };
+
+const RATES = [0.5, 0.75, 1, 1.25, 1.5];
 
 const NUDGES = [
   ['시작 -2초', 'startSec', -2],
@@ -22,7 +26,7 @@ const NUDGES = [
   ['끝 +2초', 'endSec', 2],
 ] as const;
 
-export default function CookView({ recipe, onChange, factor = 1, loop = true, fontScale = 1 }: Props) {
+export default function CookView({ recipe, onChange, factor = 1, loop = true, fontScale = 1, rate = 1, onRate }: Props) {
   const [index, setIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -46,8 +50,25 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           startSec={step.startSec}
           endSec={step.endSec}
           loop={loop}
+          rate={rate}
           onError={() => setFailed(true)}
         />
+      )}
+      {!failed && (
+        <View style={styles.rates}>
+          {RATES.map(r => (
+            <Pressable
+              key={r}
+              accessibilityRole="button"
+              accessibilityLabel={`${r}배속`}
+              accessibilityState={{ selected: r === rate }}
+              style={[styles.rate, r === rate && styles.rateOn]}
+              onPress={() => onRate?.(r)}
+            >
+              <Text style={[styles.rateText, r === rate && styles.rateTextOn]}>{`${r}x`}</Text>
+            </Pressable>
+          ))}
+        </View>
       )}
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.bar}>
@@ -98,6 +119,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   failed: { padding: 20, gap: 12 },
   content: { padding: 20, gap: 10 },
+  rates: { flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingTop: 10 },
+  rate: { flex: 1, minHeight: 40, borderRadius: 10, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  rateOn: { backgroundColor: C.acc },
+  rateText: { fontSize: 15, fontFamily: F.sb, color: C.ink },
+  rateTextOn: { color: C.onAcc },
   bar: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.line },
   done: { backgroundColor: C.acc },

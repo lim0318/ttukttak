@@ -13,7 +13,7 @@ import { deleteRecipe, listRecipes } from '../../db/recipes';
 import { homeSections } from '../../flow/homeList';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { errorMessage } from '../../flow/messages';
-import { CATEGORIES } from '../../shared/category';
+import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
 import { displayName } from '../../shared/title';
 import { C, F } from '../../theme';
@@ -26,6 +26,7 @@ export default function Home() {
   const [states, setStates] = useState<Record<string, RecipeState>>({});
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('전체');
+  const [cuisine, setCuisine] = useState('전체');
   const jobs = useSyncExternalStore(subscribeJobs, getJobs);
   const pending = jobs.filter(j => j.status !== 'done');
   const finished = jobs.length - pending.length;
@@ -38,7 +39,10 @@ export default function Home() {
   // 화면에 올 때와, 보고 있는 동안 가져오기가 끝났을 때 다시 읽는다.
   useFocusEffect(useCallback(() => reload(), [reload, finished]));
 
-  const { recent, favorites, all } = homeSections(recipes, states, query, category);
+  // 저장해 둔 나라만 보여준다. 고른 나라의 레시피가 다 없어지면 전체로 돌아간다.
+  const cuisines = CUISINES.filter(c => recipes.some(r => cuisineOf(r) === c));
+  const picked = cuisines.some(c => c === cuisine) ? cuisine : '전체';
+  const { recent, favorites, all } = homeSections(recipes, states, query, category, picked);
 
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
   const menu = (r: Recipe) => {
@@ -110,6 +114,7 @@ export default function Home() {
             </ScrollView>
           </>
         )}
+        {cuisines.length > 1 && <Chips options={['전체', ...cuisines]} selected={picked} onSelect={setCuisine} />}
         {recipes.length > 0 && <Chips options={['전체', ...CATEGORIES]} selected={category} onSelect={setCategory} />}
         <View style={styles.grid}>
           {all.map(r => (

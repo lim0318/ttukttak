@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CookView from '../../components/CookView';
-import { getSettings, getState, type Settings } from '../../db/meta';
+import { getSettings, getState, setSetting, type Settings } from '../../db/meta';
 import { getRecipe, saveRecipe } from '../../db/recipes';
 import { servingFactor } from '../../shared/amount';
 import type { Recipe } from '../../shared/recipe';
@@ -45,6 +45,11 @@ export default function Cook() {
         factor={servingFactor(recipe.servings, options.servings)}
         loop={options.autoLoop}
         fontScale={options.fontScale}
+        rate={options.playbackRate}
+        onRate={rate => {
+          setOptions({ ...options, playbackRate: rate });
+          setSetting(db, 'playbackRate', rate);
+        }}
       />
     </SafeAreaView>
   );

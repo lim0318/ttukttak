@@ -1,7 +1,7 @@
 import type { Db } from './recipes';
 
 export type RecipeState = { favorite: boolean; viewedAt?: number; servings?: number; have: string[] };
-export type Settings = { autoLoop: boolean; fontScale: 1 | 1.15 | 1.3; keepAwake: boolean };
+export type Settings = { autoLoop: boolean; fontScale: 1 | 1.15 | 1.3; keepAwake: boolean; playbackRate: number };
 
 type Row = { videoId: string; favorite: number; viewedAt: number | null; servings: number | null; have: string | null };
 
@@ -33,7 +33,7 @@ export async function setState(db: Db, videoId: string, patch: Partial<RecipeSta
   );
 }
 
-const DEFAULTS: Settings = { autoLoop: true, fontScale: 1, keepAwake: true };
+const DEFAULTS: Settings = { autoLoop: true, fontScale: 1, keepAwake: true, playbackRate: 1 };
 
 export async function getSettings(db: Db): Promise<Settings> {
   const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings');
