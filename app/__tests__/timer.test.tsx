@@ -53,6 +53,11 @@ test('타이머는 다음 단계에서도 가고, 끝나면 울리고 지울 수
   await act(() => jest.advanceTimersByTimeAsync(240_000));
   screen.getByText('끝났어요');
   expect(buzz).toHaveBeenCalled();
+  // 앱을 보고 있으면 예약을 기다리지 않고 바로 소리를 낸다.
+  expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('n1');
+  expect(Notifications.scheduleNotificationAsync).toHaveBeenLastCalledWith(
+    expect.objectContaining({ trigger: { channelId: 'timer' } }),
+  );
   await fireEvent.press(screen.getByRole('button', { name: '1단계 타이머 지우기' }));
   expect(screen.queryByText('끝났어요')).toBeNull();
 });

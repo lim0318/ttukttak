@@ -28,14 +28,32 @@ function publish(next: Timer[]) {
   listeners.forEach(l => l());
 }
 
+const content = (label: string) => ({ title: '타이머가 끝났어요', body: label, sound: true });
+
+async function cancelNotice(timer: Timer) {
+  const notice = await timer.notice;
+  if (notice) await Notifications.cancelScheduledNotificationAsync(notice);
+}
+
+// 앱을 보고 있을 때는 예약한 알림을 거두고 바로 울린다.
+async function ring(timer: Timer) {
+  await cancelNotice(timer);
+  if (await timer.notice) {
+    await Notifications.scheduleNotificationAsync({ content: content(timer.label), trigger: { channelId: 'timer' } });
+  }
+}
+
 function tick() {
-  let done = false;
+  const done: Timer[] = [];
   const next = timers.map(t => {
     const left = Math.max(0, Math.ceil((t.endsAt - Date.now()) / 1000));
-    if (t.left > 0 && left === 0) done = true;
+    if (t.left > 0 && left === 0) done.push(t);
     return { ...t, left };
   });
-  if (done && AppState.currentState !== 'background') Vibration.vibrate([0, 600, 300, 600, 300, 600]);
+  if (done.length && AppState.currentState !== 'background') {
+    Vibration.vibrate([0, 600, 300, 600, 300, 600]);
+    done.forEach(t => ring(t).catch(() => {}));
+  }
   publish(next);
 }
 
@@ -46,7 +64,7 @@ async function schedule(label: string, seconds: number): Promise<string | null> 
     const { granted } = await Notifications.requestPermissionsAsync();
     if (!granted) return null;
     return await Notifications.scheduleNotificationAsync({
-      content: { title: '타이머가 끝났어요', body: label, sound: true },
+      content: content(label),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: 'timer' },
     });
   } catch {
@@ -63,10 +81,6 @@ export function startTimer(label: string, seconds: number) {
 
 export function cancelTimer(id: number) {
   const timer = timers.find(t => t.id === id);
-  if (timer && timer.left > 0) {
-    timer.notice?.then(async notice => {
-      if (notice) await Notifications.cancelScheduledNotificationAsync(notice);
-    });
-  }
+  if (timer && timer.left > 0) cancelNotice(timer).catch(() => {});
   publish(timers.filter(t => t.id !== id));
 }
