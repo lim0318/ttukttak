@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
 import CuisineTiles from '../../components/CuisineTiles';
 import RecipeCard from '../../components/RecipeCard';
@@ -18,6 +18,7 @@ import { errorMessage } from '../../flow/messages';
 import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
 import { displayName } from '../../shared/title';
+import { youtubeSearchUrl } from '../../shared/youtube';
 import { C, F, thumb } from '../../theme';
 
 export default function Home() {
@@ -67,14 +68,7 @@ export default function Home() {
 
   return (
     <View style={styles.screen}>
-      <TopBar
-        title="뚝딱"
-        right={
-          <Pressable accessibilityRole="button" accessibilityLabel="장보기 열기" hitSlop={10} onPress={() => router.push('/shopping')}>
-            <Feather name="shopping-bag" size={24} color={C.onAcc} />
-          </Pressable>
-        }
-      >
+      <TopBar title="뚝딱">
         <View style={styles.search}>
           <Feather name="search" size={19} color={C.sub} />
           <TextInput
@@ -138,6 +132,14 @@ export default function Home() {
               : '찾는 레시피가 없어요.'}
           </Text>
         )}
+        {!!query.trim() && (
+          <Button
+            title={`유튜브에서 '${query.trim()}' 찾기`}
+            kind="sub"
+            style={styles.youtube}
+            onPress={() => Linking.openURL(youtubeSearchUrl(query))}
+          />
+        )}
       </ScrollView>
       <Pressable accessibilityRole="button" accessibilityLabel="레시피 추가" style={styles.fab} onPress={() => router.push('/add')}>
         <Feather name="plus" size={20} color={C.onAcc} />
@@ -166,6 +168,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 16, rowGap: 24 },
   cell: { width: '48.5%' },
   empty: { paddingVertical: 48, paddingHorizontal: 20, textAlign: 'center', fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub },
+  youtube: { marginHorizontal: 16, marginTop: 20 },
   fab: {
     position: 'absolute', right: 16, bottom: 16, height: 52, paddingHorizontal: 20, borderRadius: 26,
     flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.acc, elevation: 4,

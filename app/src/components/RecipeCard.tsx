@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { cuisineOf } from '../shared/category';
 import type { Recipe } from '../shared/recipe';
@@ -16,7 +16,7 @@ export default function RecipeCard({ recipe, onPress, onLongPress, onAdd, style 
         <Image style={styles.photo} source={{ uri: thumb(recipe.videoId) }} />
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`${name} 장보기에 담기`} style={styles.add} onPress={onAdd}>
-        <Feather name="shopping-bag" size={16} color={C.ink} />
+        <Ionicons name="bag-outline" size={17} color={C.ink} />
         <Text style={styles.addText}>담기</Text>
       </Pressable>
       <Pressable onPress={onPress} onLongPress={onLongPress}>

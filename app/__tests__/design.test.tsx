@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import Home from '../src/app/(tabs)/index';
 import CookView from '../src/components/CookView';
 import { addFromRecipe } from '../src/db/shopping';
@@ -16,6 +16,7 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@expo/vector-icons/Feather', () => () => null);
+jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
@@ -57,4 +58,15 @@ test('요리 화면의 설명 속 계량도 인분을 따른다', async () => {
   await render(<CookView recipe={recipe} onChange={() => {}} factor={1.5} />);
   screen.getByText('간장 3큰술을 넣는다');
   screen.getByText('• 물 150ml 를 붓는다');
+});
+
+test('검색어를 넣으면 유튜브에서 찾는 버튼이 나오고, 홈 위에는 장보기 아이콘이 없다', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  await render(<Home />);
+  await screen.findByRole('button', { name: '레시피 추가' });
+  expect(screen.queryByRole('button', { name: '장보기 열기' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /유튜브에서/ })).toBeNull();
+  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료로 찾기'), ' 김치찌개 ');
+  await fireEvent.press(screen.getByRole('button', { name: "유튜브에서 '김치찌개' 찾기" }));
+  expect(open).toHaveBeenCalledWith(`https://www.youtube.com/results?search_query=${encodeURIComponent('김치찌개 레시피')}`);
 });

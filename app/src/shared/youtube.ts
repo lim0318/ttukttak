@@ -4,3 +4,6 @@ const PATTERN =
 export function parseVideoId(text: string): string | null {
   return PATTERN.exec(text)?.[1] ?? null;
 }
+
+export const youtubeSearchUrl = (dish: string) =>
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(`${dish.trim()} 레시피`)}`;

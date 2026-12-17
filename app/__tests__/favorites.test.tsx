@@ -9,6 +9,7 @@ jest.mock('expo-router', () => {
   return { useRouter: () => mockRouter, useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
 });
 jest.mock('@expo/vector-icons/Feather', () => () => null);
+jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../src/db/shopping', () => ({ addFromRecipe: jest.fn() }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
