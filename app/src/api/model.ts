@@ -12,6 +12,7 @@ const SCHEMA = Schema.object({
   properties: {
     isCooking: Schema.boolean(),
     durationSec: seconds,
+    dishName: text,
     servings: text,
     category: Schema.enumString({ enum: [...CATEGORIES] }),
     ingredients: Schema.array({
@@ -32,7 +33,7 @@ const SCHEMA = Schema.object({
       }),
     }),
   },
-  optionalProperties: ['servings', 'category'],
+  optionalProperties: ['dishName', 'servings', 'category'],
 });
 
 // 직접 설치한 APK 는 Play Integrity 를 통과하지 못해 콘솔에 등록한 디버그 토큰을 쓴다.
