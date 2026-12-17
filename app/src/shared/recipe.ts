@@ -2,6 +2,7 @@ export type Ingredient = { dish?: string; name: string; amount?: string };
 export type Step = {
   dish?: string;
   text: string;
+  details?: string[];
   ingredients: string[];
   startSec: number;
   endSec: number;
@@ -39,7 +40,8 @@ const isStep = (x: unknown, durationSec: number) =>
   x.startSec < x.endSec &&
   x.endSec <= durationSec &&
   isOptional(x.dish) &&
-  isOptional(x.tip);
+  isOptional(x.tip) &&
+  (x.details === undefined || (Array.isArray(x.details) && x.details.every(isText)));
 
 export function validateAnalysis(x: unknown): { ok: true; value: Analysis } | { ok: false; reason: string } {
   const fail = (reason: string) => ({ ok: false as const, reason });

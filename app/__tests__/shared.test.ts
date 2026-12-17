@@ -18,5 +18,11 @@ test.each([bad({ startSec: '1:12' }), bad({ startSec: -1 }), bad({ startSec: 20,
   bad({ endSec: 20000 }), bad({ text: '' }), bad({ ingredients: undefined }),
   { ...good, ingredients: [{ name: '' }] }, { ...good, steps: [] }, null])(
   'invalid %#', x => expect(validateAnalysis(x).ok).toBe(false));
+test('step keeps detail notes', () => {
+  const x = bad({ details: ['1cm 두께로 썬다', '물기를 닦아야 기름이 덜 튄다'] });
+  expect(validateAnalysis(x).ok).toBe(true);
+});
+test.each([bad({ details: '한 줄' }), bad({ details: [''] }), bad({ details: [1] })])(
+  'invalid details %#', x => expect(validateAnalysis(x).ok).toBe(false));
 test('not cooking needs no steps', () =>
   expect(validateAnalysis({ isCooking: false, durationSec: 0, ingredients: [], steps: [] }).ok).toBe(true));

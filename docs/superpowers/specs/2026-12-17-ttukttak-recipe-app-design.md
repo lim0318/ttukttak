@@ -55,7 +55,7 @@
 ```
 Recipe { videoId, title, channel, servings?, createdAt,
   ingredients: [{ dish?, name, amount? }],
-  steps: [{ dish?, text, ingredients: [string], startSec, endSec, tip? }] }
+  steps: [{ dish?, text, details?, ingredients: [string], startSec, endSec, tip? }] }
 ```
 영상에 없는 분량은 비워 두고 "영상에 안 나옴"으로 표시한다. 서버는 응답을 검사한다
 (0 <= startSec < endSec <= 영상 길이, 단계가 1개 이상). 어긋나면 한 번 다시 요청하고, 또 실패하면 오류를 보낸다.
@@ -64,6 +64,9 @@ Recipe { videoId, title, channel, servings?, createdAt,
 
 ## 비용
 Gemini 무료 한도로 시작한다. 유료 전환은 사용자에게 먼저 묻는다(작성자 결정).
+
+## 단계 설명 (사용자 요청, 2026-12-17)
+각 단계는 한 문장 제목과, 그 구간(및 앞뒤 공백)에 나오는 요리 정보 항목(details)을 함께 보여준다.
 
 ## 화면
 1. 목록: 저장한 레시피(썸네일, 제목, 채널), 링크 붙여넣기.

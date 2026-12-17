@@ -38,7 +38,8 @@ for (const url of process.argv.slice(2)) {
       '## 단계',
       ...a.steps.map(
         (s, n) =>
-          `${n + 1}. [${clock(s.startSec)}](https://youtu.be/${id}?t=${s.startSec}) ~ ${clock(s.endSec)} (${s.endSec - s.startSec}초) ${s.text}`,
+          `${n + 1}. [${clock(s.startSec)}](https://youtu.be/${id}?t=${s.startSec}) ~ ${clock(s.endSec)} (${s.endSec - s.startSec}초) ${s.text}` +
+          [...(s.details ?? []), ...(s.tip ? [`팁: ${s.tip}`] : [])].map(d => `\n   - ${d}`).join(''),
       ),
       '',
     ];
