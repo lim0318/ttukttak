@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Button from '../../components/Button';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { errorMessage } from '../../flow/messages';
+import { C, F } from '../../theme';
 
 export default function Analyze() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -17,7 +18,7 @@ export default function Analyze() {
     startJob(db, videoId);
   }, [db, videoId]);
 
-  // 분석 중에 다른 화면이 위에 열렸으면, 이 화면으로 돌아왔을 때 이동한다.
+  // 가져오는 중에 다른 화면이 위에 열렸으면, 이 화면으로 돌아왔을 때 이동한다.
   useFocusEffect(
     useCallback(() => {
       if (done) router.replace(`/recipe/${videoId}`);
@@ -36,13 +37,13 @@ export default function Analyze() {
         </>
       ) : (
         <>
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={C.acc} />
           <Text style={styles.text}>
-            영상을 보고 레시피를 정리하고 있어요. 몇 분 걸릴 수 있어요. 뒤로 가도 분석은 계속돼요.
+            영상을 보면서 레시피를 정리하고 있어요. 몇 분 걸릴 수 있고, 뒤로 가도 계속돼요.
           </Text>
           <Button title="뒤에서 계속하기" kind="sub" onPress={leave} />
           <Button
-            title="분석 취소"
+            title="가져오기 취소"
             kind="sub"
             onPress={() => {
               cancelJob(videoId);
@@ -56,6 +57,6 @@ export default function Analyze() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', padding: 32, gap: 16, backgroundColor: '#fff' },
-  text: { fontSize: 18, textAlign: 'center', lineHeight: 28 },
+  screen: { flex: 1, justifyContent: 'center', padding: 32, gap: 16, backgroundColor: C.bg },
+  text: { fontSize: 17, textAlign: 'center', lineHeight: 27, fontFamily: F.r, color: C.ink },
 });

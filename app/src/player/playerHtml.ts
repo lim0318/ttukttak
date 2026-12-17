@@ -10,7 +10,7 @@ export function playerHtml(videoId: string): string {
 <body>
 <div id="player"></div>
 <script id="app">
-  var player, segment, ready = false;
+  var player, segment, ready = false, loop = true;
   function post(m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
   function from() { return Math.max(0, segment[0] - 1); }
   function to() { var d = player.getDuration() || Infinity; return Math.min(d, segment[1] + 1); }
@@ -18,6 +18,7 @@ export function playerHtml(videoId: string): string {
   function restart() { player.seekTo(from(), true); if (player.getPlayerState() !== 1) player.playVideo(); }
   // 유튜브 자막 끄기. 문서에 없는 방법이라 유튜브가 바꾸면 다시 나올 수 있다.
   function noCaptions() { if (player.unloadModule) { player.unloadModule('captions'); player.unloadModule('cc'); } }
+  window.setLoop = function (on) { loop = on; };
   window.setSegment = function (start, end) {
     segment = [start, end];
     if (ready) restart();
@@ -31,7 +32,7 @@ export function playerHtml(videoId: string): string {
       events: {
         onReady: function () { ready = true; noCaptions(); if (segment) restart(); },
         onApiChange: noCaptions,
-        onStateChange: function (e) { if (e.data === 1) noCaptions(); if (e.data === YT.PlayerState.ENDED && segment) restart(); },
+        onStateChange: function (e) { if (e.data === 1) { noCaptions(); if (!loop && segment && player.getCurrentTime() >= to()) restart(); } if (e.data === YT.PlayerState.ENDED && segment && loop) restart(); },
         onError: function (e) { post({ type: 'error', code: e.data }); }
       }
     });
@@ -40,7 +41,8 @@ export function playerHtml(videoId: string): string {
     if (!ready || !segment) return;
     noCaptions(); // 자막 모듈이 늦게 로드되는 경우까지 끈다.
     var t = player.getCurrentTime();
-    if (t >= to() || t < from() - 1) player.seekTo(from(), true);
+    if (t < from() - 1 || (loop && t >= to())) player.seekTo(from(), true);
+    else if (!loop && t >= to() && player.getPlayerState() === 1) player.pauseVideo();
   }, 250);
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>

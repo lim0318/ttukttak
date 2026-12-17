@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { Stack, useRouter } from 'expo-router';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
@@ -5,6 +6,7 @@ import { useEffect } from 'react';
 import { initDb } from '../db/recipes';
 import { seedSamples } from '../dev/seed';
 import { routeForShare } from '../flow/share';
+import { C, F, FONTS } from '../theme';
 
 async function setUp(db: SQLiteDatabase) {
   await initDb(db);
@@ -23,14 +25,24 @@ function ShareHandler() {
 }
 
 export default function Layout() {
+  const [loaded, error] = useFonts(FONTS);
+  if (!loaded && !error) return null;
   return (
     <ShareIntentProvider>
       <SQLiteProvider databaseName="ttukttak.db" onInit={setUp}>
-        <Stack>
-          <Stack.Screen name="index" options={{ title: '뚝딱' }} />
-          <Stack.Screen name="analyze/[videoId]" options={{ title: '영상 분석' }} />
-          <Stack.Screen name="recipe/[videoId]" options={{ title: '레시피' }} />
-          <Stack.Screen name="cook/[videoId]" options={{ title: '요리 중' }} />
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            headerTintColor: C.ink,
+            headerTitleStyle: { fontFamily: F.sb },
+            contentStyle: { backgroundColor: C.bg },
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="add" options={{ title: '레시피 추가' }} />
+          <Stack.Screen name="analyze/[videoId]" options={{ title: '가져오기' }} />
+          <Stack.Screen name="recipe/[videoId]" options={{ title: '' }} />
+          <Stack.Screen name="cook/[videoId]" options={{ title: '' }} />
         </Stack>
         <ShareHandler />
       </SQLiteProvider>

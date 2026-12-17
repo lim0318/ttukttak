@@ -31,7 +31,7 @@ test('leaving keeps the analysis, cancel stops it', async () => {
   await view.unmount();
   expect(getJobs()).toMatchObject([{ status: 'running' }]);
   await render(<Analyze />);
-  await fireEvent.press(screen.getByRole('button', { name: '분석 취소' }));
+  await fireEvent.press(screen.getByRole('button', { name: '가져오기 취소' }));
   expect(getJobs()).toEqual([]);
   expect(mockRouter.back).toHaveBeenCalled();
 });

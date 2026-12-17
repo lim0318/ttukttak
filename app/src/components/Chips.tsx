@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { C, F } from '../theme';
 
 type Props = { options: readonly string[]; selected: string; onSelect: (option: string) => void };
 
@@ -22,9 +23,9 @@ export default function Chips({ options, selected, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   bar: { flexGrow: 0 },
-  row: { gap: 8, padding: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: '#f1f3f5' },
-  on: { backgroundColor: '#d9480f' },
-  label: { fontSize: 15, color: '#212529' },
-  onLabel: { color: '#fff', fontWeight: '700' },
+  row: { gap: 8, paddingVertical: 8 },
+  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: C.line },
+  on: { backgroundColor: C.ink, borderColor: C.ink },
+  label: { fontSize: 14, fontFamily: F.r, color: C.ink },
+  onLabel: { color: C.bg, fontFamily: F.sb },
 });

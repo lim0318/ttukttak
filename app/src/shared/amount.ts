@@ -42,3 +42,10 @@ export function addAmounts(amounts: (string | undefined)[]): string {
   }
   return [...[...sums].map(([unit, sum]) => format(sum) + unit), ...others].join(' + ');
 }
+
+/** 저장해 둔 값은 레시피에 인분 수가 있으면 인분 수, 없으면 배수다. */
+export function servingFactor(servings: string | undefined, saved: number | undefined): number {
+  if (saved === undefined) return 1;
+  const base = baseServings(servings);
+  return base ? saved / base : saved;
+}
