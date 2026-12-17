@@ -26,7 +26,7 @@ img{display:block;object-fit:cover}
 .ck{display:inline-block;width:19px;height:19px;border:1.8px solid var(--sub);border-radius:var(--ckr);margin-right:11px;vertical-align:-4px}
 .ck.on{background:var(--acc);border-color:var(--acc)}
 .serv{display:flex;align-items:center;gap:14px;font-weight:700}.serv span{width:32px;height:32px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:18px}
-.a{--bg:#fff;--ink:#1c1a17;--sub:#77716a;--line:#ece9e5;--soft:#f3f1ee;--acc:#d8490f;--on:#fff;--r:14px;--ckr:50%}
+.a{--bg:#fff;--ink:#17211a;--sub:#66726a;--line:#e5eae5;--soft:#eef2ee;--acc:#245c3a;--on:#fff;--r:14px;--ckr:50%}
 .b{--bg:#fbfcfa;--ink:#17211a;--sub:#66726a;--line:#dfe6df;--soft:#eaf0ea;--acc:#245c3a;--on:#fff;--r:6px;--ckr:4px}
 .c{--bg:#fff;--ink:#121212;--sub:#6b6b6b;--line:#e6e6e6;--soft:#f2f2f2;--acc:#ffc629;--on:#121212;--r:999px;--ckr:6px}
 </style></head><body><div id="root"></div>
@@ -68,5 +68,5 @@ function shop(k){
  let h='<div class="top"><h1>장보기</h1><span class="sub">산 것 지우기</span></div>'+L.map(x=>'<div class="ing" style="padding:14px 0;'+(x[3]?'opacity:.45':'')+'"><span><i class="ck '+(x[3]?'on':'')+'"></i><b style="font-size:17px">'+x[0]+'</b> '+x[1]+'<div class="sub" style="font-size:12px;margin:3px 0 0 30px">'+x[2]+'</div></span><span style="font-size:13px;padding:7px 11px;background:var(--soft);border-radius:var(--r)">쿠팡에서 보기</span></div>').join('')+'<div class="btn q" style="margin-top:18px;font-size:15px">직접 추가</div>';
  return phone(k,h,tabs(1));
 }
-document.getElementById('root').innerHTML=[['a','가. 사진첩','사진을 크게, 최근에 본 요리를 먼저 보여줘요. 흰 바탕에 주황색'],['b','나. 요리 수첩','글 목록 중심이라 한 화면에 많이 보여요. 대파색 초록'],['c','다. 큰 화면','사진을 화면 가득, 요리 중에는 어두운 바탕. 노른자색']].map(([k,t,d])=>'<h2>'+t+'</h2><p class="d">'+d+'</p><div class="row">'+home(k)+recipe(k)+cook(k)+shop(k)+'</div>').join('');
+document.getElementById('root').innerHTML=[['a','가. 사진첩','사진을 크게, 최근에 본 요리를 먼저 보여줘요. 흰 바탕에 대파 초록 (선택)'],['b','나. 요리 수첩','글 목록 중심이라 한 화면에 많이 보여요. 대파색 초록'],['c','다. 큰 화면','사진을 화면 가득, 요리 중에는 어두운 바탕. 노른자색']].map(([k,t,d])=>'<h2>'+t+'</h2><p class="d">'+d+'</p><div class="row">'+home(k)+recipe(k)+cook(k)+shop(k)+'</div>').join('');
 </script></body></html>
