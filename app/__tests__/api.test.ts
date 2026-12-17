@@ -41,7 +41,6 @@ test.each([
   ['unauthorized', says(aiError(403)), oembed()],
   ['analysis_failed', says(aiError(500)), oembed()],
   ['offline', says(new TypeError('Network request failed')), oembed()],
-  ['no_embed', says(good), oembed(401)],
 ])('fails with %s', async (code, generate, fetch) => {
   await expect(requestAnalysis(ID, live(), { fetch, generate })).rejects.toMatchObject({ code });
 });

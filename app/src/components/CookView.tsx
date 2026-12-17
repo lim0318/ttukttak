@@ -4,6 +4,7 @@ import Player from '../player/Player';
 import { adjustStep } from '../db/recipes';
 import type { Recipe } from '../shared/recipe';
 import { C, F } from '../theme';
+import { NO_EMBED_NOTICE } from '../shared/notice';
 import Button from './Button';
 import { amountLabel, stepIngredients } from './format';
 
@@ -31,16 +32,19 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   const [showAll, setShowAll] = useState(false);
   const [failed, setFailed] = useState(false);
   const step = recipe.steps[index];
+  // 퍼가기가 막힌 영상은 저장할 때 알았거나, 재생하다가 알게 된다.
+  const blocked = recipe.noEmbed || failed;
   const size = (n: number) => ({ fontSize: n * fontScale, lineHeight: n * fontScale * 1.45 });
 
   return (
     <View style={styles.screen}>
-      {failed ? (
+      {blocked ? (
         <View style={styles.failed}>
-          <Text style={[styles.body, size(17)]}>이 영상은 앱 안에서 재생할 수 없어요.</Text>
+          <Text style={styles.notice}>
+            {recipe.noEmbed ? NO_EMBED_NOTICE : '이 영상은 앱 안에서 재생할 수 없어요.'}
+          </Text>
           <Button
-            title="유튜브에서 열기"
-            kind="sub"
+            title="이 장면 유튜브에서 보기"
             onPress={() => Linking.openURL(`https://youtu.be/${recipe.videoId}?t=${step.startSec}`)}
           />
         </View>
@@ -54,7 +58,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           onError={() => setFailed(true)}
         />
       )}
-      {!failed && (
+      {!blocked && (
         <View style={styles.rates}>
           {RATES.map(r => (
             <Pressable
@@ -86,16 +90,18 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           <Text key={n} style={[styles.body, size(17)]}>{`• ${detail}`}</Text>
         ))}
         {step.tip ? <Text style={[styles.body, size(17)]}>{`팁: ${step.tip}`}</Text> : null}
-        <View style={styles.row}>
-          {NUDGES.map(([title, field, delta]) => (
-            <Button
-              key={title}
-              title={title}
-              kind="sub"
-              onPress={() => onChange(adjustStep(recipe, index, field, delta))}
-            />
-          ))}
-        </View>
+        {!blocked && (
+          <View style={styles.row}>
+            {NUDGES.map(([title, field, delta]) => (
+              <Button
+                key={title}
+                title={title}
+                kind="sub"
+                onPress={() => onChange(adjustStep(recipe, index, field, delta))}
+              />
+            ))}
+          </View>
+        )}
         <Button title={showAll ? '재료 접기' : '재료 전체 보기'} kind="sub" onPress={() => setShowAll(!showAll)} />
         {showAll &&
           recipe.ingredients.map((i, n) => (
@@ -118,6 +124,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   failed: { padding: 20, gap: 12 },
+  notice: { fontSize: 15, lineHeight: 23, fontFamily: F.r, color: C.sub },
   content: { padding: 20, gap: 10 },
   rates: { flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingTop: 10 },
   rate: { flex: 1, minHeight: 40, borderRadius: 10, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },

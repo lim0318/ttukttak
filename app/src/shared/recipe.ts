@@ -23,6 +23,8 @@ export type Recipe = Omit<Analysis, 'isCooking'> & {
   title: string;
   channel: string;
   createdAt: number;
+  /** 올린 사람이 퍼가기를 막은 영상. 앱 안에서 재생할 수 없다. */
+  noEmbed?: boolean;
 };
 
 type Obj = Record<string, unknown>;

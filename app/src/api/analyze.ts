@@ -32,17 +32,21 @@ function withoutSingleDish<T extends Pick<Analysis, 'ingredients' | 'steps'>>(a:
 async function analyze(videoId: string, deps: Deps): Promise<Recipe> {
   const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
   const info = await deps.fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`);
-  // oEmbed 의 401 은 보통 올린 사람이 퍼가기를 막은 영상이다. 유튜브에서는 그대로 보인다.
-  if (info.status === 401) throw new ApiError('no_embed');
+  // oEmbed 의 401 은 올린 사람이 퍼가기를 막은 영상이다. 공개 영상이면 글 레시피는 만들 수 있다.
+  const noEmbed = info.status === 401;
   if ([403, 404].includes(info.status)) throw new ApiError('not_public');
-  if (!info.ok) throw new ApiError('analysis_failed');
-  const { title, author_name } = await info.json();
+  if (!info.ok && !noEmbed) throw new ApiError('analysis_failed');
+  const { title, author_name } = noEmbed ? { title: '', author_name: '' } : await info.json();
 
   const started = Date.now();
   let analysis: Analysis | undefined;
   for (let attempt = 0; attempt < 2 && !analysis; attempt++) {
     if (attempt > 0 && Date.now() - started > RETRY_WITHIN_MS) break;
-    const output = await deps.generate(videoId);
+    const output = await deps.generate(videoId).catch(e => {
+      const status = (e as { customErrorData?: { status?: number } }).customErrorData?.status;
+      if (noEmbed && (status === 400 || status === 403)) throw new ApiError('not_public');
+      throw e;
+    });
     try {
       const result = validateAnalysis(JSON.parse(output));
       if (result.ok) analysis = result.value;
@@ -54,7 +58,14 @@ async function analyze(videoId: string, deps: Deps): Promise<Recipe> {
   if (!analysis) throw new ApiError('analysis_failed');
   const { isCooking, ...rest } = analysis;
   if (!isCooking) throw new ApiError('not_cooking');
-  return { ...withoutSingleDish(rest), videoId, title, channel: author_name, createdAt: Date.now() };
+  return {
+    ...withoutSingleDish(rest),
+    videoId,
+    title: title || rest.dishName?.trim() || '이름 없는 요리',
+    channel: author_name,
+    createdAt: Date.now(),
+    ...(noEmbed && { noEmbed }),
+  };
 }
 
 export async function requestAnalysis(

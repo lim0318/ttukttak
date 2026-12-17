@@ -15,6 +15,7 @@ import { addFromRecipe } from '../../db/shopping';
 import { baseServings, scaleAmount, servingFactor } from '../../shared/amount';
 import { CATEGORIES, categoryOf, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
+import { NO_EMBED_NOTICE } from '../../shared/notice';
 import { displayName } from '../../shared/title';
 import { C, F, thumb } from '../../theme';
 
@@ -119,14 +120,16 @@ export default function RecipeScreen() {
         ) : (
           <Text style={styles.title}>{displayName(recipe)}</Text>
         )}
-        {recipe.dishName ? <Text style={styles.sub}>{recipe.title}</Text> : null}
+        {recipe.dishName && recipe.dishName !== recipe.title ? <Text style={styles.sub}>{recipe.title}</Text> : null}
         <Text style={styles.sub}>
-          {recipe.channel}
-          {'  '}
+          {recipe.channel ? `${recipe.channel}  ` : ''}
           <Text style={styles.link} onPress={() => Linking.openURL(`https://youtu.be/${videoId}`)}>
             원본 영상 보기
           </Text>
         </Text>
+        {recipe.noEmbed && (
+          <Text style={styles.blocked}>{NO_EMBED_NOTICE} 요리할 때 단계마다 유튜브에서 그 장면부터 열 수 있어요.</Text>
+        )}
         {editing && (
           <>
             <Chips options={CUISINES} selected={cuisineOf(recipe)} onSelect={cuisine => setKind({ cuisine })} />
@@ -203,6 +206,7 @@ const styles = StyleSheet.create({
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line },
   body: { flexShrink: 1, fontSize: 16, lineHeight: 25, fontFamily: F.r, color: C.ink },
   owned: { color: C.sub },
+  blocked: { marginTop: 8, padding: 14, borderRadius: 12, backgroundColor: C.soft, fontSize: 14, lineHeight: 22, fontFamily: F.r, color: C.ink },
   note: { fontSize: 13, fontFamily: F.r, color: C.sub },
   input: { fontSize: 16, fontFamily: F.r, color: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 10 },
   footer: { flexDirection: 'row', gap: 10, padding: 12 },
