@@ -1,0 +1,31 @@
+import { callAdmin } from './call';
+
+export type QueueItem = { videoId: string; title: string; channel: string; verified: boolean; reports: number; ratingAvg: number; ratingCount: number; saves: number };
+export type Detail = QueueItem & { recipe?: { dishName?: string; cuisine?: string; category?: string; ingredients: { name: string; amount?: string }[]; steps: { text: string }[] }; reports: string[]; reportCount: number };
+export type AdminStats = { dayKrw: number; monthKrw: number; videos: number; saves: number; unknownIngredients: string[] };
+
+const run = async <T>(action: string, params: Record<string, unknown> = {}): Promise<T | undefined> => {
+  try {
+    const r = await callAdmin(action, params);
+    return r.ok ? (r.result as T) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** 이 계정이 운영자인지. 아니면 계정 번호를 함께 돌려준다(운영자로 등록할 때 쓴다). */
+export async function whoami(): Promise<{ admin: boolean; uid: string } | null> {
+  try {
+    const r = await callAdmin('whoami');
+    return r.ok ? { admin: !!r.admin, uid: r.uid ?? '' } : null;
+  } catch {
+    return null;
+  }
+}
+
+export const adminQueue = () => run<QueueItem[]>('queue');
+export const adminDetail = (videoId: string) => run<Detail | null>('detail', { videoId });
+export const adminStats = () => run<AdminStats>('stats');
+export const adminVerify = (videoId: string, verified: boolean) => run<boolean>('verify', { videoId, verified });
+export const adminRemove = (videoId: string) => run<boolean>('remove', { videoId });
+export const adminEdit = (videoId: string, patch: Record<string, unknown>) => run<string>('edit', { videoId, patch });

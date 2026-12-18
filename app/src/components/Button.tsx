@@ -1,27 +1,43 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { C, F } from '../theme';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { C, F, FS, R } from '../theme';
+import { Press } from './motion';
 
-type Props = { title: string; onPress: () => void; disabled?: boolean; kind?: 'main' | 'sub'; style?: StyleProp<ViewStyle> };
+type Props = {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+  kind?: 'main' | 'sub';
+  /** lg: 보통 버튼, xl: 요리 중에 누르는 큰 버튼 */
+  size?: 'lg' | 'xl';
+  /** 글자 앞에 붙는 그림 */
+  icon?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+};
 
-export default function Button({ title, onPress, disabled, kind = 'main', style }: Props) {
+// 앱의 모든 글자 버튼은 이 하나로 만든다. 모양을 바꾸려면 여기만 고친다.
+export default function Button({ title, onPress, disabled, kind = 'main', size = 'lg', icon, style }: Props) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.base, kind === 'main' ? styles.main : styles.sub, disabled && styles.off, style]}
+      style={[styles.base, size === 'xl' && styles.xl, kind === 'main' ? styles.main : styles.sub, disabled && styles.off, style]}
     >
-      <Text style={[styles.label, kind === 'sub' && styles.subLabel]}>{title}</Text>
-    </Pressable>
+      {icon}
+      <Text style={[styles.label, size === 'xl' && styles.labelXl, kind === 'sub' && styles.subLabel]}>{title}</Text>
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  base: { minHeight: 48, flexDirection: 'row', gap: 10, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  xl: { minHeight: 56 },
   main: { backgroundColor: C.acc },
-  sub: { backgroundColor: C.soft },
+  sub: { backgroundColor: C.band },
   off: { opacity: 0.35 },
-  label: { fontSize: 18, fontFamily: F.b, color: C.onAcc },
-  subLabel: { color: C.ink, fontSize: 15, fontFamily: F.sb },
+  label: { flexShrink: 1, fontSize: FS.lead, fontFamily: F.b, color: C.onAcc },
+  labelXl: { fontSize: FS.large },
+  subLabel: { color: C.ink, fontFamily: F.sb },
 });

@@ -1,0 +1,52 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, Linking } from 'react-native';
+import Shopping from '../src/app/(tabs)/shopping';
+import { clearChecked, setChecked } from '../src/db/shopping';
+
+const mockRouter = { push: jest.fn() };
+const mockDb = {};
+jest.mock('expo-router', () => {
+  const { useEffect } = require('react');
+  return { useRouter: () => mockRouter, useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
+});
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
+jest.mock('../src/db/recipes', () => ({
+  listRecipes: jest.fn(async () => [{ videoId: 'a', title: '파스타', channel: '요리채널', createdAt: 1, durationSec: 1, ingredients: [], steps: [] }]),
+}));
+const lines = [
+  { name: '새우', amount: '15마리', dishes: ['파스타'], ids: [1], checked: true },
+  { name: '우유', amount: '750ml', dishes: ['파스타'], ids: [2], checked: false },
+];
+jest.mock('../src/db/shopping', () => ({
+  addManual: jest.fn(), clearAll: jest.fn(), clearChecked: jest.fn(async () => {}), removeDish: jest.fn(), setChecked: jest.fn(async () => {}), setPantry: jest.fn(),
+  listShopping: jest.fn(async () => lines),
+  listByDish: jest.fn(async () => [{ videoId: 'a', dish: '파스타', lines }]),
+}));
+
+test('제목 밑에 산 개수가 나오고, 요리 카드에 채널과 개수가 나온다', async () => {
+  await render(<Shopping />);
+  await screen.findByText('2개 중 1개 샀어요');
+  screen.getByText('요리채널');
+  screen.getByText('1/2');
+  screen.getByText('750ml');
+});
+
+test('줄을 누르면 체크하고, 쇼핑 아이콘은 쿠팡을 연다', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  await render(<Shopping />);
+  await fireEvent.press(await screen.findByRole('checkbox', { name: '우유' }));
+  expect(setChecked).toHaveBeenCalledWith(mockDb, [2], true);
+  await fireEvent.press(screen.getByRole('link', { name: '우유 쿠팡에서 보기' }));
+  expect(open).toHaveBeenCalledWith(expect.stringContaining('coupang'));
+});
+
+test('더보기에서 산 것 지우기와 전체 지우기를 고른다', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await render(<Shopping />);
+  await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
+  const buttons = alert.mock.calls.at(-1)![2]!;
+  expect(buttons.map(b => b.text)).toEqual(['산 것 지우기', '전체 지우기', '닫기']);
+  buttons[0].onPress!();
+  expect(clearChecked).toHaveBeenCalled();
+});

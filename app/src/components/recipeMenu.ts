@@ -9,7 +9,7 @@ import { confirmDelete } from './confirmDelete';
 export function recipeMenu(db: Db, recipe: Recipe, favorite: boolean, reload: () => void) {
   Alert.alert(displayName(recipe), undefined, [
     {
-      text: favorite ? '즐겨찾기 빼기' : '즐겨찾기',
+      text: favorite ? '관심 빼기' : '관심 넣기',
       onPress: () => setState(db, recipe.videoId, { favorite: !favorite }).then(reload),
     },
     {

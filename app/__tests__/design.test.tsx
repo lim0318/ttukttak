@@ -18,8 +18,10 @@ jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
+jest.mock('../src/db/shopping', () => ({ listPantry: jest.fn(async () => []) }));
+jest.mock('../src/db/reviews', () => ({ averageRatings: jest.fn(async () => ({})) }));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
-jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
+jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn() }));
 jest.mock('../src/db/recipes', () => ({
   listRecipes: jest.fn(async () => [
     {
@@ -42,12 +44,6 @@ test('홈은 사진 격자라 누르면 바로 레시피가 열린다', async ()
   expect(screen.queryByRole('button', { name: /담기/ })).toBeNull();
 });
 
-test('레시피 추가 버튼으로 링크 넣는 화면을 연다', async () => {
-  await render(<Home />);
-  await fireEvent.press(await screen.findByRole('button', { name: '레시피 추가' }));
-  expect(mockRouter.push).toHaveBeenCalledWith('/add');
-});
-
 test('요리 화면의 설명 속 계량도 인분을 따른다', async () => {
   const recipe: Recipe = {
     videoId: 'b', title: 't', channel: '', createdAt: 1, durationSec: 100,
@@ -61,10 +57,10 @@ test('요리 화면의 설명 속 계량도 인분을 따른다', async () => {
 test('검색어를 넣으면 유튜브에서 찾는 버튼이 나오고, 홈 위에는 장보기 아이콘이 없다', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   await render(<Home />);
-  await screen.findByRole('button', { name: '레시피 추가' });
+  await screen.findByRole('button', { name: '두부조림' });
   expect(screen.queryByRole('button', { name: '장보기 열기' })).toBeNull();
   expect(screen.queryByRole('button', { name: /유튜브에서/ })).toBeNull();
   await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료'), ' 김치찌개 ');
   await fireEvent.press(screen.getByRole('button', { name: "유튜브에서 '김치찌개' 찾기" }));
-  expect(open).toHaveBeenCalledWith(`https://www.youtube.com/results?search_query=${encodeURIComponent('김치찌개 레시피')}`);
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/search', params: { q: '김치찌개' } });
 });

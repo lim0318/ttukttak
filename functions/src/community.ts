@@ -1,0 +1,69 @@
+import type { Store } from './store';
+import { getVideo, updateVideo, type VideoDoc } from './videos';
+
+export type PopularItem = { videoId: string; title: string; channel: string; ratingAvg: number; ratingCount: number; saves: number; verified: boolean; category?: string; cuisine?: string };
+const POPULAR_TTL_MS = 3600_000;
+const POPULAR_SIZE = 50;
+const POPULAR_VERSION = 2;
+const POPULAR_SCAN = 300;
+
+/** 영상을 내 레시피에 담았거나 뺀 것을 센다. 같은 사람이 여러 번 눌러도 한 번만 센다. */
+export async function setSaved(
+  store: Store,
+  { uid, videoId, saved }: { uid: string; videoId: string; saved: boolean },
+): Promise<'ok' | 'unknown_video'> {
+  if (!(await getVideo(store, videoId))) return 'unknown_video';
+  let changed = false;
+  await store.update<{ active: boolean }>(`saves/${videoId}_${uid}`, cur => {
+    changed = (cur?.active ?? false) !== saved;
+    return { active: saved };
+  });
+  if (changed) await updateVideo(store, videoId, v => ({ ...v, saves: Math.max(0, v.saves + (saved ? 1 : -1)) }));
+  return 'ok';
+}
+
+/** 별점을 준다. 담은 레시피에만 줄 수 있고, 사람마다 영상 하나에 하나만 남는다(다시 주면 바뀐다). */
+export async function rateVideo(
+  store: Store,
+  { uid, videoId, stars }: { uid: string; videoId: string; stars: number },
+): Promise<'ok' | 'unknown_video' | 'not_saved'> {
+  if (!(await getVideo(store, videoId))) return 'unknown_video';
+  if (!(await store.get<{ active: boolean }>(`saves/${videoId}_${uid}`))?.active) return 'not_saved';
+  let before = 0;
+  await store.update<{ stars: number }>(`ratings/${videoId}_${uid}`, cur => {
+    before = cur?.stars ?? 0;
+    return { stars };
+  });
+  await updateVideo(store, videoId, v => ({
+    ...v,
+    ratingSum: v.ratingSum - before + stars,
+    ratingCount: v.ratingCount + (before ? 0 : 1),
+  }));
+  return 'ok';
+}
+
+const score = (v: VideoDoc) => ((v.ratingSum + 4 * 2) / (v.ratingCount + 2)) * 10 + v.saves * 2 + (v.verified ? 5 : 0);
+
+/** 인기 요리. 별점(적을 때는 평균 쪽으로 당김)과 담은 수로 매기고 한 시간 동안 같은 결과를 쓴다. */
+export async function popularVideos(store: Store, now: number): Promise<PopularItem[]> {
+  const cached = await store.get<{ at: number; v?: number; items: PopularItem[] }>('cache/popular');
+  if (cached && cached.v === POPULAR_VERSION && now - cached.at < POPULAR_TTL_MS) return cached.items;
+  const all = await store.list<VideoDoc>('videos', POPULAR_SCAN);
+  const items = all
+    .filter(v => v.status === 'ok' && v.reports < 3)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, POPULAR_SIZE)
+    .map(v => ({
+      videoId: v.videoId,
+      title: v.recipe?.dishName || v.title,
+      channel: v.channel,
+      ratingAvg: v.ratingCount ? Math.round((v.ratingSum / v.ratingCount) * 10) / 10 : 0,
+      ratingCount: v.ratingCount,
+      saves: v.saves,
+      verified: v.verified,
+      ...(v.recipe?.category !== undefined && { category: v.recipe.category }),
+      ...(v.recipe?.cuisine !== undefined && { cuisine: v.recipe.cuisine }),
+    }));
+  await store.set('cache/popular', { at: now, v: POPULAR_VERSION, items });
+  return items;
+}

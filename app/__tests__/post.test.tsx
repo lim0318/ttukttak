@@ -6,6 +6,7 @@ import { addFromRecipe } from '../src/db/shopping';
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() };
 const mockDb = {};
+jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn(), callSearch: jest.fn(), callReport: jest.fn() }));
 jest.mock('expo-router', () => {
   const { useEffect } = require('react');
   return {
@@ -20,7 +21,12 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
-jest.mock('../src/db/shopping', () => ({ addFromRecipe: jest.fn(async () => {}) }));
+jest.mock('../src/db/shopping', () => ({
+  addFromRecipe: jest.fn(async () => {}),
+  listPantry: jest.fn(async () => []),
+  setPantry: jest.fn(async () => {}),
+}));
+jest.mock('../src/db/reviews', () => ({ ...jest.requireActual('../src/db/reviews'), listReviews: jest.fn(async () => []), addReview: jest.fn(), deleteReview: jest.fn() }));
 jest.mock('../src/db/recipes', () => ({
   getRecipe: jest.fn(async () => ({
     videoId: 'a', title: '두부조림', channel: '요리채널', createdAt: 1, durationSec: 1, servings: '2인분',
@@ -30,6 +36,7 @@ jest.mock('../src/db/recipes', () => ({
   saveRecipe: jest.fn(), deleteRecipe: jest.fn(),
 }));
 jest.mock('../src/db/meta', () => ({
+  getSettings: jest.fn(async () => ({ name: '러셀', photo: 'data:image/jpeg;base64,AAAA' })),
   getState: jest.fn(async () => ({ favorite: false, have: [], servings: 3 })),
   setState: jest.fn(async () => {}),
 }));
@@ -52,16 +59,16 @@ test('재료와 순서를 탭으로 바꿔 본다', async () => {
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
-test('더보기에서 글자 고치기와 삭제를 고른다', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+test('더보기에서 내용 고치기와 삭제를 고른다', async () => {
   await render(<RecipeScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
-  expect(alert.mock.calls.at(-1)![2]!.map(b => b.text)).toEqual(['글자 고치기', '삭제', '닫기']);
+  for (const name of ['내용 고치기', '이상해요', '삭제', '닫기']) screen.getByRole('button', { name });
+  expect(screen.queryByRole('button', { name: '원본으로 되돌리기' })).toBeNull();
 });
 
 test('떠 있는 아래 막대에서 화면을 옮긴다', async () => {
   const navigate = jest.fn();
-  const routes = ['index', 'favorites', 'shopping', 'settings'].map(name => ({ key: name, name }));
+  const routes = ['index', 'fridge', 'add', 'shopping', 'profile'].map(name => ({ key: name, name }));
   await render(
     <TabBar
       state={{ index: 0, routes }}
@@ -70,6 +77,12 @@ test('떠 있는 아래 막대에서 화면을 옮긴다', async () => {
     />,
   );
   expect(screen.getByRole('tab', { name: '홈' }).props.accessibilityState.selected).toBe(true);
+  // 프로필 칸에는 내 사진이 나온다.
+  await screen.findByLabelText('내 사진');
   await fireEvent.press(screen.getByRole('tab', { name: '장보기' }));
   expect(navigate).toHaveBeenCalledWith('shopping');
+  // 가운데 + 도 다른 칸처럼 막대 안의 한 화면이다.
+  expect(screen.getAllByRole('tab')).toHaveLength(5);
+  await fireEvent.press(screen.getByRole('tab', { name: '레시피 추가' }));
+  expect(navigate).toHaveBeenCalledWith('add');
 });

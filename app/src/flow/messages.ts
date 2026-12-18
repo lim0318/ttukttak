@@ -6,6 +6,13 @@ const MESSAGES: Record<string, string> = {
   not_cooking: '요리 영상이 아닌 것 같아요.',
   unauthorized: '앱을 확인하지 못했어요. 앱을 새로 설치해 주세요.',
   busy: '지금은 사람이 많아요. 잠시 후 다시 시도해 주세요.',
+  too_long: '30분이 넘는 영상은 가져올 수 없어요.',
+  daily_limit: '오늘은 새 요리를 3개까지 가져올 수 있어요. 내일 다시 해 주세요.',
+  attempt_limit: '오늘 시도를 너무 많이 했어요. 내일 다시 해 주세요.',
+  video_failed_today: '이 영상은 오늘 가져오지 못했어요. 내일 다시 해 주세요.',
+  search_limit: '오늘은 검색을 더 할 수 없어요. 유튜브 앱에서 영상을 찾아 공유하면 바로 가져올 수 있어요.',
+  search_failed: '검색하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  budget: '지금은 새 요리를 가져올 수 없어요. 이미 있는 요리는 볼 수 있어요.',
 };
 
 export const errorMessage = (code?: string) => MESSAGES[code ?? ''] ?? '레시피를 가져오지 못했어요.';

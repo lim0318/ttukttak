@@ -9,9 +9,10 @@ export default function TabLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}
     >
       <Tabs.Screen name="index" />
-      <Tabs.Screen name="favorites" />
+      <Tabs.Screen name="fridge" />
+      <Tabs.Screen name="add" />
       <Tabs.Screen name="shopping" />
-      <Tabs.Screen name="settings" />
+      <Tabs.Screen name="profile" />
     </Tabs>
   );
 }

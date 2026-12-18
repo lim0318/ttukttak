@@ -35,15 +35,20 @@ export default function Layout() {
         <Stack
           screenOptions={{
             headerShadowVisible: false,
+            headerStyle: { backgroundColor: C.page },
             headerTintColor: C.ink,
             headerTitleStyle: { fontFamily: F.sb },
             contentStyle: { backgroundColor: C.bg },
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="add" options={{ title: '레시피 추가' }} />
+          <Stack.Screen name="settings" options={{ headerShown: false }} />
+          <Stack.Screen name="admin" options={{ title: '운영', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="admin/[videoId]" options={{ title: '', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="search" options={{ title: '유튜브에서 찾기', headerTitleAlign: 'center' }} />
           <Stack.Screen name="analyze/[videoId]" options={{ title: '가져오기' }} />
           <Stack.Screen name="recipe/[videoId]" options={{ title: '레시피', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="review/[videoId]" options={{ headerShown: false }} />
           <Stack.Screen name="cook/[videoId]" options={{ title: '' }} />
         </Stack>
         <ShareHandler />

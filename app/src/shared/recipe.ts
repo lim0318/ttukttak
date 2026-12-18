@@ -25,7 +25,14 @@ export type Recipe = Omit<Analysis, 'isCooking'> & {
   createdAt: number;
   /** 올린 사람이 퍼가기를 막은 영상. 앱 안에서 재생할 수 없다. */
   noEmbed?: boolean;
+  /** 내가 고치기 전 내용. 있으면 "수정됨"이고, 되돌리면 이 내용으로 돌아간다. */
+  original?: Editable;
+  /** 인기 요리 미리보기에서 ♡로 담은 레시피. ♡를 끄면 내 목록에서도 빠진다. */
+  source?: 'heart';
 };
+
+/** 내 폰에서 고칠 수 있는 칸 */
+export type Editable = Pick<Recipe, 'dishName' | 'cuisine' | 'category' | 'ingredients' | 'steps'>;
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);

@@ -1,4 +1,5 @@
 import { addAmounts } from '../shared/amount';
+import { key } from '../shared/pantry';
 import type { Db } from './recipes';
 
 export type ShoppingLine = { name: string; amount: string; dishes: string[]; ids: number[]; checked: boolean };
@@ -101,7 +102,14 @@ export async function clearChecked(db: Db): Promise<void> {
   await db.runAsync('DELETE FROM shopping WHERE checked = 1');
 }
 
+export const listPantry = async (db: Db): Promise<string[]> =>
+  (await db.getAllAsync<{ name: string }>('SELECT name FROM pantry ORDER BY rowid')).map(r => r.name);
+
 export async function setPantry(db: Db, name: string, on: boolean): Promise<void> {
-  const sql = on ? 'INSERT OR REPLACE INTO pantry (name) VALUES (?)' : 'DELETE FROM pantry WHERE name = ?';
-  await db.runAsync(sql, name.trim());
+  if (!name.trim()) return;
+  // 대파와 파처럼 같은 재료로 보는 이름은 함께 뺀다.
+  for (const old of await listPantry(db)) {
+    if (key(old) === key(name)) await db.runAsync('DELETE FROM pantry WHERE name = ?', old);
+  }
+  if (on) await db.runAsync('INSERT OR REPLACE INTO pantry (name) VALUES (?)', name.trim());
 }

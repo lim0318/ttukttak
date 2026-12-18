@@ -49,10 +49,10 @@ test('레시피를 지우면 상태도 지우고 장보기는 남긴다', async 
 });
 
 test('설정 기본값과 저장', async () => {
-  expect(await getSettings(db)).toEqual({ autoLoop: true, fontScale: 1, keepAwake: true, playbackRate: 1 });
+  expect(await getSettings(db)).toEqual({ name: '', photo: '', autoLoop: true, fontScale: 1, keepAwake: true, playbackRate: 1 });
   await setSetting(db, 'autoLoop', false);
   await setSetting(db, 'fontScale', 1.3);
-  expect(await getSettings(db)).toEqual({ autoLoop: false, fontScale: 1.3, keepAwake: true, playbackRate: 1 });
+  expect(await getSettings(db)).toEqual({ name: '', photo: '', autoLoop: false, fontScale: 1.3, keepAwake: true, playbackRate: 1 });
 });
 
 test('물은 살 것이 아니라 체크되어 들어간다', async () => {

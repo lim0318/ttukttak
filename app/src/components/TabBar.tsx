@@ -1,14 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { reduced } from './motion';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getSettings } from '../db/meta';
+import { publishProfile, useProfile } from '../flow/profile';
 import { C } from '../theme';
+import Icon, { type IconName } from './Icon';
 
-const TABS = {
+const PAD = 6;
+
+const TABS: Record<string, [string, IconName]> = {
   index: ['홈', 'home'],
-  favorites: ['즐겨찾기', 'heart'],
+  fridge: ['냉장고', 'fridge'],
+  add: ['레시피 추가', 'add'],
   shopping: ['장보기', 'bag'],
-  settings: ['설정', 'settings'],
-} as const;
+  profile: ['프로필', 'user'],
+};
 
 type Props = {
   state: { index: number; routes: { key: string; name: string }[] };
@@ -18,42 +26,80 @@ type Props = {
   navigateToTab: (routeKey: string) => void;
 };
 
-// 화면 위에 떠 있는 둥근 막대. 고른 것만 속이 찬 그림이다.
+// 인스타처럼 화면 위에 떠 있는 흰 알약 막대. 글자 없는 가는 아이콘이고, 고른 칸은 연한 회색 바탕이 깔린다.
+// 가운데 + 는 레시피 추가 탭이다.
 export default function TabBar({ state, emitter, navigateToTab }: Props) {
   const { bottom } = useSafeAreaInsets();
+  const db = useSQLiteContext();
+  // 키보드가 올라오면 막대가 입력칸과 버튼을 가리지 않게 숨긴다.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  // 고른 칸의 회색 바탕이 칸 사이를 미끄러지듯 옮겨 간다.
+  const [barWidth, setBarWidth] = useState(0);
+  const slide = useRef(new Animated.Value(state.index)).current;
+  useEffect(() => {
+    if (reduced()) slide.setValue(state.index);
+    else Animated.spring(slide, { toValue: state.index, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
+  }, [state.index, slide]);
+  const tabWidth = (barWidth - PAD * 2) / state.routes.length;
+  const { photo } = useProfile();
+  useEffect(() => {
+    getSettings(db).then(s => publishProfile({ name: s.name, photo: s.photo }));
+  }, [db]);
+  const items = state.routes.map((route, n) => {
+    const [label, icon] = TABS[route.name];
+    const on = state.index === n;
+    return (
+      <Pressable
+        key={route.key}
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: on }}
+        style={styles.tab}
+        onPress={() => {
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!on && !event.defaultPrevented) navigateToTab(route.key);
+        }}
+      >
+        {route.name === 'profile' && photo ? (
+          <Image accessibilityLabel="내 사진" style={[styles.photo, on && styles.photoOn]} source={{ uri: photo }} />
+        ) : (
+          <Icon name={icon} size={27} weight="regular" color={C.ink} />
+        )}
+      </Pressable>
+    );
+  });
+  if (typing) return null;
   return (
-    <View style={[styles.bar, { bottom: bottom + 12 }]}>
-      {state.routes.map((route, n) => {
-        const [label, icon] = TABS[route.name as keyof typeof TABS];
-        const on = state.index === n;
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: on }}
-            style={[styles.tab, on && styles.on]}
-            onPress={() => {
-              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!on && !event.defaultPrevented) navigateToTab(route.key);
-            }}
-          >
-            <Ionicons name={on ? icon : `${icon}-outline`} size={24} color={on ? C.acc : C.ink} />
-          </Pressable>
-        );
-      })}
+    <View style={[styles.bar, { bottom: bottom + 12 }]} onLayout={e => setBarWidth(e.nativeEvent.layout.width)}>
+      {barWidth > 0 && (
+        <Animated.View
+          style={[styles.slider, { width: tabWidth, transform: [{ translateX: Animated.add(PAD, Animated.multiply(slide, tabWidth)) }] }]}
+        />
+      )}
+      {items}
     </View>
   );
 }
 
-/** 떠 있는 막대에 가리지 않게 목록 아래에 두는 여백 */
-export const TAB_SPACE = 100;
+/** 아래 막대(높이 54 + 띄움 12)와 휴대폰 아래 영역에 가리지 않게 목록 아래에 두는 여백 */
+export const useTabSpace = (): number => useSafeAreaInsets().bottom + 54 + 12 + 24;
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute', left: 20, right: 20, height: 60, borderRadius: 30, paddingHorizontal: 8,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.bg, elevation: 8,
+    position: 'absolute', left: 14, right: 14, height: 54, borderRadius: 27, paddingHorizontal: PAD,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, elevation: 10,
+    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 },
   },
-  tab: { height: 46, paddingHorizontal: 22, borderRadius: 23, justifyContent: 'center' },
-  on: { backgroundColor: C.accSoft },
+  tab: { flex: 1, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  slider: { position: 'absolute', left: 0, top: 6, height: 42, borderRadius: 21, backgroundColor: C.band },
+  photo: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.band },
+  photoOn: { borderWidth: 2, borderColor: C.ink },
 });

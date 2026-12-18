@@ -1,12 +1,16 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
-import { TAB_SPACE } from '../../components/TabBar';
+import Card from '../../components/Card';
+import Icon from '../../components/Icon';
+import { listRecipes } from '../../db/recipes';
+import { useTabSpace } from '../../components/TabBar';
+import { channelLabel } from '../../shared/channel';
 import TopBar from '../../components/TopBar';
-import TopTabs from '../../components/TopTabs';
+import Segmented from '../../components/Segmented';
+import { FadeImage, Pop, ProgressBar } from '../../components/motion';
 import {
   addManual,
   clearAll,
@@ -20,19 +24,22 @@ import {
   type ShoppingLine,
 } from '../../db/shopping';
 import { coupangSearchUrl } from '../../shared/coupang';
-import { C, F } from '../../theme';
+import { C, F, thumb, FS, R, S, field } from '../../theme';
 
 export default function Shopping() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const space = useTabSpace();
   const [lines, setLines] = useState<ShoppingLine[]>([]);
   const [groups, setGroups] = useState<DishGroup[]>([]);
   const [view, setView] = useState('요리별');
   const [name, setName] = useState('');
+  const [channels, setChannels] = useState<Record<string, string>>({});
 
   const reload = useCallback(() => {
     listShopping(db).then(setLines);
     listByDish(db).then(setGroups);
+    listRecipes(db).then(rs => setChannels(Object.fromEntries(rs.map(r => [r.videoId, r.channel]))));
   }, [db]);
   useFocusEffect(reload);
 
@@ -43,7 +50,7 @@ export default function Shopping() {
   };
 
   const pantry = (line: ShoppingLine) =>
-    Alert.alert(line.name, '집에 늘 있는 재료로 해 두면 다음부터 체크된 채로 담겨요.', [
+    Alert.alert(line.name, '냉장고에 넣어 두면 레시피에서 담을 때 빠져요.', [
       { text: '닫기', style: 'cancel' },
       {
         text: '늘 사야 해요',
@@ -68,114 +75,129 @@ export default function Shopping() {
     ]);
 
   const row = (line: ShoppingLine, showDishes: boolean) => (
-          <View key={`${line.name}-${line.checked}`} style={[styles.row, line.checked && styles.done]}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: line.checked }}
-              accessibilityLabel={line.name}
-              style={styles.main}
-              onPress={() => setChecked(db, line.ids, !line.checked).then(reload)}
-              onLongPress={() => pantry(line)}
-            >
-              <Feather name={line.checked ? 'check-square' : 'square'} size={21} color={line.checked ? C.acc : C.sub} />
-              <View style={styles.flex}>
-                <Text style={styles.name}>
-                  {line.name} <Text style={styles.amount}>{line.amount}</Text>
-                </Text>
-                {showDishes && line.dishes.length > 0 && <Text style={styles.dishes}>{line.dishes.join(', ')}</Text>}
-              </View>
-            </Pressable>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel={`${line.name} 쿠팡에서 보기`}
-              style={styles.shop}
-              onPress={() => Linking.openURL(coupangSearchUrl(line.name))}
-            >
-              <Text style={styles.shopText}>쿠팡에서 보기</Text>
-            </Pressable>
-          </View>
+    <View key={`${line.name}-${line.checked}`} style={styles.row}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: line.checked }}
+        accessibilityLabel={line.name}
+        style={styles.main}
+        onPress={() => setChecked(db, line.ids, !line.checked).then(reload)}
+        onLongPress={() => pantry(line)}
+      >
+        <Pop on={line.checked}>
+          <Icon name={line.checked ? 'check-circle' : 'circle'} size={24} weight={line.checked ? 'fill' : 'regular'} color={line.checked ? C.acc : C.sub} />
+        </Pop>
+        <View style={styles.flex}>
+          <Text style={[styles.name, line.checked && styles.done]}>{line.name}</Text>
+          {showDishes && line.dishes.length > 0 && <Text style={styles.dishes}>{line.dishes.join(', ')}</Text>}
+        </View>
+        <Text style={[styles.amount, line.checked && styles.done]}>{line.amount}</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`${line.name} 쿠팡에서 보기`}
+        hitSlop={8}
+        style={styles.shop}
+        onPress={() => Linking.openURL(coupangSearchUrl(line.name))}
+      >
+        <Icon name="cart" size={20} color={C.sub} />
+      </Pressable>
+    </View>
   );
+
+  const total = lines.length;
+  const bought = lines.filter(l => l.checked).length;
+  const more = () =>
+    Alert.alert('장보기', undefined, [
+      ...(bought > 0 ? [{ text: '산 것 지우기', onPress: () => clearChecked(db).then(reload) }] : []),
+      { text: '전체 지우기', style: 'destructive' as const, onPress: removeAll },
+      { text: '닫기', style: 'cancel' as const },
+    ]);
 
   return (
     <View style={styles.screen}>
       <TopBar
         title="장보기"
+        sub={total > 0 ? `${total}개 중 ${bought}개 샀어요` : undefined}
         right={
-          <View style={styles.headActions}>
-            {lines.some(l => l.checked) && (
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => clearChecked(db).then(reload)}>
-                <Text style={styles.clear}>산 것 지우기</Text>
-              </Pressable>
-            )}
-            {lines.length > 0 && (
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={removeAll}>
-                <Text style={styles.clear}>전체 지우기</Text>
-              </Pressable>
-            )}
-          </View>
+          total > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
+              <Icon name="more" size={28} weight="bold" color={C.ink} />
+            </Pressable>
+          ) : undefined
         }
       />
-      {lines.length > 0 && <TopTabs options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {lines.length === 0 && <Text style={styles.empty}>레시피에서 '장보기에 담기'를 누르면 여기에 모여요.</Text>}
-        {view === '합쳐 보기'
-          ? lines.map(line => row(line, true))
-          : groups.map(group => (
-              <View key={group.videoId ?? 'manual'} style={styles.group}>
-                <View style={styles.groupHead}>
-                  <Pressable
-                    style={styles.flex}
-                    disabled={!group.videoId}
-                    onPress={() => router.push(`/recipe/${group.videoId}`)}
-                  >
-                    <Text style={styles.groupName} numberOfLines={2}>{group.dish}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${group.dish} 빼기`}
-                    hitSlop={10}
-                    onPress={() => removeGroup(group)}
-                  >
-                    <Feather name="x" size={20} color={C.sub} />
-                  </Pressable>
-                </View>
-                {group.lines.map(line => row(line, false))}
-              </View>
-            ))}
+      {total > 0 && <ProgressBar ratio={bought / total} color={C.accent} track={C.line} style={styles.progress} />}
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space }} keyboardShouldPersistTaps="handled">
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
-            placeholder="직접 추가"
+            placeholder="＋ 직접 추가"
             placeholderTextColor={C.sub}
             value={name}
             onChangeText={setName}
             onSubmitEditing={add}
           />
-          <Button title="추가" kind="sub" onPress={add} />
+          <Button title="추가" onPress={add} />
         </View>
+        {total > 0 && <Segmented options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
+        {total === 0 && (
+          <View style={styles.emptyBox}>
+            <Text style={styles.empty}>레시피에서</Text>
+            <View style={styles.emptyIcon}>
+              <Icon name="bag" size={20} color={C.ink} />
+            </View>
+            <Text style={styles.empty}>를 누르면 여기에 모여요.</Text>
+          </View>
+        )}
+        {view === '합쳐 보기' ? (
+          total > 0 && <Card>{lines.map(line => row(line, true))}</Card>
+        ) : (
+          groups.map(group => {
+            const done = group.lines.filter(l => l.checked).length;
+            const channel = group.videoId ? channels[group.videoId] : '';
+            return (
+              <Card key={group.videoId ?? 'manual'}>
+                <View style={styles.groupHead}>
+                  {group.videoId ? <FadeImage style={styles.groupPhoto} source={{ uri: thumb(group.videoId) }} /> : null}
+                  <Pressable style={styles.flex} disabled={!group.videoId} onPress={() => router.push(`/recipe/${group.videoId}`)}>
+                    <Text style={styles.groupName} numberOfLines={1}>{group.dish}</Text>
+                    {group.videoId ? <Text style={styles.channel} numberOfLines={1}>{channelLabel(channel)}</Text> : null}
+                  </Pressable>
+                  <Text style={styles.count}>{`${done}/${group.lines.length}`}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${group.dish} 빼기`} hitSlop={10} onPress={() => removeGroup(group)}>
+                    <Icon name="x" size={18} color={C.sub} />
+                  </Pressable>
+                </View>
+                {group.lines.map(line => row(line, false))}
+              </Card>
+            );
+          })
+        )}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
-  content: { paddingBottom: TAB_SPACE },
-  clear: { fontSize: 14, fontFamily: F.sb, color: C.sub },
-  empty: { paddingVertical: 32, fontSize: 16, lineHeight: 26, fontFamily: F.r, color: C.sub, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
-  done: { opacity: 0.45 },
-  headActions: { flexDirection: 'row', gap: 18 },
-  group: { borderBottomWidth: 8, borderBottomColor: C.band, paddingBottom: 8 },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 4 },
-  groupName: { fontSize: 17, fontFamily: F.b, color: C.ink },
+  screen: { flex: 1, backgroundColor: C.page },
+  emptyBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },
+  empty: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
+  emptyIcon: { width: 32, height: 32, borderRadius: R.sm, backgroundColor: C.band, alignItems: 'center', justifyContent: 'center' },
+  progress: { marginHorizontal: S.page, marginBottom: 12 },
+  addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: S.page, marginBottom: 10 },
+  input: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, ...field, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.band },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
-  name: { fontSize: 17, fontFamily: F.b, color: C.ink },
-  amount: { fontFamily: F.r },
-  dishes: { fontSize: 12, fontFamily: F.r, color: C.sub },
-  shop: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line },
-  shopText: { fontSize: 13, fontFamily: F.sb, color: C.ink },
-  addRow: { flexDirection: 'row', gap: 8, marginTop: 18, paddingHorizontal: 20 },
-  input: { flex: 1, paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.band, fontSize: 15, fontFamily: F.r, color: C.ink },
+  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  amount: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
+  done: { textDecorationLine: 'line-through', opacity: 0.4 },
+  dishes: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
+  shop: { paddingLeft: 4 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 },
+  groupPhoto: { width: 34, height: 34, borderRadius: R.sm, backgroundColor: C.band },
+  groupName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  channel: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
+  count: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
 });

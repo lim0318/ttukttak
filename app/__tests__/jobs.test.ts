@@ -1,7 +1,7 @@
 import { ApiError } from '../src/api/analyze';
 import { cancelJob, getJobs, resetJobs, startJob } from '../src/flow/jobs';
 
-jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
+jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn() }));
 const db = {} as any;
 const tick = () => new Promise(r => setTimeout(r, 0));
 const later = () => {

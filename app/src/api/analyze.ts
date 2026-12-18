@@ -1,5 +1,5 @@
-import { validateAnalysis, type Analysis, type Recipe } from '../shared/recipe';
-import { generate as generateWithFirebase } from './model';
+import { validateAnalysis, type Recipe } from '../shared/recipe';
+import { callAnalyze, type AnalyzePayload, type Stats } from './call';
 
 export class ApiError extends Error {
   constructor(public code: string) {
@@ -8,70 +8,68 @@ export class ApiError extends Error {
 }
 
 const TIMEOUT_MS = 300_000;
-const RETRY_WITHIN_MS = 100_000;
 
-type Deps = { fetch: typeof fetch; generate: (videoId: string) => Promise<string> };
+type Deps = { call: (videoId: string) => Promise<AnalyzePayload> };
 
-function toApiError(e: unknown): ApiError {
+// 서버가 알려 주는 이유 중 앱이 따로 안내하는 것은 그대로 쓰고, 나머지는 "가져오지 못했어요"가 된다.
+const KNOWN = [
+  'not_cooking',
+  'not_public',
+  'too_long',
+  'daily_limit',
+  'attempt_limit',
+  'video_failed_today',
+  'budget',
+  'busy',
+];
+
+export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
-  const status = (e as { customErrorData?: { status?: number } }).customErrorData?.status;
-  if (status === 429) return new ApiError('quota');
-  if (status === 503) return new ApiError('busy');
-  if (status === 401 || status === 403) return new ApiError('unauthorized');
-  if (/network request failed/i.test(String((e as Error).message))) return new ApiError('offline');
+  const code = (e as { code?: string }).code ?? '';
+  // 이 라이브러리는 'unauthenticated' 처럼 접두어 없는 코드를 준다. 'functions/…' 형태도 함께 받는다.
+  const short = code.replace(/^functions\//, '');
+  if (short === 'unauthenticated' || short === 'permission-denied') return new ApiError('unauthorized');
+  if (short === 'deadline-exceeded') return new ApiError('timeout');
+  if (short === 'unavailable' || /network request failed/i.test(String((e as Error).message))) return new ApiError('offline');
   console.warn('analysis failed', e);
   return new ApiError('analysis_failed');
 }
 
-function withoutSingleDish<T extends Pick<Analysis, 'ingredients' | 'steps'>>(a: T): T {
-  if (new Set([...a.ingredients, ...a.steps].map(x => x.dish).filter(Boolean)).size > 1) return a;
-  const drop = <X extends { dish?: string }>({ dish, ...x }: X) => x;
-  return { ...a, ingredients: a.ingredients.map(drop), steps: a.steps.map(drop) };
+async function fetchRecipe(videoId: string, deps: Deps): Promise<{ recipe: Recipe; stats?: Stats }> {
+  const payload = await deps.call(videoId);
+  if (!payload.ok) {
+    if (payload.code === 'unauthenticated') throw new ApiError('unauthorized');
+    throw new ApiError(KNOWN.includes(payload.code) ? payload.code : 'analysis_failed');
+  }
+  const { videoId: id, title, channel, noEmbed, ...analysis } = payload.recipe as Record<string, unknown>;
+  const checked = validateAnalysis({ isCooking: true, ...analysis });
+  if (!checked.ok || typeof id !== 'string' || typeof title !== 'string' || typeof channel !== 'string') {
+    console.warn('bad recipe from server');
+    throw new ApiError('analysis_failed');
+  }
+  const { isCooking: _isCooking, ...rest } = checked.value;
+  return {
+    recipe: { ...rest, videoId: id, title, channel, createdAt: Date.now(), ...(noEmbed === true && { noEmbed: true }) },
+    stats: payload.stats,
+  };
 }
 
-async function analyze(videoId: string, deps: Deps): Promise<Recipe> {
-  const watch = encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`);
-  const info = await deps.fetch(`https://www.youtube.com/oembed?url=${watch}&format=json`);
-  // oEmbed 의 401 은 올린 사람이 퍼가기를 막은 영상이다. 공개 영상이면 글 레시피는 만들 수 있다.
-  const noEmbed = info.status === 401;
-  if ([403, 404].includes(info.status)) throw new ApiError('not_public');
-  if (!info.ok && !noEmbed) throw new ApiError('analysis_failed');
-  const { title, author_name } = noEmbed ? { title: '', author_name: '' } : await info.json();
-
-  const started = Date.now();
-  let analysis: Analysis | undefined;
-  for (let attempt = 0; attempt < 2 && !analysis; attempt++) {
-    if (attempt > 0 && Date.now() - started > RETRY_WITHIN_MS) break;
-    const output = await deps.generate(videoId).catch(e => {
-      const status = (e as { customErrorData?: { status?: number } }).customErrorData?.status;
-      if (noEmbed && (status === 400 || status === 403)) throw new ApiError('not_public');
-      throw e;
-    });
-    try {
-      const result = validateAnalysis(JSON.parse(output));
-      if (result.ok) analysis = result.value;
-      else console.warn('bad analysis', result.reason);
-    } catch {
-      console.warn('bad analysis: not json');
-    }
+/** 내 폰에 없는 레시피를 서버에서 읽어 온다(미리보기). 이미 저장된 영상이라 새 분석은 하지 않는다. */
+export async function fetchPreview(
+  videoId: string,
+  deps: Deps = { call: callAnalyze },
+): Promise<{ recipe: Recipe; stats?: Stats } | null> {
+  try {
+    return await fetchRecipe(videoId, deps);
+  } catch {
+    return null;
   }
-  if (!analysis) throw new ApiError('analysis_failed');
-  const { isCooking, ...rest } = analysis;
-  if (!isCooking) throw new ApiError('not_cooking');
-  return {
-    ...withoutSingleDish(rest),
-    videoId,
-    title: title || rest.dishName?.trim() || '이름 없는 요리',
-    channel: author_name,
-    createdAt: Date.now(),
-    ...(noEmbed && { noEmbed }),
-  };
 }
 
 export async function requestAnalysis(
   videoId: string,
   signal: AbortSignal,
-  deps: Deps = { fetch, generate: generateWithFirebase },
+  deps: Deps = { call: callAnalyze },
 ): Promise<Recipe> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancel = () => {};
@@ -81,7 +79,7 @@ export async function requestAnalysis(
     signal.addEventListener('abort', cancel);
   });
   try {
-    return await Promise.race([analyze(videoId, deps), stop]);
+    return (await Promise.race([fetchRecipe(videoId, deps), stop])).recipe;
   } catch (e) {
     throw toApiError(e);
   } finally {

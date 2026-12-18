@@ -14,7 +14,7 @@ test('dishName 은 글이어야 한다', () => {
   expect(validateAnalysis({ ...base, dishName: 3 }).ok).toBe(false);
 });
 
-test.each(['offline', 'timeout', 'quota', 'not_public', 'not_cooking', 'unauthorized', 'busy', 'other'])(
+test.each(['offline', 'timeout', 'quota', 'not_public', 'not_cooking', 'unauthorized', 'busy', 'too_long', 'daily_limit', 'attempt_limit', 'video_failed_today', 'budget', 'other'])(
   '%s 안내에 딱딱한 말이 없다',
   code => expect(errorMessage(code)).not.toMatch(/AI|분석|생성|추출|App Check/),
 );

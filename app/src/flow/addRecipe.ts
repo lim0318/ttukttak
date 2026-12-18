@@ -1,4 +1,5 @@
 import { requestAnalysis } from '../api/analyze';
+import { markSaved } from '../api/community';
 import { getRecipe, saveRecipe, type Db } from '../db/recipes';
 
 export async function addRecipe(
@@ -12,6 +13,7 @@ export async function addRecipe(
     const recipe = await request(videoId, signal);
     if (signal.aborted) return 'cancelled';
     await saveRecipe(db, recipe);
+    markSaved(recipe.videoId, true);
     return 'saved';
   } catch (e) {
     if (signal.aborted) return 'cancelled';

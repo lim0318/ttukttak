@@ -1,59 +1,93 @@
 import { requestAnalysis } from '../src/api/analyze';
+import { errorMessage } from '../src/flow/messages';
 
-jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
+jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn() }));
 
-const good = { isCooking: true, durationSec: 100, ingredients: [{ name: '양파' }],
-  steps: [{ text: '볶기', ingredients: ['양파'], startSec: 1, endSec: 2 }] };
+const server = {
+  videoId: 'dQw4w9WgXcQ',
+  title: '제목',
+  channel: '채널',
+  durationSec: 100,
+  ingredients: [{ name: '양파' }],
+  steps: [{ text: '볶기', ingredients: ['양파'], startSec: 1, endSec: 2 }],
+};
 const ID = 'dQw4w9WgXcQ';
 const live = () => new AbortController().signal;
-const oembed = (status = 200) =>
-  jest.fn(async () => ({ ok: status === 200, status, json: async () => ({ title: '제목', author_name: '채널' }) })) as any;
 const says = (...values: unknown[]) => {
-  const f = jest.fn<Promise<string>, [string]>();
-  values.forEach(v => (v instanceof Error ? f.mockRejectedValueOnce(v) : f.mockResolvedValueOnce(JSON.stringify(v))));
-  return f;
+  const f = jest.fn<Promise<unknown>, [string]>();
+  values.forEach(v => (v instanceof Error ? f.mockRejectedValueOnce(v) : f.mockResolvedValueOnce(v)));
+  return f as any;
 };
-const aiError = (status: number) => Object.assign(new Error('AI'), { customErrorData: { status } });
+const ok = (recipe: unknown = server) => ({ ok: true, fromCache: false, recipe });
+const no = (code: string) => ({ ok: false, code });
 
-test('returns a recipe with title and channel', async () => {
-  const generate = says(good);
-  const recipe = await requestAnalysis(ID, live(), { fetch: oembed(), generate });
+test('returns the recipe the server saved, stamped with the time it was added', async () => {
+  const call = says(ok());
+  const before = Date.now();
+  const recipe = await requestAnalysis(ID, live(), { call });
   expect(recipe).toMatchObject({ videoId: ID, title: '제목', channel: '채널', durationSec: 100 });
-  expect(recipe).not.toHaveProperty('isCooking');
-  expect(generate).toHaveBeenCalledWith(ID);
+  expect(recipe.createdAt).toBeGreaterThanOrEqual(before);
+  expect(call).toHaveBeenCalledWith(ID);
 });
-test('drops the dish label when there is only one dish', async () => {
-  const one = { ...good, ingredients: [{ dish: '볶음', name: '양파' }], steps: [{ ...good.steps[0], dish: '볶음' }] };
-  const recipe = await requestAnalysis(ID, live(), { fetch: oembed(), generate: says(one) });
-  expect(recipe.steps[0].dish).toBeUndefined();
-  expect(recipe.ingredients[0].dish).toBeUndefined();
+
+test('keeps noEmbed from the server', async () => {
+  const recipe = await requestAnalysis(ID, live(), { call: says(ok({ ...server, noEmbed: true })) });
+  expect(recipe.noEmbed).toBe(true);
 });
-test('retries once on invalid output', async () => {
-  const generate = says({ nope: 1 }, good);
-  await requestAnalysis(ID, live(), { fetch: oembed(), generate });
-  expect(generate).toHaveBeenCalledTimes(2);
-});
+
 test.each([
-  ['analysis_failed', says({}, {}), oembed()],
-  ['not_cooking', says({ ...good, isCooking: false }), oembed()],
-  ['quota', says(aiError(429)), oembed()],
-  ['busy', says(aiError(503)), oembed()],
-  ['unauthorized', says(aiError(403)), oembed()],
-  ['analysis_failed', says(aiError(500)), oembed()],
-  ['offline', says(new TypeError('Network request failed')), oembed()],
-])('fails with %s', async (code, generate, fetch) => {
-  await expect(requestAnalysis(ID, live(), { fetch, generate })).rejects.toMatchObject({ code });
+  ['not_cooking', 'not_cooking'],
+  ['not_public', 'not_public'],
+  ['too_long', 'too_long'],
+  ['daily_limit', 'daily_limit'],
+  ['attempt_limit', 'attempt_limit'],
+  ['video_failed_today', 'video_failed_today'],
+  ['budget', 'budget'],
+  ['busy', 'busy'],
+  ['unauthenticated', 'unauthorized'],
+  ['invalid', 'analysis_failed'],
+  ['analysis_failed', 'analysis_failed'],
+  ['something_new', 'analysis_failed'],
+])('server code %s becomes %s', async (code, expected) => {
+  await expect(requestAnalysis(ID, live(), { call: says(no(code)) })).rejects.toMatchObject({ code: expected });
 });
-test('a private video does not use the model', async () => {
-  const generate = says(good);
-  await requestAnalysis(ID, live(), { fetch: oembed(404), generate }).catch(() => {});
-  expect(generate).not.toHaveBeenCalled();
+
+test.each([
+  ['unauthorized', Object.assign(new Error('x'), { code: 'unauthenticated' })],
+  ['unauthorized', Object.assign(new Error('x'), { code: 'permission-denied' })],
+  ['timeout', Object.assign(new Error('x'), { code: 'deadline-exceeded' })],
+  ['offline', Object.assign(new Error('x'), { code: 'unavailable' })],
+  ['unauthorized', Object.assign(new Error('x'), { code: 'functions/unauthenticated' })],
+  ['unauthorized', Object.assign(new Error('x'), { code: 'functions/permission-denied' })],
+  ['timeout', Object.assign(new Error('x'), { code: 'functions/deadline-exceeded' })],
+  ['offline', Object.assign(new Error('x'), { code: 'functions/unavailable' })],
+  ['offline', new TypeError('Network request failed')],
+  ['analysis_failed', new Error('boom')],
+])('thrown errors become %s', async (expected, error) => {
+  await expect(requestAnalysis(ID, live(), { call: says(error) })).rejects.toMatchObject({ code: expected });
 });
+
+test('a malformed recipe from the server is a failure, not a saved recipe', async () => {
+  await expect(requestAnalysis(ID, live(), { call: says(ok({ videoId: ID, title: 'x' })) })).rejects.toMatchObject({ code: 'analysis_failed' });
+});
+
 test('gives up after five minutes', async () => {
   jest.useFakeTimers();
-  const generate = () => new Promise<string>(() => {});
-  const pending = expect(requestAnalysis(ID, live(), { fetch: oembed(), generate })).rejects.toMatchObject({ code: 'timeout' });
+  const pending = expect(requestAnalysis(ID, live(), { call: () => new Promise(() => {}) })).rejects.toMatchObject({ code: 'timeout' });
   await jest.advanceTimersByTimeAsync(300_000);
   await pending;
   jest.useRealTimers();
+});
+
+test('cancelling stops waiting', async () => {
+  const controller = new AbortController();
+  const pending = expect(requestAnalysis(ID, controller.signal, { call: () => new Promise(() => {}) })).rejects.toMatchObject({ code: 'cancelled' });
+  controller.abort();
+  await pending;
+});
+
+test.each(['too_long', 'daily_limit', 'attempt_limit', 'video_failed_today', 'budget'])('%s has a short plain message', code => {
+  const message = errorMessage(code);
+  expect(message).not.toBe(errorMessage('unknown'));
+  expect(message).not.toMatch(/AI|분석|생성|추출|App Check/);
 });

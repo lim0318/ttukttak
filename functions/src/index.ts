@@ -1,0 +1,111 @@
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { defineSecret, defineString } from 'firebase-functions/params';
+import { onCall } from 'firebase-functions/v2/https';
+import { firestoreStore } from './adapters/firestore';
+import { geminiRest } from './adapters/gemini';
+import { oembedFetch } from './adapters/oembed';
+import { analyzeVideo } from './analyze';
+import { config } from './config';
+import { youtubeDuration, youtubeSearch } from './adapters/youtube';
+import { adminDetail, adminEdit, adminQueue, adminRemove, adminStats, adminVerify } from './admin';
+import { popularVideos, rateVideo, setSaved } from './community';
+import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleReport, handleSaved, handleSearch } from './handlers';
+import { reportRecipe } from './report';
+import { searchVideos } from './search';
+
+initializeApp();
+const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
+const YOUTUBE_API_KEY = defineSecret('YOUTUBE_API_KEY');
+
+export const analyze = onCall(
+  {
+    region: config.region,
+    secrets: [GEMINI_API_KEY, YOUTUBE_API_KEY],
+    enforceAppCheck: true,
+    timeoutSeconds: 300,
+    memory: '512MiB',
+    // 한꺼번에 몰려도 한도 확인이 따라가도록 인스턴스를 제한한다.
+    maxInstances: 5,
+    concurrency: 20,
+  },
+  request =>
+    handleAnalyze(
+      input =>
+        analyzeVideo(
+          {
+            store: firestoreStore(getFirestore()),
+            now: Date.now,
+            sleep: ms => new Promise(r => setTimeout(r, ms)),
+            oembed: oembedFetch(),
+            duration: youtubeDuration(YOUTUBE_API_KEY.value()),
+            gemini: geminiRest({ apiKey: GEMINI_API_KEY.value(), model: config.model }),
+          },
+          input,
+        ),
+      request.auth?.uid,
+      request.data,
+    ),
+);
+
+export const search = onCall(
+  { region: config.region, secrets: [YOUTUBE_API_KEY], enforceAppCheck: true, timeoutSeconds: 30, maxInstances: 3 },
+  request =>
+    handleSearch(
+      (query, uid) =>
+        searchVideos(
+          { store: firestoreStore(getFirestore()), fetchSearch: youtubeSearch(YOUTUBE_API_KEY.value()) },
+          { query, uid, now: Date.now() },
+        ),
+      request.auth?.uid,
+      request.data,
+    ),
+);
+
+export const report = onCall({ region: config.region, enforceAppCheck: true, timeoutSeconds: 30, maxInstances: 3 }, request =>
+  handleReport(
+    input => reportRecipe(firestoreStore(getFirestore()), { ...input, now: Date.now() }),
+    request.auth?.uid,
+    request.data,
+  ),
+);
+
+const light = { region: config.region, enforceAppCheck: true, timeoutSeconds: 30, maxInstances: 3 } as const;
+
+export const save = onCall(light, request =>
+  handleSaved(input => setSaved(firestoreStore(getFirestore()), input), request.auth?.uid, request.data),
+);
+
+export const rate = onCall(light, request =>
+  handleRate(input => rateVideo(firestoreStore(getFirestore()), input), request.auth?.uid, request.data),
+);
+
+export const popular = onCall(light, request =>
+  handlePopular(() => popularVideos(firestoreStore(getFirestore()), Date.now()), request.auth?.uid),
+);
+
+// 운영자 계정 번호(쉼표로 구분). functions/.env 에 적는다. 비밀은 아니지만 저장소에는 올리지 않는다.
+const ADMIN_UIDS = defineString('ADMIN_UIDS', { default: '' });
+
+export const admin = onCall({ ...light, timeoutSeconds: 60 }, request => {
+  const store = firestoreStore(getFirestore());
+  return handleAdmin(
+    {
+      admins: ADMIN_UIDS.value().split(',').map(s => s.trim()).filter(Boolean),
+      run: async (action, d) => {
+        const videoId = String(d.videoId ?? '');
+        switch (action) {
+          case 'queue': return adminQueue(store);
+          case 'detail': return (await adminDetail(store, videoId)) ?? null;
+          case 'verify': return adminVerify(store, videoId, d.verified !== false);
+          case 'edit': return adminEdit(store, videoId, (d.patch ?? {}) as Record<string, unknown>);
+          case 'remove': return adminRemove(store, videoId);
+          case 'stats': return adminStats(store, Date.now());
+          default: return null;
+        }
+      },
+    },
+    request.auth?.uid,
+    request.data,
+  );
+});

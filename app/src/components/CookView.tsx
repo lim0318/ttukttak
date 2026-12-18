@@ -1,4 +1,3 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useState, useSyncExternalStore } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Player from '../player/Player';
@@ -7,9 +6,11 @@ import { scaleText } from '../shared/amount';
 import { clock, findTimes, spoken } from '../shared/time';
 import { adjustStep } from '../db/recipes';
 import type { Recipe } from '../shared/recipe';
-import { C, F } from '../theme';
+import { C, F, FS, R, S } from '../theme';
 import { NO_EMBED_NOTICE } from '../shared/notice';
+import { Pop } from './motion';
 import Button from './Button';
+import Icon from './Icon';
 import { amountLabel, stepIngredients } from './format';
 
 type Props = {
@@ -58,7 +59,9 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         style={styles.check}
         onPress={() => toggle(label)}
       >
-        <Feather name={on ? 'check-circle' : 'circle'} size={22} color={on ? C.acc : C.sub} />
+        <Pop on={on}>
+          <Icon name={on ? 'check-circle' : 'circle'} size={24} weight={on ? 'fill' : 'regular'} color={on ? C.acc : C.sub} />
+        </Pop>
         <Text style={[...style, styles.flex, on && styles.added]}>{label}</Text>
       </Pressable>
     );
@@ -74,7 +77,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           <Text style={styles.notice}>
             {recipe.noEmbed ? NO_EMBED_NOTICE : '이 영상은 앱 안에서 재생할 수 없어요.'}
           </Text>
-          <Button
+          <Button size="xl"
             title="이 장면 유튜브에서 보기"
             onPress={() => Linking.openURL(`https://youtu.be/${recipe.videoId}?t=${step.startSec}`)}
           />
@@ -120,7 +123,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         ))}
         {step.tip ? <Text style={[styles.body, size(17)]}>{`팁: ${scaleText(step.tip, factor)}`}</Text> : null}
         {times.map(seconds => (
-          <Button
+          <Button size="xl"
             key={seconds}
             title={`${spoken(seconds)} 타이머`}
             onPress={() => startTimer(`${index + 1}단계`, seconds)}
@@ -129,7 +132,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         {!blocked && (
           <View style={styles.row}>
             {NUDGES.map(([title, field, delta]) => (
-              <Button
+              <Button size="xl"
                 key={title}
                 title={title}
                 kind="sub"
@@ -138,7 +141,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
             ))}
           </View>
         )}
-        <Button title={showAll ? '재료 접기' : '재료 전체 보기'} kind="sub" onPress={() => setShowAll(!showAll)} />
+        <Button size="xl" title={showAll ? '재료 접기' : '재료 전체 보기'} kind="sub" onPress={() => setShowAll(!showAll)} />
         {showAll &&
           recipe.ingredients.map((i, n) => ingredient(amountLabel(i, factor), n, [styles.body, size(17)]))}
       </ScrollView>
@@ -152,13 +155,13 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
             hitSlop={14}
             onPress={() => cancelTimer(timer.id)}
           >
-            <Feather name="x" size={22} color={C.onAcc} />
+            <Icon name="x" size={22} color={C.onAcc} />
           </Pressable>
         </View>
       ))}
       <View style={styles.nav}>
-        <Button title="이전" kind="sub" style={styles.navButton} disabled={index === 0} onPress={() => setIndex(index - 1)} />
-        <Button
+        <Button size="xl" title="이전" kind="sub" style={styles.navButton} disabled={index === 0} onPress={() => setIndex(index - 1)} />
+        <Button size="xl"
           title="다음"
           style={styles.navButton}
           disabled={index === recipe.steps.length - 1}
@@ -172,27 +175,27 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   failed: { padding: 20, gap: 12 },
-  notice: { fontSize: 15, lineHeight: 23, fontFamily: F.r, color: C.sub },
+  notice: { fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
   content: { padding: 20, gap: 10 },
   rates: { flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingTop: 10 },
-  rate: { flex: 1, minHeight: 40, borderRadius: 10, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  rate: { flex: 1, minHeight: 40, borderRadius: R.sm, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   rateOn: { backgroundColor: C.acc },
-  rateText: { fontSize: 15, fontFamily: F.sb, color: C.ink },
+  rateText: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   rateTextOn: { color: C.onAcc },
   bar: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.line },
   done: { backgroundColor: C.acc },
-  count: { fontSize: 14, fontFamily: F.sb, color: C.sub },
+  count: { fontSize: FS.body, fontFamily: F.sb, color: C.sub },
   title: { fontFamily: F.b, color: C.ink },
   ingredient: { fontFamily: F.b, color: C.acc },
   body: { fontFamily: F.r, color: C.ink },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
   flex: { flex: 1 },
   added: { color: C.sub, textDecorationLine: 'line-through' },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 12, marginTop: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: C.ink },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: S.page, marginTop: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: R.md, backgroundColor: C.ink },
   timerDone: { backgroundColor: C.danger },
-  timerLabel: { fontSize: 15, fontFamily: F.sb, color: C.onAcc },
-  timerLeft: { flex: 1, fontSize: 24, fontFamily: F.b, color: C.onAcc },
+  timerLabel: { fontSize: FS.body, fontFamily: F.sb, color: C.onAcc },
+  timerLeft: { flex: 1, fontSize: FS.display, fontFamily: F.b, color: C.onAcc },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   nav: { flexDirection: 'row', gap: 12, padding: 12 },
   navButton: { flex: 1, minHeight: 68 },

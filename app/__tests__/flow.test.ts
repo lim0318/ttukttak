@@ -3,7 +3,7 @@ import { ApiError } from '../src/api/analyze';
 import { addRecipe } from '../src/flow/addRecipe';
 import { getRecipe, saveRecipe } from '../src/db/recipes';
 
-jest.mock('../src/api/model', () => ({ generate: jest.fn() }));
+jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn() }));
 jest.mock('../src/db/recipes', () => {
   const store = new Map();
   return {

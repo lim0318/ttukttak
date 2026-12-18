@@ -1,6 +1,8 @@
 [
  {
   "videoId": "z9HEpeboXYk",
+  "dishName": "목살덮밥",
+  "cuisine": "한식",
   "title": "15분 만에 만들 수 있는 요리 중에서 제일 맛있습니다.",
   "channel": "1분요리 뚝딱이형",
   "durationSec": 39,
@@ -112,6 +114,8 @@
  },
  {
   "videoId": "rzdmyb17uSE",
+  "dishName": "김치볶음밥",
+  "cuisine": "한식",
   "title": "김치볶음밥을~ 잘 만드는 셰프~ 난 그런 셰프가 좋더라~ \"마요네즈랑 '이것'을 넣으셔야 됩니다\"",
   "channel": "임성근 임짱TV",
   "durationSec": 780,
@@ -265,6 +269,8 @@
  },
  {
   "videoId": "mw7pftQHqlQ",
+  "dishName": "두부조림",
+  "cuisine": "한식",
   "title": "급식대가의 두부조림! 10분 만에 이 맛이 난다고?",
   "channel": "정호영의 오늘도 요리 Kitchen Caden",
   "durationSec": 343,
