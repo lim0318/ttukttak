@@ -4,6 +4,8 @@ import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
+import { useAuthState } from '../api/auth';
+import LoginScreen from '../components/LoginScreen';
 import { initDb } from '../db/recipes';
 import { seedSamples } from '../dev/seed';
 import { routeForShare } from '../flow/share';
@@ -27,10 +29,14 @@ function ShareHandler() {
 
 export default function Layout() {
   const [loaded, error] = useFonts(FONTS);
-  if (!loaded && !error) return null;
+  const auth = useAuthState();
+  if ((!loaded && !error) || auth === 'loading') return null;
   return (
     <ShareIntentProvider>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={auth === 'in' ? 'dark-content' : 'light-content'} />
+      {auth === 'out' ? (
+        <LoginScreen />
+      ) : (
       <SQLiteProvider databaseName="ttukttak.db" onInit={setUp}>
         <Stack
           screenOptions={{
@@ -53,6 +59,7 @@ export default function Layout() {
         </Stack>
         <ShareHandler />
       </SQLiteProvider>
+      )}
     </ShareIntentProvider>
   );
 }

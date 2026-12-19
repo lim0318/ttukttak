@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
@@ -54,6 +54,7 @@ export default function Analyze() {
             <Text style={styles.title}>{errorMessage(job.error)}</Text>
           ) : (
             <>
+              <Image accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.mark} />
               <Text style={styles.title}>레시피를 정리하고 있어요</Text>
               <Text style={styles.sub}>몇 분 걸릴 수 있어요. 뒤로 가도 계속돼요.</Text>
               <Working />
@@ -90,10 +91,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', gap: 8, paddingBottom: 40, backgroundColor: C.page },
   card: { padding: 0, overflow: 'hidden' },
   photo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.band },
-  body: { padding: 16, gap: 6 },
-  title: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink },
-  sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  track: { height: 6, marginTop: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.band },
+  body: { padding: 16, gap: 6, alignItems: 'center' },
+  mark: { width: 72, height: 72 },
+  title: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink, textAlign: 'center' },
+  sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub, textAlign: 'center' },
+  track: { alignSelf: 'stretch', height: 6, marginTop: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.band },
   bar: { width: 120, height: 6, borderRadius: 3, backgroundColor: C.acc },
   main: { marginHorizontal: S.page, borderRadius: R.md },
   cancel: { alignItems: 'center', paddingVertical: 12 },

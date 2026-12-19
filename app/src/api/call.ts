@@ -1,5 +1,5 @@
 import { getApp } from '@react-native-firebase/app';
-import { getAuth, signInAnonymously } from '@react-native-firebase/auth';
+import { getAuth } from '@react-native-firebase/auth';
 import { initializeAppCheck, ReactNativeFirebaseAppCheckProvider } from '@react-native-firebase/app-check';
 import { getFunctions, httpsCallable } from '@react-native-firebase/functions';
 
@@ -30,8 +30,8 @@ function appCheck() {
 
 async function ready_() {
   await appCheck();
-  // 로그인 화면 없이 익명 계정으로 서버를 부른다. 한 번 만든 계정은 앱에 남는다.
-  if (!getAuth(getApp()).currentUser) await signInAnonymously(getAuth(getApp()));
+  // 구글로 로그인한 계정으로만 서버를 부른다. 로그인 화면은 앱 시작 때 따로 나온다.
+  if (!getAuth(getApp()).currentUser) throw Object.assign(new Error('signed out'), { code: 'auth/signed-out' });
   return getFunctions(getApp(), 'asia-northeast3');
 }
 
