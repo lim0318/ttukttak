@@ -44,6 +44,13 @@ describe('gemini adapter', () => {
     expect(String(init.body)).toContain('https://www.youtube.com/watch?v=AAAAAAAAAAA');
   });
 
+  it('reads times written as minutes:seconds and turns them into seconds', async () => {
+    const clocky = { isCooking: true, duration: '5:43', ingredients: [{ name: '두부' }], steps: [{ text: '굽는다', ingredients: ['두부'], start: '1:12', end: '1:35' }] };
+    const out = await make(vi.fn(async () => reply(JSON.stringify(clocky))))('AAAAAAAAAAA');
+    expect(out.analysis.durationSec).toBe(343);
+    expect(out.analysis.steps[0]).toMatchObject({ startSec: 72, endSec: 95 });
+  });
+
   it('retries once on invalid JSON and sums the tokens of both calls', async () => {
     const f = vi.fn().mockResolvedValueOnce(reply('not json')).mockResolvedValueOnce(reply(JSON.stringify(good)));
     const out = await make(f)('AAAAAAAAAAA');
@@ -68,7 +75,7 @@ describe('gemini adapter', () => {
     const f = vi.fn(async () => reply(JSON.stringify(good)));
     await make(f)('AAAAAAAAAAA');
     const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(String(init.body)).generationConfig).toMatchObject({ mediaResolution: 'MEDIA_RESOLUTION_LOW' });
+    expect(JSON.parse(String(init.body)).generationConfig).not.toHaveProperty('mediaResolution');
     expect(JSON.parse(String(init.body)).generationConfig.responseSchema.propertyOrdering[0]).toBe('isCooking');
     expect(init.signal).toBeDefined();
   });

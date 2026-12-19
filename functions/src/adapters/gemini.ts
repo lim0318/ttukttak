@@ -1,6 +1,7 @@
 import type { Deps } from '../analyze';
 import { CATEGORIES, CUISINES } from '../shared/category';
 import { PROMPT } from '../shared/prompt';
+import { withSeconds } from '../clock';
 import { validateAnalysis } from '../shared/recipe';
 
 export class GeminiError extends Error {
@@ -20,12 +21,12 @@ const TIMEOUT_MS = 240_000;
 const RETRY_WITHIN_MS = 100_000;
 
 const text = { type: 'STRING' };
-const seconds = { type: 'INTEGER' };
-const SCHEMA = {
+// 시간은 "분:초" 문자열로 받는다. 초 단위 숫자로 받으면 5분이 넘는 영상에서 눈금이 1.6배쯤 늘어난다(2026-12-19 시험).
+export const SCHEMA = {
   type: 'OBJECT',
   properties: {
     isCooking: { type: 'BOOLEAN' },
-    durationSec: seconds,
+    duration: text,
     dishName: text,
     servings: text,
     category: { type: 'STRING', format: 'enum', enum: [...CATEGORIES] },
@@ -43,17 +44,17 @@ const SCHEMA = {
           text,
           details: { type: 'ARRAY', items: text },
           ingredients: { type: 'ARRAY', items: text },
-          startSec: seconds,
-          endSec: seconds,
+          start: text,
+          end: text,
           tip: text,
         },
-        required: ['text', 'details', 'ingredients', 'startSec', 'endSec'],
-        propertyOrdering: ['dish', 'text', 'details', 'ingredients', 'startSec', 'endSec', 'tip'],
+        required: ['text', 'details', 'ingredients', 'start', 'end'],
+        propertyOrdering: ['dish', 'text', 'details', 'ingredients', 'start', 'end', 'tip'],
       },
     },
   },
-  required: ['isCooking', 'durationSec', 'ingredients', 'steps'],
-  propertyOrdering: ['isCooking', 'durationSec', 'dishName', 'servings', 'category', 'cuisine', 'ingredients', 'steps'],
+  required: ['isCooking', 'duration', 'ingredients', 'steps'],
+  propertyOrdering: ['isCooking', 'duration', 'dishName', 'servings', 'category', 'cuisine', 'ingredients', 'steps'],
 };
 
 type Reply = {
@@ -77,7 +78,8 @@ export const geminiRest =
             ],
           },
         ],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, mediaResolution: 'MEDIA_RESOLUTION_LOW' },
+        // 해상도는 기본값을 쓴다. 낮은 해상도(MEDIA_RESOLUTION_LOW)로 읽었더니 단계 시간이 어긋난 레시피가 늘었다(2026-12-19).
+        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     };
@@ -100,7 +102,7 @@ export const geminiRest =
       outputTokens += (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0);
       try {
         const out = (body.candidates?.[0]?.content?.parts ?? []).map(p => p.text ?? '').join('');
-        const result = validateAnalysis(JSON.parse(out));
+        const result = validateAnalysis(withSeconds(JSON.parse(out)));
         if (result.ok) return { analysis: result.value, inputTokens, outputTokens };
         reason = result.reason;
       } catch {

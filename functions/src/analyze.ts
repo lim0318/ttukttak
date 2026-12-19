@@ -37,7 +37,16 @@ function withoutSingleDish(r: VideoRecipe): VideoRecipe {
   return { ...r, ingredients: r.ingredients.map(drop), steps: r.steps.map(drop) };
 }
 
-function cleanRecipe(a: Analysis): VideoRecipe | undefined {
+/** 영상 길이를 넘는 단계 시간을 영상 안으로 맞춘다. 거절하지 않는다(어긋난 시간은 운영자가 고칠 수 있다). */
+export function clampTimes<S extends { startSec: number; endSec: number }>(steps: S[], lengthSec: number): S[] {
+  return steps.map(s => {
+    const endSec = Math.max(1, Math.min(s.endSec, Math.floor(lengthSec)));
+    const startSec = Math.max(0, Math.min(s.startSec, endSec - 1));
+    return { ...s, startSec, endSec };
+  });
+}
+
+export function cleanRecipe(a: Analysis): VideoRecipe | undefined {
   const { isCooking: _c, ...rest } = a;
   const recipe = withoutSingleDish({
     ...rest,
@@ -61,12 +70,12 @@ async function fromStored(deps: Deps, doc: VideoDoc): Promise<Result> {
   return { ok: true, video: doc, fromCache: true };
 }
 
-export async function analyzeVideo(deps: Deps, { uid, videoId }: { uid: string; videoId: string }): Promise<Result> {
+export async function analyzeVideo(deps: Deps, { uid, videoId, admin }: { uid: string; videoId: string; admin?: boolean }): Promise<Result> {
   const { store } = deps;
   const stored = await getVideo(store, videoId);
   if (stored) return fromStored(deps, stored);
 
-  const slot = await reserve(store, { uid, videoId, now: deps.now() });
+  const slot = await reserve(store, { uid, videoId, now: deps.now(), admin });
   if (!slot.ok) return fail(slot.reason);
   const cancel = () => cancelReservation(store, { uid, now: deps.now() });
 
@@ -156,7 +165,11 @@ export async function analyzeVideo(deps: Deps, { uid, videoId }: { uid: string; 
     const doc = newVideo({
       videoId,
       status: 'ok',
-      recipe,
+      recipe: {
+        ...recipe,
+        ...(length !== undefined && { durationSec: length }),
+        steps: clampTimes(recipe.steps, length ?? analysis.durationSec),
+      },
       title: (info.status === 'ok' && info.title) || recipe.dishName?.trim() || '이름 없는 요리',
       channel: info.status === 'ok' ? info.channel : '',
       noEmbed: info.status === 'no_embed',

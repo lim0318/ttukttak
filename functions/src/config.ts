@@ -4,12 +4,11 @@ const MONTHLY_CAP_KRW = 10000;
 export const config = {
   region: 'asia-northeast3',
   model: 'gemini-3.5-flash-lite',
-  promptVersion: '2026-12-18',
+  promptVersion: '2026-12-19-mmss',
   newPerUserPerDay: 3,
   attemptsPerUserPerDay: 6,
   failsPerVideoPerDay: 3,
-  maxDurationSec: 1800,
-  lockTtlMs: 330_000,
+  maxDurationSec: 1800,  lockTtlMs: 330_000,
   // 다른 요청의 분석을 기다리는 최대 시간. 함수 제한 시간(300초)보다 짧아야 한다.
   waitMs: 240_000,
   // 분석을 시작하기 전에 하루·월 지출 한도에서 미리 잡아 두는 어림 비용(30분 영상 상한 약 90원). 끝나면 실제 값으로 바로잡는다.
