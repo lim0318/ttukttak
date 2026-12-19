@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
 import Fridge from '../src/app/(tabs)/fridge';
 import Home from '../src/app/(tabs)/index';
 import Profile from '../src/app/(tabs)/profile';
@@ -199,7 +199,7 @@ test('프로필 수정에서 이름을 바꿔 저장한다', async () => {
 
 test('냉장고에서 하나만 모자란 요리를 보여주고 그 재료를 바로 넣는다', async () => {
   await render(<Fridge />);
-  await screen.findByText('🔥 하나만 더 있으면');
+  await screen.findByText('하나만 더 있으면');
   screen.getByText('목살만 있으면 돼요');
   await fireEvent.press(screen.getByRole('button', { name: '목살덮밥에 필요한 목살 넣기' }));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '목살', true);
@@ -221,15 +221,15 @@ test('필터에서 별점을 고르면 목록이 줄고 숫자가 뜨며, 초기
 });
 
 test('후기 오른쪽 점 셋 메뉴에서 수정하고 삭제한다', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  closeDialog();
   await render(<ReviewScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: '후기 더보기' }));
-  const buttons = alert.mock.calls.at(-1)![2]!;
-  expect(buttons.map(b => b.text)).toEqual(['수정', '삭제', '닫기']);
+  const menu = () => currentDialog() as Extract<Dialog, { kind: 'menu' }>;
+  expect(menu().items.map(b => b.label)).toEqual(['수정', '삭제']);
   expect(screen.queryByText('길게 누르면 지울 수 있어요.')).toBeNull();
   await fireEvent.press(await screen.findByRole('button', { name: '후기 더보기' })); // 메뉴를 다시 열어도 문제없다
-  const edit = alert.mock.calls.at(-1)![2]![0];
-  await jest.requireActual('@testing-library/react-native').act(async () => edit.onPress!());
+  const edit = menu().items[0];
+  await jest.requireActual('@testing-library/react-native').act(async () => edit.onPress());
   expect(screen.getByDisplayValue('딱 좋았음')).toBeTruthy();
   await fireEvent.changeText(screen.getByDisplayValue('딱 좋았음'), '조금 짰음');
   await fireEvent.press(screen.getByRole('button', { name: '수정 저장' }));

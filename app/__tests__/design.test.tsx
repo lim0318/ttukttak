@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import Home from '../src/app/(tabs)/index';
 import CookView from '../src/components/CookView';
 import type { Recipe } from '../src/shared/recipe';

@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   logo: { fontSize: 56, lineHeight: 68, fontFamily: F.b, color: C.onAcc, letterSpacing: -2 },
   tag: { marginTop: 10, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: 'rgba(255,255,255,0.65)' },
   bottom: { gap: 12 },
-  error: { fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: '#fca5a5', textAlign: 'center' },
+  error: { fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.dangerOnDark, textAlign: 'center' },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, borderRadius: R.pill, backgroundColor: C.bg },
   busy: { opacity: 0.6 },
   label: { fontSize: FS.body, fontFamily: F.b, color: C.ink },

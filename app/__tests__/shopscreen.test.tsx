@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
 import Shopping from '../src/app/(tabs)/shopping';
 import { clearChecked, setChecked } from '../src/db/shopping';
 
@@ -42,11 +43,11 @@ test('줄을 누르면 체크하고, 쇼핑 아이콘은 쿠팡을 연다', asyn
 });
 
 test('더보기에서 산 것 지우기와 전체 지우기를 고른다', async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  closeDialog();
   await render(<Shopping />);
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
-  const buttons = alert.mock.calls.at(-1)![2]!;
-  expect(buttons.map(b => b.text)).toEqual(['산 것 지우기', '전체 지우기', '닫기']);
-  buttons[0].onPress!();
+  const menu = currentDialog() as Extract<Dialog, { kind: 'menu' }>;
+  expect(menu.items.map(b => b.label)).toEqual(['산 것 삭제', '전체 삭제']);
+  menu.items[0].onPress();
   expect(clearChecked).toHaveBeenCalled();
 });

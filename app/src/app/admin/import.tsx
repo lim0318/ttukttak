@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { adminImport, adminPrompt, type ImportResult } from '../../api/admin';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import { showSnack } from '../../components/dialogs';
+import Icon from '../../components/Icon';
 import { parseVideoId } from '../../shared/youtube';
 import { C, F, FS, R, S } from '../../theme';
 
@@ -25,7 +27,7 @@ export default function AdminImport() {
   const router = useRouter();
   const [links, setLinks] = useState('');
   const [text, setText] = useState('');
-  const [note, setNote] = useState('');
+  const setNote = showSnack;
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<ImportResult[] | null>(null);
   const ids = idsOf(links);
@@ -37,7 +39,7 @@ export default function AdminImport() {
     const urls = ids.map(id => `https://www.youtube.com/watch?v=${id}`).join('\n');
     const many = ids.length > 1 ? '아래 영상을 각각 따로 분석하고, 영상마다 JSON 하나씩 낸다.' : '아래 영상을 분석한다.';
     await Clipboard.setStringAsync(`${many}\n${urls}\n\n${prompt}\n\n각 JSON 맨 앞에 "videoId": "영상 주소의 v= 뒤 11글자" 를 넣는다.`);
-    setNote(`복사했어요. Gemini에 붙여 넣으세요. (영상 ${ids.length}개)`);
+    setNote(`복사했어요. Gemini에 붙여 넣으세요 (영상 ${ids.length}개)`);
   };
 
   const send = async () => {
@@ -47,7 +49,6 @@ export default function AdminImport() {
     setBusy(false);
     if (!r) return setNote('서버에 보내지 못했어요. 인터넷과 운영자 계정을 확인해 주세요.');
     setResults(r);
-    setNote('');
   };
 
   return (
@@ -67,13 +68,15 @@ export default function AdminImport() {
             <Button title={busy ? '넣는 중…' : '서버에 넣기'} disabled={busy || !text.trim()} onPress={send} style={styles.half} />
           </View>
         </Card>
-        {!!note && <Text style={styles.note}>{note}</Text>}
         {results && (
           <Card title={`결과 ${results.filter(r => r.result === 'ok').length}/${results.length}`}>
             {results.map((r, n) => (
-              <Text key={n} style={[styles.result, r.result !== 'ok' && styles.bad]}>
-                {`${r.result === 'ok' ? '✓' : '✕'} ${r.videoId || '(영상 번호 없음)'} · ${LABEL[r.result]}${r.reason ? ` (${r.reason})` : ''}`}
-              </Text>
+              <View key={n} style={styles.resultRow}>
+                <Icon name={r.result === 'ok' ? 'check-circle' : 'x'} size={18} weight={r.result === 'ok' ? 'fill' : 'bold'} color={r.result === 'ok' ? C.verified : C.danger} />
+                <Text style={[styles.result, r.result !== 'ok' && styles.bad]}>
+                  {`${r.videoId || '(영상 번호 없음)'} · ${LABEL[r.result]}${r.reason ? ` (${r.reason})` : ''}`}
+                </Text>
+              </View>
             ))}
             {results.some(r => r.result === 'ok') && <Button title="목록 보기" kind="sub" onPress={() => router.back()} style={styles.btn} />}
           </Card>
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
   btn: { marginTop: 10 },
   row: { flexDirection: 'row', gap: 8, marginTop: 10 },
   half: { flex: 1 },
-  note: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
-  result: { paddingVertical: 4, fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.ink },
+  resultRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
+  result: { flex: 1, fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.ink },
   bad: { color: C.danger },
 });

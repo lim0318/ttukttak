@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import Sheet from './Sheet';
 import Button from './Button';
 import Chip from './Chip';
 import { HOT_RATINGS, HOT_SORTS, RATINGS, SORTS, type Filters, type HotFilters } from '../flow/filters';
@@ -40,10 +41,7 @@ function Options<T extends string | number>({ items, selected, label, onSelect }
 // 아래에서 올라오는 필터 창. 고르는 즉시 목록에 반영되고, 아래 버튼은 닫기만 한다.
 export default function FilterSheet({ visible, bottomInset, onClose, filters, cuisine, cuisines, onFilters, onCuisine, onReset, count, hot }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="필터 닫기" style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: bottomInset + 24 }]}>
-        <View style={styles.grip} />
+    <Sheet visible={visible} onClose={onClose} bottomInset={bottomInset} closeLabel="필터 닫기">
         <View style={styles.head}>
           <Text style={styles.title}>필터</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="필터 초기화" hitSlop={10} onPress={onReset}>
@@ -86,15 +84,11 @@ export default function FilterSheet({ visible, bottomInset, onClose, filters, cu
         </View>
 
         <Button title={`${count}개 보기`} onPress={onClose} style={styles.done} />
-      </View>
-    </Modal>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: { padding: 16, paddingTop: 10, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: C.bg },
-  grip: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 12, backgroundColor: '#d4d4d8' },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   reset: { fontSize: FS.body, fontFamily: F.sb, color: C.sub },

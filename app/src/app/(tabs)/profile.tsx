@@ -143,7 +143,7 @@ export default function Profile() {
           ))}
         {tab === '관심' &&
           (liked.length === 0 ? (
-            <Text style={styles.empty}>레시피 화면에서 하트를 누르면 여기에 모여요.</Text>
+            <Text style={styles.empty}>레시피 화면에서 관심을 누르면 여기에 모여요.</Text>
           ) : (
             <View style={styles.grid}>
               {liked.map(r => (

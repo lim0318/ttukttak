@@ -15,4 +15,21 @@ const MESSAGES: Record<string, string> = {
   budget: '지금은 새 요리를 가져올 수 없어요. 이미 있는 요리는 볼 수 있어요.',
 };
 
+// 홈의 알림 카드에 쓰는 짧은 말. 자세한 말은 errorMessage 로 안내 화면에서 보여 준다.
+const SHORT: Record<string, string> = {
+  offline: '인터넷 연결을 확인해 주세요',
+  timeout: '잠시 후 다시 시도해 주세요',
+  quota: '오늘 횟수를 다 썼어요',
+  not_public: '볼 수 없는 영상이에요',
+  not_cooking: '요리 영상이 아닌 것 같아요',
+  unauthorized: '앱을 새로 설치해 주세요',
+  busy: '잠시 후 다시 시도해 주세요',
+  too_long: '30분이 넘는 영상이에요',
+  daily_limit: '오늘은 새 요리 3개까지예요',
+  attempt_limit: '오늘 시도를 너무 많이 했어요',
+  video_failed_today: '내일 다시 해 주세요',
+  budget: '지금은 새 요리를 받을 수 없어요',
+};
+export const shortErrorMessage = (code?: string) => SHORT[code ?? ''] ?? '잠시 후 다시 시도해 주세요';
+
 export const errorMessage = (code?: string) => MESSAGES[code ?? ''] ?? '레시피를 가져오지 못했어요.';

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import DialogHost, { closeDialog } from '../src/components/dialogs';
 import RecipeScreen from '../src/app/recipe/[videoId]';
 import TabBar from '../src/components/TabBar';
 import { addFromRecipe } from '../src/db/shopping';
@@ -42,7 +42,6 @@ jest.mock('../src/db/meta', () => ({
 }));
 
 test('사진 아래 담기 아이콘으로 고른 인분을 담고, 채널과 원본 링크를 보여준다', async () => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await render(<RecipeScreen />);
   await fireEvent.press(await screen.findByRole('button', { name: '장보기에 담기' }));
   expect(addFromRecipe).toHaveBeenCalledWith(mockDb, 'a', '두부조림', [{ name: '두부', amount: '3/4모' }]);
@@ -60,9 +59,15 @@ test('재료와 순서를 탭으로 바꿔 본다', async () => {
 });
 
 test('더보기에서 내용 고치기와 삭제를 고른다', async () => {
-  await render(<RecipeScreen />);
+  closeDialog();
+  await render(
+    <>
+      <RecipeScreen />
+      <DialogHost />
+    </>,
+  );
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
-  for (const name of ['내용 고치기', '이상해요', '삭제', '닫기']) screen.getByRole('button', { name });
+  for (const name of ['내용 고치기', '이상해요', '삭제']) screen.getByRole('button', { name });
   expect(screen.queryByRole('button', { name: '원본으로 되돌리기' })).toBeNull();
 });
 

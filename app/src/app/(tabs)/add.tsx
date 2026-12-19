@@ -34,7 +34,7 @@ export default function Add() {
       <Card title="유튜브에서 바로 보내기" style={styles.main}>
         <YoutubeButton title="유튜브에서 요리 영상 찾기" onPress={() => Linking.openURL(YOUTUBE)} />
         <Text style={styles.note}>{"유튜브 앱 → 공유 → '뚝딱' 고르기"}</Text>
-        <Text style={styles.note}>고르면 알아서 레시피로 정리해 줘요.</Text>
+        <Text style={styles.note}>고르면 레시피로 정리돼요.</Text>
       </Card>
       <Text style={styles.or}>또는</Text>
       <Card title="링크로 넣기" style={styles.sub}>

@@ -5,6 +5,7 @@ import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { useAuthState } from '../api/auth';
+import DialogHost from '../components/dialogs';
 import LoginScreen from '../components/LoginScreen';
 import { initDb } from '../db/recipes';
 import { seedSamples } from '../dev/seed';
@@ -61,6 +62,7 @@ export default function Layout() {
         <ShareHandler />
       </SQLiteProvider>
       )}
+      <DialogHost />
     </ShareIntentProvider>
   );
 }

@@ -27,7 +27,8 @@ import { activeCount, filterAndSort, filterPopular, hotActiveCount, NO_FILTERS, 
 import { homeList } from '../../flow/homeList';
 import { popularList } from '../../flow/popularList';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
-import { errorMessage } from '../../flow/messages';
+import Notice from '../../components/Notice';
+import { shortErrorMessage } from '../../flow/messages';
 import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import { canMake } from '../../shared/pantry';
 import type { Recipe } from '../../shared/recipe';
@@ -147,7 +148,7 @@ export default function Home() {
           style={[styles.hot, hot && styles.hotOn]}
           onPress={() => setHot(h => !h)}
         >
-          <Icon name="fire" size={24} weight="fill" color="#ff7a1a" />
+          <Icon name="fire" size={24} weight="fill" color={C.fire} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
           <Icon name="filter" size={22} color={C.ink} />
@@ -173,17 +174,20 @@ export default function Home() {
         />
       )}
       <ScrollView contentContainerStyle={{ paddingBottom: space }} keyboardShouldPersistTaps="handled">
-        {error === 'not_youtube' && <Text style={styles.error}>유튜브 링크가 아니에요.</Text>}
+        {error === 'not_youtube' && <Notice tone="warn" style={styles.noticeBox}>유튜브 링크가 아니에요</Notice>}
         {pending.map(job => (
           <View key={job.videoId} style={styles.job}>
-            <Pressable style={styles.flex} onPress={() => router.push(`/analyze/${job.videoId}`)}>
-              <Text style={styles.jobTitle}>{job.status === 'running' ? '레시피 정리하는 중' : '가져오지 못했어요'}</Text>
-              <Text style={styles.jobSub}>
-                {job.status === 'error' ? errorMessage(job.error) : `youtu.be/${job.videoId}`}
-              </Text>
+            <Pressable onPress={() => router.push(`/analyze/${job.videoId}`)}>
+              <View style={styles.jobHead}>
+                <View style={[styles.jobDot, job.status === 'running' && styles.jobDotOn]} />
+                <Text style={styles.jobTitle}>{job.status === 'running' ? '레시피 정리하는 중' : '레시피를 가져오지 못했어요'}</Text>
+              </View>
+              <Text style={styles.jobSub}>{job.status === 'error' ? shortErrorMessage(job.error) : `youtu.be/${job.videoId}`}</Text>
             </Pressable>
-            {job.status === 'error' && <Button title="다시 시도" kind="sub" onPress={() => startJob(db, job.videoId)} />}
-            <Button title={job.status === 'running' ? '취소' : '닫기'} kind="sub" onPress={() => cancelJob(job.videoId)} />
+            <View style={styles.jobBtns}>
+              {job.status === 'error' && <Button title="다시 시도" onPress={() => startJob(db, job.videoId)} />}
+              <Button title={job.status === 'running' ? '취소' : '닫기'} kind="sub" onPress={() => cancelJob(job.videoId)} />
+            </View>
           </View>
         ))}
         {!hot && filters.cookable && !searching && (
@@ -267,7 +271,7 @@ export default function Home() {
               : !searching && filters.cookable
                 ? '지금 만들 수 있는 요리가 없어요.\n냉장고에 있는 재료를 더 골라 보세요.'
                 : !searching && favorites
-                  ? '레시피 화면에서 하트를 누르면 여기에 모여요.'
+                  ? '레시피 화면에서 관심을 누르면 여기에 모여요.'
                   : !searching && filterCount > 0
                     ? '조건에 맞는 레시피가 없어요.\n필터를 풀어 보세요.'
                     : '찾는 레시피가 없어요.'}
@@ -312,11 +316,14 @@ const styles = StyleSheet.create({
   filter: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', ...field },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.acc },
   badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.onAcc },
-  error: { padding: 20, paddingBottom: 4, color: C.danger, fontSize: FS.body, fontFamily: F.r },
-  job: { flexDirection: 'row', alignItems: 'center', gap: 8, margin: 12, padding: 14, borderRadius: R.sm, backgroundColor: C.band },
-  flex: { flex: 1 },
+  noticeBox: { marginHorizontal: S.page, marginTop: 12 },
+  job: { gap: 10, marginHorizontal: S.page, marginTop: 12, padding: 14, ...field },
+  jobHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  jobDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.danger },
+  jobDotOn: { backgroundColor: C.sub },
+  jobBtns: { flexDirection: 'row', gap: 8 },
   jobTitle: { fontSize: FS.lead, fontFamily: F.sb, color: C.ink },
-  jobSub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  jobSub: { marginTop: 3, marginLeft: 16, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 3, paddingHorizontal: 3 },
   cookable: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginLeft: 16, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 6, borderRadius: R.pill, backgroundColor: C.acc },
   cookableText: { fontSize: FS.caption, fontFamily: F.sb, color: C.onAcc },

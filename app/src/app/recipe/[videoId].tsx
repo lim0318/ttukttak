@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
 import { channelLabel } from '../../shared/channel';
@@ -26,7 +26,8 @@ import { displayName } from '../../shared/title';
 import { C, F, thumb, R, S, FS } from '../../theme';
 import { FadeImage, Pop } from '../../components/motion';
 import VerifiedBadge from '../../components/VerifiedBadge';
-import ActionMenu from '../../components/ActionMenu';
+import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
+import Notice from '../../components/Notice';
 import ReportSheet from '../../components/ReportSheet';
 import { sendReport } from '../../api/search';
 import { fetchPreview } from '../../api/analyze';
@@ -55,12 +56,10 @@ export default function RecipeScreen() {
   const [state, setLocal] = useState<RecipeState>({ favorite: false, have: [] });
   const [editing, setEditing] = useState(false);
   const [reporting, setReporting] = useState(false);
-  const [menu, setMenu] = useState(false);
   // 내 폰에 없는 레시피는 서버에서 읽어 와 미리보기로 보여 준다.
   const [preview, setPreview] = useState(false);
   const [missing, setMissing] = useState(false);
   const [stats, setStats] = useState<Stats | undefined>();
-  const [note, setNote] = useState('');
   const [before, setBefore] = useState<Editable | null>(null);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('재료');
@@ -104,11 +103,6 @@ export default function RecipeScreen() {
     if (!preview) setState(db, videoId, patch);
   };
 
-  const flash = (text: string) => {
-    setNote(text);
-    setTimeout(() => setNote(''), 2500);
-  };
-
   // ♡: 미리보기에서는 내 폰에 담고, 담은 것을 다시 누르면 뺀다. 그 밖의 레시피는 관심 표시만 바꾼다.
   const pressHeart = async () => {
     if (preview) {
@@ -119,7 +113,7 @@ export default function RecipeScreen() {
       setRecipe(mine);
       setLocal(s => ({ ...s, favorite: true }));
       setPreview(false);
-      flash('내 레시피에 담았어요. 이제 고칠 수 있어요.');
+      showSnack('내 레시피에 담았어요. 이제 고칠 수 있어요.');
       return;
     }
     if (recipe.source === 'heart' && state.favorite) {
@@ -170,17 +164,17 @@ export default function RecipeScreen() {
     confirmDelete(displayName(recipe), () => deleteRecipe(db, videoId).then(() => router.back()), isEdited(recipe));
 
   const undo = () =>
-    Alert.alert('원본으로 되돌릴까요?', '고친 제목, 분류, 재료, 순서가 모두 처음 상태로 돌아가요.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '되돌리기',
-        onPress: () => {
-          const next = revert(recipe);
-          setRecipe(next);
-          saveRecipe(db, next);
-        },
+    showConfirm({
+      icon: 'undo',
+      title: '원본으로 되돌릴까요?',
+      message: '고친 제목, 분류, 재료, 순서가 모두 처음 상태로 돌아가요.',
+      confirmLabel: '되돌리기',
+      onConfirm: () => {
+        const next = revert(recipe);
+        setRecipe(next);
+        saveRecipe(db, next);
       },
-    ]);
+    });
 
   const setKind = (patch: Partial<Recipe>) => {
     const next = markEdited({ ...recipe, ...patch }, recipe.original ?? before ?? editableOf(recipe));
@@ -189,12 +183,12 @@ export default function RecipeScreen() {
   };
 
   const items = [
-    ...(preview ? [] : [{ label: '내용 고치기', onPress: toggleEdit }]),
-    ...(!preview && isEdited(recipe) ? [{ label: '원본으로 되돌리기', onPress: undo }] : []),
-    { label: '이상해요', onPress: () => setReporting(true) },
-    ...(preview ? [] : [{ label: '삭제', onPress: remove, danger: true }]),
+    ...(preview ? [] : [{ label: '내용 고치기', icon: 'pencil' as const, onPress: toggleEdit }]),
+    ...(!preview && isEdited(recipe) ? [{ label: '원본으로 되돌리기', icon: 'undo' as const, onPress: undo }] : []),
+    { label: '이상해요', icon: 'flag' as const, onPress: () => setReporting(true) },
+    ...(preview ? [] : [{ label: '삭제', icon: 'trash' as const, onPress: remove, danger: true }]),
   ];
-  const more = () => setMenu(true);
+  const more = () => showMenu({ title: displayName(recipe), subtitle: recipe.channel, photo: thumb(videoId), items });
   const showSteps = tab === '순서';
   const publicAvg = stats && stats.ratingCount > 0 ? stats.ratingSum / stats.ratingCount : 0;
 
@@ -258,7 +252,7 @@ export default function RecipeScreen() {
                   '아직 평가가 없어요'
                 )}
               </Text>
-              <Text style={styles.previewBar}>♡를 누르면 내 레시피에 저장돼요</Text>
+              <Notice>관심을 누르면 내 레시피에 저장돼요</Notice>
             </>
           )}
           {!preview && (
@@ -281,7 +275,7 @@ export default function RecipeScreen() {
           )}
           {!preview && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
           {recipe.noEmbed && (
-            <Text style={styles.blocked}>{NO_EMBED_NOTICE} 요리할 때 단계마다 유튜브에서 그 장면부터 열 수 있어요.</Text>
+            <Notice tone="warn">{NO_EMBED_NOTICE} 요리할 때 단계마다 유튜브에서 그 장면부터 열 수 있어요.</Notice>
           )}
           {editing && (
             <>
@@ -299,14 +293,14 @@ export default function RecipeScreen() {
         <Segmented options={['재료', '순서']} selected={showSteps ? '순서' : '재료'} onSelect={setTab} />
         <View style={styles.list}>
           <View style={styles.top}>
-            {!showSteps && !editing ? <Text style={[styles.note, styles.flex]}>재료를 눌러 냉장고에 저장해요</Text> : <View style={styles.flex} />}
+            {!showSteps && !editing ? <Text style={[styles.note, styles.flex]}>재료를 눌러 냉장고에 저장해요.</Text> : <View style={styles.flex} />}
             <View style={styles.serving}>
               <Pressable accessibilityRole="button" accessibilityLabel="줄이기" hitSlop={6} style={styles.stepper} onPress={() => change(-1)}>
-                <Icon name="minus" size={16} weight="bold" color="#52525b" />
+                <Icon name="minus" size={16} weight="bold" color={C.icon} />
               </Pressable>
               <Text style={styles.people}>{base ? `${people}인분` : MULTIPLE_LABELS[factor]}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="늘리기" hitSlop={6} style={styles.stepper} onPress={() => change(1)}>
-                <Icon name="plus" size={16} weight="bold" color="#52525b" />
+                <Icon name="plus" size={16} weight="bold" color={C.icon} />
               </Pressable>
             </View>
           </View>
@@ -378,11 +372,9 @@ export default function RecipeScreen() {
             </>
           )}
         </View>
-        <Text style={[styles.note, styles.foot]}>영상에서 자동으로 정리해서 틀릴 수 있어요.</Text>
+        <Text style={[styles.note, styles.foot]}>영상을 보고 정리한 거라 틀린 곳이 있을 수 있어요.</Text>
         {editing && <Button title="저장" onPress={toggleEdit} style={styles.save} />}
       </ScrollView>
-      {!!note && <Text style={styles.toast}>{note}</Text>}
-      <ActionMenu visible={menu} title={displayName(recipe)} items={items} onClose={() => setMenu(false)} />
       <ReportSheet
         visible={reporting}
         bottomInset={insets.bottom}
@@ -429,13 +421,10 @@ const styles = StyleSheet.create({
   numText: { fontSize: FS.title, lineHeight: 25, fontFamily: F.b, color: C.ink },
   stepText: { flex: 1, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
   missing: { padding: 24, fontSize: FS.body, fontFamily: F.r, color: C.sub },
-  previewBar: { paddingVertical: 8, paddingHorizontal: 11, borderRadius: R.sm, overflow: 'hidden', backgroundColor: C.soft, fontSize: FS.caption, fontFamily: F.b, color: C.ink },
-  toast: { position: 'absolute', left: 18, right: 18, bottom: 36, padding: 14, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.ink, fontSize: FS.body, fontFamily: F.r, color: C.onAcc },
-  edited: { fontSize: FS.caption, fontFamily: F.b, color: '#9a6a00' },
+  edited: { fontSize: FS.caption, fontFamily: F.b, color: C.edited },
   ingredientEdit: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
   nameInput: { width: 130 },
   instead: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  blocked: { padding: 14, borderRadius: R.md, backgroundColor: C.soft, fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.ink },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   foot: { paddingHorizontal: 16 },
   save: { marginHorizontal: S.page, marginTop: 10 },

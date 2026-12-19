@@ -32,7 +32,7 @@ export default function PopularGrid({ items, saved, onOpen, onHeart, title = 'Ïù
                 <View style={styles.shade}>
                   <View style={styles.nameRow}>
                     <Text style={styles.name} numberOfLines={1}>{item.title}</Text>
-                    {item.verified ? <Icon name="check-circle" size={14} weight="fill" color="#7be0c3" /> : null}
+                    {item.verified ? <Icon name="check-circle" size={14} weight="fill" color={C.verifiedOnDark} /> : null}
                   </View>
                   <Text style={styles.channel} numberOfLines={1}>{channelLabel(item.channel)}</Text>
                   <View style={styles.statRow}>
@@ -56,7 +56,7 @@ export default function PopularGrid({ items, saved, onOpen, onHeart, title = 'Ïù
                 onPress={() => onHeart(item)}
               >
                 <Burst on={on} color={C.heart}>
-                  <Icon name="heart" size={18} weight={on ? 'fill' : 'regular'} color={on ? C.heart : '#ffffff'} />
+                  <Icon name="heart" size={18} weight={on ? 'fill' : 'regular'} color={on ? C.heart : C.onAcc} />
                 </Burst>
               </Press>
             </View>

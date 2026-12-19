@@ -20,6 +20,22 @@ export const C = {
   warm: '#fff8ec',
   warmLine: '#f3e3c3',
   danger: '#b3261e',
+  /** 어두운 바탕 위의 오류 글자 */
+  dangerOnDark: '#fca5a5',
+  dangerSoft: '#fdecea',
+  /** 아이콘의 기본 회색 */
+  icon: '#52525b',
+  /** 아래 시트 위쪽 손잡이 */
+  grip: '#d4d4d8',
+  /** 고친 레시피 표시 */
+  edited: '#9a6a00',
+  /** 확인됨 표시(흰 바탕, 어두운 바탕) */
+  verified: '#0a7a63',
+  verifiedSoft: '#e3f4ee',
+  verifiedOnDark: '#7be0c3',
+  fire: '#ff7a1a',
+  /** 글 뒤를 어둡게 덮는 막 */
+  scrim: 'rgba(0,0,0,0.4)',
   star: '#f59e0b',
   starOnDark: '#f59e0b',
 };

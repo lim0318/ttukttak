@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import { showConfirm, showMenu } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { listRecipes } from '../../db/recipes';
 import { useTabSpace } from '../../components/TabBar';
@@ -50,29 +51,34 @@ export default function Shopping() {
   };
 
   const pantry = (line: ShoppingLine) =>
-    Alert.alert(line.name, '냉장고에 넣어 두면 레시피에서 담을 때 빠져요.', [
-      { text: '닫기', style: 'cancel' },
-      {
-        text: '늘 사야 해요',
-        onPress: () => setPantry(db, line.name, false).then(() => setChecked(db, line.ids, false)).then(reload),
-      },
-      {
-        text: '집에 있어요',
-        onPress: () => setPantry(db, line.name, true).then(() => setChecked(db, line.ids, true)).then(reload),
-      },
-    ]);
+    showMenu({
+      title: line.name,
+      subtitle: '냉장고에 넣어 두면 레시피에서 담을 때 빠져요.',
+      items: [
+        { label: '늘 사야 해요', onPress: () => setPantry(db, line.name, false).then(() => setChecked(db, line.ids, false)).then(reload) },
+        { label: '집에 있어요', onPress: () => setPantry(db, line.name, true).then(() => setChecked(db, line.ids, true)).then(reload) },
+      ],
+    });
 
   const removeGroup = (group: DishGroup) =>
-    Alert.alert(group.dish, '이 묶음을 장보기에서 뺄까요?', [
-      { text: '취소', style: 'cancel' },
-      { text: '빼기', style: 'destructive', onPress: () => removeDish(db, group.videoId).then(reload) },
-    ]);
+    showConfirm({
+      icon: 'trash',
+      title: group.dish,
+      message: '이 묶음을 장보기에서 뺄까요?',
+      confirmLabel: '빼기',
+      danger: true,
+      onConfirm: () => removeDish(db, group.videoId).then(reload),
+    });
 
   const removeAll = () =>
-    Alert.alert('전체 지우기', '장보기 목록을 모두 지울까요?', [
-      { text: '취소', style: 'cancel' },
-      { text: '지우기', style: 'destructive', onPress: () => clearAll(db).then(reload) },
-    ]);
+    showConfirm({
+      icon: 'trash',
+      title: '전체 삭제',
+      message: '장보기 목록을 모두 지울까요?',
+      confirmLabel: '삭제',
+      danger: true,
+      onConfirm: () => clearAll(db).then(reload),
+    });
 
   const row = (line: ShoppingLine, showDishes: boolean) => (
     <View key={`${line.name}-${line.checked}`} style={styles.row}>
@@ -108,11 +114,13 @@ export default function Shopping() {
   const total = lines.length;
   const bought = lines.filter(l => l.checked).length;
   const more = () =>
-    Alert.alert('장보기', undefined, [
-      ...(bought > 0 ? [{ text: '산 것 지우기', onPress: () => clearChecked(db).then(reload) }] : []),
-      { text: '전체 지우기', style: 'destructive' as const, onPress: removeAll },
-      { text: '닫기', style: 'cancel' as const },
-    ]);
+    showMenu({
+      title: '장보기',
+      items: [
+        ...(bought > 0 ? [{ label: '산 것 삭제', icon: 'check-square' as const, onPress: () => clearChecked(db).then(reload) }] : []),
+        { label: '전체 삭제', icon: 'trash' as const, danger: true, onPress: removeAll },
+      ],
+    });
 
   return (
     <View style={styles.screen}>

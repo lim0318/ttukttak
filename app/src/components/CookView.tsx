@@ -10,6 +10,7 @@ import { C, F, FS, R, S } from '../theme';
 import { NO_EMBED_NOTICE } from '../shared/notice';
 import { Pop } from './motion';
 import Button from './Button';
+import Notice from './Notice';
 import Icon from './Icon';
 import { amountLabel, stepIngredients } from './format';
 
@@ -75,9 +76,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
     <View style={styles.screen}>
       {blocked ? (
         <View style={styles.failed}>
-          <Text style={styles.notice}>
-            {recipe.noEmbed ? NO_EMBED_NOTICE : '이 영상은 앱 안에서 재생할 수 없어요.'}
-          </Text>
+          <Notice tone="warn">{recipe.noEmbed ? NO_EMBED_NOTICE : '이 영상은 앱 안에서 재생할 수 없어요.'}</Notice>
           <Button size="xl"
             title="이 장면 유튜브에서 보기"
             onPress={() => Linking.openURL(`https://youtu.be/${recipe.videoId}?t=${step.startSec}`)}
@@ -190,7 +189,6 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
   failed: { padding: 20, gap: 12 },
-  notice: { fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
   content: { padding: 20, gap: 10 },
   rates: { flexDirection: 'row', gap: 6, paddingHorizontal: S.page, paddingTop: 12 },
   rate: { flex: 1, minHeight: 38, borderRadius: R.pill, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },

@@ -140,7 +140,7 @@ export default function Fridge() {
           </Pressable>
         </Card>
         {almost.length > 0 && (
-          <Card title="🔥 하나만 더 있으면" note="만들 수 있어요" style={styles.almostCard}>
+          <Card title="하나만 더 있으면" note="만들 수 있어요" style={styles.almostCard}>
             {almost.map(({ recipe, missing }) => (
               <View key={recipe.videoId} style={styles.almost}>
                 <Pressable accessibilityRole="button" accessibilityLabel={displayName(recipe)} style={styles.almostMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   pool: { backgroundColor: C.soft, elevation: 0, shadowOpacity: 0 },
   poolChip: { backgroundColor: C.bg },
   almostCard: { borderWidth: 2, borderColor: C.ink, borderStyle: 'dashed', elevation: 0, shadowOpacity: 0 },
-  almostBtn: { borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.bg },
+  almostBtn: { borderWidth: 2, borderColor: C.ink, backgroundColor: C.bg },
   almost: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
   almostMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   almostPhoto: { width: 36, height: 36, borderRadius: R.sm, backgroundColor: C.band },

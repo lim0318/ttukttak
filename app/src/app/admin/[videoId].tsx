@@ -1,22 +1,30 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { adminDetail, adminEdit, adminRemove, adminVerify, type Detail } from '../../api/admin';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
+import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
+import IconButton from '../../components/IconButton';
+import Tag from '../../components/Tag';
 import { deleteRecipe } from '../../db/recipes';
-import { C, F, FS, R, S } from '../../theme';
+import { C, F, FS, R, S, thumb } from '../../theme';
 
 type Draft = { dishName: string; ingredients: { name: string; amount?: string }[]; steps: { text: string; startSec: string; endSec: string }[] };
+const whole = (s: string): number => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
 // 5초보다 짧거나 앞 단계와 많이 겹치면 Gemini 가 구간을 잘못 나눈 것일 수 있다.
 const suspect = (steps: { startSec: string; endSec: string }[], n: number) => {
   const start = whole(steps[n].startSec);
   const end = whole(steps[n].endSec);
   return end - start < 5 || (n > 0 && start < whole(steps[n - 1].endSec) - 2);
 };
-const whole = (s: string): number => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
+const draftOf = (r: NonNullable<Detail['recipe']>, title: string): Draft => ({
+  dishName: r.dishName ?? title,
+  ingredients: r.ingredients,
+  steps: r.steps.map(s => ({ text: s.text, startSec: String(s.startSec), endSec: String(s.endSec) })),
+});
 
 // 운영자가 레시피 하나를 보고, 고치고, 확인됨으로 표시하거나 서버에서 지운다.
 export default function AdminDetail() {
@@ -25,111 +33,169 @@ export default function AdminDetail() {
   const db = useSQLiteContext();
   const [d, setD] = useState<Detail | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [note, setNote] = useState('');
+  // 서버에서 받은 그대로의 모양. 고친 곳이 있는지 비교하는 데 쓴다.
+  const [saved, setSaved] = useState('');
 
   const load = () =>
     adminDetail(videoId).then(r => {
       setD(r ?? null);
-      if (r?.recipe) setDraft({ dishName: r.recipe.dishName ?? r.title, ingredients: r.recipe.ingredients, steps: r.recipe.steps.map(s => ({ text: s.text, startSec: String(s.startSec), endSec: String(s.endSec) })) });
+      if (r?.recipe) {
+        const next = draftOf(r.recipe, r.title);
+        setDraft(next);
+        setSaved(JSON.stringify(next));
+      }
     });
   useEffect(() => {
     load();
   }, [videoId]);
 
-  if (!d || !draft) return <Text style={styles.sub}>불러오는 중…</Text>;
+  if (!d || !draft) return <Text style={styles.loading}>불러오는 중…</Text>;
+  const dirty = JSON.stringify(draft) !== saved;
 
   const done = (text: string) => {
-    setNote(text);
+    showSnack(text);
     load();
   };
-  const verify = async () => done((await adminVerify(videoId, !d.verified)) ? (d.verified ? '확인 표시를 내렸어요.' : '확인됨으로 표시했어요.') : '실패했어요.');
+  const verify = async () => done((await adminVerify(videoId, !d.verified)) ? (d.verified ? '확인 표시를 내렸어요' : '확인됨으로 표시했어요') : '실패했어요');
   const save = async () => {
     const bad = draft.steps.findIndex(s => !(whole(s.startSec) < whole(s.endSec)) || whole(s.endSec) > (d.recipe!.durationSec ?? Infinity));
-    if (bad >= 0) return setNote(`${bad + 1}단계의 시작·끝 시간이 맞지 않아요. 시작은 끝보다 작아야 하고, 끝은 영상 길이(${d.recipe!.durationSec ?? '?'}초) 안이어야 해요.`);
+    if (bad >= 0) return showSnack(`${bad + 1}단계의 시작·끝 시간이 맞지 않아요. 시작은 끝보다 작고, 끝은 영상 길이(${d.recipe!.durationSec ?? '?'}초) 안이어야 해요.`);
     const r = await adminEdit(videoId, {
       dishName: draft.dishName,
       ingredients: draft.ingredients,
       steps: d.recipe!.steps.map((s, n) => ({ ...s, text: draft.steps[n].text, startSec: whole(draft.steps[n].startSec), endSec: whole(draft.steps[n].endSec) })),
     });
-    done(r === 'ok' ? '고쳤어요.' : '저장하지 못했어요. 비어 있는 칸이 있는지 확인해 주세요.');
+    done(r === 'ok' ? '고쳤어요' : '저장하지 못했어요. 비어 있는 칸이 있는지 확인해 주세요.');
   };
   const remove = () =>
-    Alert.alert('서버에서 지울까요?', '사용자 폰에 있는 복사본은 그대로예요.', [
-      { text: '취소', style: 'cancel' },
-      { text: '지우기', style: 'destructive', onPress: async () => ((await adminRemove(videoId)) ? router.back() : setNote('실패했어요.')) },
-    ]);
+    showConfirm({
+      icon: 'trash',
+      title: '서버에서 삭제할까요?',
+      message: '사용자 폰에 있는 복사본은 그대로예요.',
+      confirmLabel: '삭제',
+      danger: true,
+      onConfirm: async () => ((await adminRemove(videoId)) ? router.back() : showSnack('실패했어요')),
+    });
   // 지우고 운영자 폰에서 다시 가져온다. 새 분석이라 운영자 계정의 하루 횟수와 비용이 든다.
   const reanalyze = () =>
-    Alert.alert('다시 분석할까요?', '서버의 레시피와 이 폰에 저장된 복사본을 지우고 새로 가져와요. 후기와 요리 상태도 함께 지워져요. 분석 비용이 들어요.', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '다시 분석',
-        onPress: async () => {
-          if (!(await adminRemove(videoId))) return setNote('실패했어요.');
-          // 이 폰에 저장된 복사본이 남아 있으면 앱이 새로 가져오지 않고 옛 것을 그대로 쓴다.
-          await deleteRecipe(db, videoId);
-          router.replace(`/analyze/${videoId}`);
-        },
+    showConfirm({
+      icon: 'undo',
+      title: '다시 분석할까요?',
+      message: '서버의 레시피와 이 폰에 저장된 복사본을 지우고 새로 가져와요. 후기와 요리 상태도 함께 지워져요. 분석 비용이 들어요.',
+      confirmLabel: '다시 분석',
+      onConfirm: async () => {
+        if (!(await adminRemove(videoId))) return showSnack('실패했어요');
+        // 이 폰에 저장된 복사본이 남아 있으면 앱이 새로 가져오지 않고 옛 것을 그대로 쓴다.
+        await deleteRecipe(db, videoId);
+        router.replace(`/analyze/${videoId}`);
       },
-    ]);
+    });
+  const more = () =>
+    showMenu({
+      title: d.title,
+      subtitle: d.channel,
+      photo: thumb(videoId),
+      items: [
+        { label: '원본 영상 보기', icon: 'youtube', onPress: () => Linking.openURL(`https://youtu.be/${videoId}`) },
+        { label: '다시 분석', icon: 'undo', onPress: reanalyze },
+        { label: '서버에서 삭제', icon: 'trash', danger: true, onPress: remove },
+      ],
+    });
+
+  const setStep = (n: number, patch: Partial<Draft['steps'][number]>) => setDraft({ ...draft, steps: draft.steps.map((x, k) => (k === n ? { ...x, ...patch } : x)) });
+  const setIngredient = (n: number, patch: Partial<Draft['ingredients'][number]>) => setDraft({ ...draft, ingredients: draft.ingredients.map((x, k) => (k === n ? { ...x, ...patch } : x)) });
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: d.title, headerTitleAlign: 'center' }} />
+      <Stack.Screen options={{ title: '', headerTitleAlign: 'center' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.sub}>{`${d.channel} · ${d.verified ? '확인됨' : '확인 전'} · 담은 ${d.saves}${d.ratingCount ? ` · ★${d.ratingAvg.toFixed(1)} (${d.ratingCount}명)` : ''}`}</Text>
-        {!!note && <Text style={styles.note}>{note}</Text>}
-        <Card title={`신고 ${d.reportCount}건`}>
-          {d.reports.length === 0 && <Text style={styles.sub}>받은 신고가 없어요.</Text>}
-          {d.reports.map((r, n) => (
-            <Text key={n} style={styles.report}>{`· ${r}`}</Text>
-          ))}
-        </Card>
-        <Button title="원본 영상과 비교하며 보기" kind="sub" onPress={() => Linking.openURL(`https://youtu.be/${videoId}`)} style={styles.btn} />
-        <Card title="고치기">
+        <View style={styles.head}>
+          <Image accessibilityIgnoresInvertColors source={{ uri: thumb(videoId) }} style={styles.photo} />
+          <View style={styles.info}>
+            <Text numberOfLines={2} style={styles.title}>{d.title}</Text>
+            <Text numberOfLines={1} style={styles.sub}>{d.channel}</Text>
+            <Text style={styles.sub}>{`담은 ${d.saves}${d.ratingCount ? ` · ★${d.ratingAvg.toFixed(1)} (${d.ratingCount}명)` : ''}`}</Text>
+            <View style={styles.tags}>
+              {d.reportCount > 0 && <Tag label={`신고 ${d.reportCount}`} tone="warn" />}
+              <Tag label={d.verified ? '확인됨' : '확인 전'} tone={d.verified ? 'good' : 'plain'} />
+            </View>
+          </View>
+        </View>
+
+        {d.reports.length > 0 && (
+          <Card title={`신고 ${d.reportCount}건`}>
+            {d.reports.map((r, n) => (
+              <Text key={n} style={styles.report}>{`· ${r}`}</Text>
+            ))}
+          </Card>
+        )}
+
+        <Card title="이름">
           <TextInput style={styles.input} value={draft.dishName} onChangeText={dishName => setDraft({ ...draft, dishName })} />
+        </Card>
+
+        <Card title="재료">
           {draft.ingredients.map((i, n) => (
             <View key={n} style={styles.pair}>
-              <TextInput style={[styles.input, styles.name]} value={i.name} onChangeText={name => setDraft({ ...draft, ingredients: draft.ingredients.map((x, k) => (k === n ? { ...x, name } : x)) })} />
-              <TextInput style={[styles.input, styles.flex]} multiline value={i.amount ?? ''} onChangeText={amount => setDraft({ ...draft, ingredients: draft.ingredients.map((x, k) => (k === n ? { ...x, amount } : x)) })} />
+              <TextInput style={[styles.input, styles.ingName]} value={i.name} onChangeText={name => setIngredient(n, { name })} />
+              <TextInput style={[styles.input, styles.flex]} multiline value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
             </View>
           ))}
-          {draft.steps.map((s, n) => (
-            <View key={n}>
-              <TextInput style={styles.input} multiline value={s.text} onChangeText={text => setDraft({ ...draft, steps: draft.steps.map((x, k) => (k === n ? { ...x, text } : x)) })} />
-              <View style={styles.pair}>
-                <Text style={styles.label}>{`${n + 1}단계 시작`}</Text>
-                <TextInput style={[styles.input, styles.time]} keyboardType="number-pad" value={s.startSec} onChangeText={startSec => setDraft({ ...draft, steps: draft.steps.map((x, k) => (k === n ? { ...x, startSec } : x)) })} />
-                <Text style={styles.label}>끝</Text>
-                <TextInput style={[styles.input, styles.time]} keyboardType="number-pad" value={s.endSec} onChangeText={endSec => setDraft({ ...draft, steps: draft.steps.map((x, k) => (k === n ? { ...x, endSec } : x)) })} />
-                {suspect(draft.steps, n) && <Text style={styles.warn}>구간 확인</Text>}
-                <Text style={styles.link} accessibilityRole="button" onPress={() => Linking.openURL(`https://youtu.be/${videoId}?t=${whole(s.startSec) || 0}`)}>이 장면 보기</Text>
-              </View>
-            </View>
-          ))}
-          <Button title="고친 내용 저장" onPress={save} style={styles.btn} />
         </Card>
-        <Button title={d.verified ? '확인 표시 내리기' : '확인됨으로 표시'} onPress={verify} style={styles.btn} />
-        <Button title="다시 분석" kind="sub" onPress={reanalyze} style={styles.btn} />
-        <Button title="서버에서 삭제" kind="sub" onPress={remove} style={styles.btn} />
+
+        {draft.steps.map((s, n) => (
+          <Card key={n} title={`${n + 1}단계`} note={suspect(draft.steps, n) ? '구간 확인' : undefined} style={suspect(draft.steps, n) ? styles.suspect : undefined}>
+            <TextInput style={styles.input} multiline value={s.text} onChangeText={text => setStep(n, { text })} />
+            <View style={styles.times}>
+              <Text style={styles.label}>시작</Text>
+              <TextInput style={[styles.input, styles.time]} keyboardType="number-pad" value={s.startSec} onChangeText={startSec => setStep(n, { startSec })} />
+              <Text style={styles.label}>끝</Text>
+              <TextInput style={[styles.input, styles.time]} keyboardType="number-pad" value={s.endSec} onChangeText={endSec => setStep(n, { endSec })} />
+              <Text style={styles.label}>초</Text>
+              <Text
+                style={styles.link}
+                accessibilityRole="button"
+                accessibilityLabel={`${n + 1}단계 장면 보기`}
+                onPress={() => Linking.openURL(`https://youtu.be/${videoId}?t=${whole(s.startSec) || 0}`)}
+              >
+                장면 보기
+              </Text>
+            </View>
+          </Card>
+        ))}
       </ScrollView>
+
+      <View style={styles.foot}>
+        {dirty ? (
+          <Button title="고친 내용 저장" onPress={save} style={styles.flex} />
+        ) : (
+          <Button title={d.verified ? '확인 표시 내리기' : '확인됨으로 표시'} onPress={verify} style={styles.flex} />
+        )}
+        <IconButton icon="more" label="더보기" onPress={more} />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingBottom: 40, gap: 6 },
-  sub: { paddingHorizontal: S.page, paddingTop: 8, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  note: { paddingHorizontal: S.page, fontSize: FS.body, fontFamily: F.sb, color: C.acc },
-  report: { paddingVertical: 4, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  btn: { marginHorizontal: S.page, marginTop: 8 },
+  loading: { padding: S.page, fontSize: FS.body, fontFamily: F.r, color: C.sub },
+  content: { paddingTop: 4, paddingBottom: 24 },
+  head: { flexDirection: 'row', gap: 12, marginHorizontal: S.page, marginBottom: 12 },
+  photo: { width: 112, height: 76, borderRadius: R.sm, backgroundColor: C.band },
+  info: { flex: 1, gap: 2 },
+  title: { fontSize: FS.lead, lineHeight: 22, fontFamily: F.b, color: C.ink },
+  sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  report: { paddingVertical: 3, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   input: { marginBottom: 6, padding: 10, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  pair: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  label: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  time: { width: 64, textAlign: 'center' },
-  warn: { fontSize: FS.caption, fontFamily: F.b, color: C.danger },
-  link: { fontSize: FS.caption, fontFamily: F.b, color: C.acc, paddingVertical: 8, marginBottom: 6 },
-  name: { width: 100 },
+  pair: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
+  ingName: { width: 110 },
   flex: { flex: 1 },
+  suspect: { borderWidth: 1, borderColor: C.danger },
+  times: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  label: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  time: { width: 64, marginBottom: 0, textAlign: 'center' },
+  link: { marginLeft: 'auto', paddingVertical: 8, fontSize: FS.caption, fontFamily: F.b, color: C.acc },
+  foot: { flexDirection: 'row', gap: 8, padding: S.page, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
 });

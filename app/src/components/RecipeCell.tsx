@@ -37,7 +37,7 @@ export default function RecipeCell({ index = 0, favorite, onFavorite, recipe, st
         onPress={onFavorite}
       >
         <Burst on={!!favorite} color={C.heart}>
-          <Icon name="heart" size={18} weight={favorite ? 'fill' : 'regular'} color={favorite ? C.heart : '#ffffff'} />
+          <Icon name="heart" size={18} weight={favorite ? 'fill' : 'regular'} color={favorite ? C.heart : C.onAcc} />
         </Burst>
       </Press>
     )}

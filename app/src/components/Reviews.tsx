@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { addReview, deleteReview, type Review, updateReview } from '../db/reviews';
 import type { Db } from '../db/recipes';
 import { C, F, FS, M, R } from '../theme';
 import { ms, Press } from './motion';
 import Button from './Button';
+import { showConfirm, showMenu, showSnack } from './dialogs';
 import Icon from './Icon';
 
 export const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(5 - stars);
@@ -53,8 +54,10 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
   const save = async () => {
     if (editing) await updateReview(db, editing.id, stars, text);
     else await addReview(db, videoId, stars, text);
+    const edited = !!editing;
     reset();
     onChange();
+    showSnack(edited ? '후기를 고쳤어요' : '후기를 남겼어요');
   };
   const edit = (review: Review) => {
     setEditing(review);
@@ -63,19 +66,28 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
   };
   // 쓰던 것을 지우면 입력칸도 비운다.
   const menu = (review: Review) =>
-    Alert.alert('후기', undefined, [
-      { text: '수정', onPress: () => edit(review) },
-      { text: '삭제', style: 'destructive', onPress: () => remove(review) },
-      { text: '닫기', style: 'cancel' },
-    ]);
+    showMenu({
+      title: '후기',
+      subtitle: `${starText(review.stars)} · ${day(review.createdAt)}`,
+      items: [
+        { label: '수정', icon: 'pencil', onPress: () => edit(review) },
+        { label: '삭제', icon: 'trash', danger: true, onPress: () => remove(review) },
+      ],
+    });
   const remove = (review: Review) =>
-    Alert.alert('후기 지우기', '이 후기를 지울까요?', [
-      { text: '취소', style: 'cancel' },
-      { text: '지우기', style: 'destructive', onPress: () => deleteReview(db, review.id).then(() => {
+    showConfirm({
+      icon: 'trash',
+      title: '후기 삭제',
+      message: '이 후기를 지울까요?',
+      confirmLabel: '삭제',
+      danger: true,
+      onConfirm: () =>
+        deleteReview(db, review.id).then(() => {
           if (editing?.id === review.id) reset();
           onChange();
-        }) },
-    ]);
+          showSnack('후기를 삭제했어요');
+        }),
+    });
 
   return (
     <View style={styles.box}>

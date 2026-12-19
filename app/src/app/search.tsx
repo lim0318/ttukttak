@@ -15,7 +15,7 @@ import YoutubeMark from '../components/YoutubeMark';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { errorMessage } from '../flow/messages';
 import { youtubeSearchUrl } from '../shared/youtube';
-import { C, F, FS, R, S } from '../theme';
+import { C, F, FS, R, S, field, lift } from '../theme';
 
 // 유튜브에서 요리 영상을 찾는 화면. 서버에 이미 있는 영상은 "바로 열림", 아니면 "가져오기".
 export default function Search() {
@@ -121,12 +121,12 @@ export default function Search() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
   content: { paddingHorizontal: S.page, paddingBottom: 32 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: S.page, marginTop: 8, paddingHorizontal: 14, borderRadius: R.lg, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: S.page, marginTop: 8, paddingHorizontal: 14, ...field },
   input: { flex: 1, paddingVertical: 12, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   sub: { marginTop: 4, marginBottom: 8, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   wait: { marginTop: 40 },
   empty: { marginTop: 40, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
-  box: { marginTop: 12, padding: 16, borderRadius: R.lg, backgroundColor: C.bg },
+  box: { marginTop: 12, padding: 16, borderRadius: R.lg, backgroundColor: C.bg, ...lift },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   boxText: { marginTop: 6, fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
   open: { marginTop: 14, marginBottom: 6 },

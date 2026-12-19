@@ -1,23 +1,45 @@
+import * as Clipboard from 'expo-clipboard';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Clipboard from 'expo-clipboard';
 import { adminCorrections, adminQueue, adminStats, type AdminStats, type QueueItem } from '../api/admin';
 import Button from '../components/Button';
-import Chip from '../components/Chip';
 import Card from '../components/Card';
-import { C, F, FS, R, S } from '../theme';
+import { showSnack } from '../components/dialogs';
+import Icon from '../components/Icon';
+import Segmented from '../components/Segmented';
+import Tag from '../components/Tag';
+import { C, F, FS, R, S, lift, thumb } from '../theme';
 
 const TABS = ['확인 대기', '확인됨', '신고', '현황'] as const;
 const won = (n: number) => `₩${n.toLocaleString('ko-KR')}`;
+const DAY_CAP = 1000;
+const MONTH_CAP = 10000;
+
+function Meter({ value, cap }: { value: number; cap: number }) {
+  return (
+    <View style={styles.meter}>
+      <View style={[styles.meterFill, { width: `${Math.min(100, Math.round((value / cap) * 100))}%` }]} />
+    </View>
+  );
+}
+
+function Stat({ label, value, cap }: { label: string; value: string; cap?: { value: number; cap: number } }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue}>{value}</Text>
+      {cap ? <Meter value={cap.value} cap={cap.cap} /> : null}
+    </View>
+  );
+}
 
 // 운영 화면: 확인 대기 목록, 신고, 현황. 운영자 계정에서만 서버가 응답한다.
 export default function Admin() {
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number]>('확인 대기');
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
-  const [copied, setCopied] = useState('');
   const [stats, setStats] = useState<AdminStats | null>(null);
 
   useFocusEffect(
@@ -29,54 +51,80 @@ export default function Admin() {
 
   const pending = (queue ?? []).filter(i => !i.verified);
   const verified = (queue ?? []).filter(i => i.verified);
-  const copyCorrections = async () => {
-    const list = await adminCorrections();
-    if (!list) return setCopied('받지 못했어요.');
-    await Clipboard.setStringAsync(JSON.stringify(list));
-    setCopied(`교정 자료 ${list.length}개를 복사했어요.`);
-  };
   const reported = (queue ?? []).filter(i => i.reports > 0);
   const list = tab === '신고' ? reported : tab === '확인됨' ? verified : pending;
+  const counts = { '확인 대기': pending.length, 확인됨: verified.length, 신고: reported.length };
+
+  const copyCorrections = async () => {
+    const all = await adminCorrections();
+    if (!all) return showSnack('받지 못했어요');
+    await Clipboard.setStringAsync(JSON.stringify(all));
+    showSnack(`교정 자료 ${all.length}개를 복사했어요`);
+  };
+
+  const empty = tab === '신고' ? '받은 신고가 없어요.' : tab === '확인됨' ? '확인됨으로 표시한 레시피가 없어요.' : '확인할 레시피가 없어요.';
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: '운영', headerTitleAlign: 'center' }} />
-      <View style={styles.addRow}>
-        <Button title="+ 레시피 넣기" kind="sub" onPress={() => router.push('/admin/import')} />
-      </View>
-      <View style={styles.tabs}>
-        {TABS.map(t => (
-          <Chip key={t} label={t === '확인 대기' ? `확인 대기 ${pending.length}` : t === '확인됨' ? `확인됨 ${verified.length}` : t === '신고' ? `신고 ${reported.length}` : t} on={t === tab} onPress={() => setTab(t)} />
-        ))}
-      </View>
+      <Stack.Screen
+        options={{
+          title: '운영',
+          headerTitleAlign: 'center',
+          headerRight: () => (
+            <Pressable accessibilityRole="button" accessibilityLabel="레시피 넣기" hitSlop={10} onPress={() => router.push('/admin/import')}>
+              <Icon name="plus" size={26} weight="bold" color={C.ink} />
+            </Pressable>
+          ),
+        }}
+      />
+      <Segmented options={TABS} selected={tab} onSelect={t => setTab(t as (typeof TABS)[number])} counts={counts} />
       <ScrollView contentContainerStyle={styles.content}>
         {tab !== '현황' && !queue && <ActivityIndicator style={styles.wait} color={C.ink} />}
         {tab !== '현황' &&
           list.map(i => (
             <Pressable key={i.videoId} accessibilityRole="button" accessibilityLabel={i.title} style={styles.item} onPress={() => router.push(`/admin/${i.videoId}`)}>
-              <Text style={styles.name}>
-                {i.title}
-                {i.reports > 0 ? <Text style={styles.report}>{`  신고 ${i.reports}`}</Text> : null}
-              </Text>
-              <Text style={styles.sub}>{`${i.ratingCount ? `★${i.ratingAvg.toFixed(1)}` : '평가 없음'} · 담은 ${i.saves}`}</Text>
+              <Image accessibilityIgnoresInvertColors source={{ uri: thumb(i.videoId) }} style={styles.photo} />
+              <View style={styles.info}>
+                <Text numberOfLines={2} style={styles.name}>{i.title}</Text>
+                <Text numberOfLines={1} style={styles.sub}>{`${i.channel} · ${i.ratingCount ? `★${i.ratingAvg.toFixed(1)}` : '평가 없음'} · 담은 ${i.saves}`}</Text>
+                <View style={styles.tags}>
+                  {i.reports > 0 && <Tag label={`신고 ${i.reports}`} tone="warn" />}
+                  <Tag label={i.verified ? '확인됨' : '확인 전'} tone={i.verified ? 'good' : 'plain'} />
+                </View>
+              </View>
             </Pressable>
           ))}
-        {tab !== '현황' && queue && list.length === 0 && <Text style={styles.sub}>{tab === '신고' ? '받은 신고가 없어요.' : tab === '확인됨' ? '확인됨으로 표시한 레시피가 없어요.' : '확인할 레시피가 없어요.'}</Text>}
+        {tab !== '현황' && queue && list.length === 0 && <Text style={styles.empty}>{empty}</Text>}
         {tab === '확인 대기' && !!list.length && <Text style={styles.note}>신고된 것 먼저, 그다음 별점·담은 수가 높은 순이에요.</Text>}
         {tab === '현황' && stats && (
-          <Card>
-            <Text style={styles.row}>{`오늘 지출 ${won(stats.dayKrw)} / ₩1,000`}</Text>
-            <Text style={styles.row}>{`이번 달 지출 ${won(stats.monthKrw)} / ₩10,000`}</Text>
-            <Text style={styles.row}>{`저장된 영상 ${stats.videos}개 · 담은 수 합계 ${stats.saves}`}</Text>
-            <Text style={styles.row}>{`사전에 없는 재료 ${stats.unknownIngredients.length}개`}</Text>
-            {!!stats.unknownIngredients.length && <Text style={styles.sub}>{stats.unknownIngredients.join(' · ')}</Text>}
-          </Card>
+          <>
+            <View style={styles.stats}>
+              <Stat label="오늘 지출" value={won(stats.dayKrw)} cap={{ value: stats.dayKrw, cap: DAY_CAP }} />
+              <Stat label="이번 달 지출" value={won(stats.monthKrw)} cap={{ value: stats.monthKrw, cap: MONTH_CAP }} />
+            </View>
+            <View style={styles.stats}>
+              <Stat label="저장된 영상" value={`${stats.videos}개`} />
+              <Stat label="담은 수 합계" value={`${stats.saves}`} />
+            </View>
+            <Text style={styles.cap}>{`하루 한도 ${won(DAY_CAP)} · 한 달 한도 ${won(MONTH_CAP)}`}</Text>
+            <Card title={`사전에 없는 재료 ${stats.unknownIngredients.length}개`} style={styles.card}>
+              {stats.unknownIngredients.length ? (
+                <View style={styles.tags}>
+                  {stats.unknownIngredients.map(n => (
+                    <Tag key={n} label={n} />
+                  ))}
+                </View>
+              ) : (
+                <Text style={styles.sub}>없어요.</Text>
+              )}
+            </Card>
+          </>
         )}
         {tab === '현황' && (
-          <>
-            <Button title="교정 자료 복사" kind="sub" onPress={copyCorrections} />
-            <Text style={styles.sub}>{copied || '운영자가 확인·수정한 레시피의 처음 결과와 최종 결과를 복사해요. 분석 정확도를 재는 데 쓰여요.'}</Text>
-          </>
+          <Card title="분석 정확도" style={styles.card}>
+            <Text style={styles.sub}>운영자가 확인·수정한 레시피의 처음 결과와 최종 결과를 복사해요.</Text>
+            <Button title="교정 자료 복사" kind="sub" onPress={copyCorrections} style={styles.copy} />
+          </Card>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -85,14 +133,23 @@ export default function Admin() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  addRow: { paddingHorizontal: S.page, paddingTop: 8 },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: S.page, paddingVertical: 8 },
-  content: { paddingHorizontal: S.page, paddingBottom: 32, gap: 8 },
+  content: { paddingTop: 4, paddingBottom: 32, gap: 10 },
   wait: { marginTop: 30 },
-  item: { padding: 14, borderRadius: R.md, backgroundColor: C.bg, gap: 3 },
-  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  report: { fontSize: FS.caption, fontFamily: F.b, color: C.danger },
+  item: { flexDirection: 'row', gap: 12, marginHorizontal: S.page, padding: 10, borderRadius: R.lg, backgroundColor: C.bg, ...lift },
+  photo: { width: 96, height: 64, borderRadius: R.sm, backgroundColor: C.band },
+  info: { flex: 1, gap: 3 },
+  name: { fontSize: FS.body, lineHeight: 20, fontFamily: F.b, color: C.ink },
   sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub, marginTop: 4 },
-  row: { paddingVertical: 6, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  empty: { paddingVertical: 40, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
+  note: { marginHorizontal: S.page, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  stats: { flexDirection: 'row', gap: 10, marginHorizontal: S.page },
+  stat: { flex: 1, padding: 14, borderRadius: R.lg, backgroundColor: C.bg, ...lift },
+  statLabel: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  statValue: { marginTop: 2, marginBottom: 8, fontSize: FS.title, fontFamily: F.b, color: C.ink },
+  meter: { height: 6, borderRadius: 3, backgroundColor: C.line },
+  meterFill: { height: 6, borderRadius: 3, backgroundColor: C.acc },
+  cap: { marginHorizontal: S.page, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  card: { marginBottom: 0 },
+  copy: { marginTop: 10 },
 });

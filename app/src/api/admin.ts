@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { callAdmin } from './call';
 
 export type QueueItem = { videoId: string; title: string; channel: string; verified: boolean; reports: number; ratingAvg: number; ratingCount: number; saves: number };
@@ -21,6 +22,25 @@ export async function whoami(): Promise<{ admin: boolean; uid: string } | null> 
   } catch {
     return null;
   }
+}
+
+let adminCache: boolean | undefined;
+/** 로그아웃하면 다음 계정에서 다시 확인하도록 기억을 지운다. */
+export const resetAdmin = () => {
+  adminCache = undefined;
+};
+/** 이 계정이 운영자인지. 앱을 켠 뒤 한 번만 서버에 묻고 기억한다. 확인되기 전에는 false. */
+export function useIsAdmin(): boolean {
+  const [admin, setAdmin] = useState(adminCache ?? false);
+  useEffect(() => {
+    if (adminCache !== undefined) return;
+    whoami().then(me => {
+      if (!me) return;
+      adminCache = me.admin;
+      setAdmin(me.admin);
+    });
+  }, []);
+  return admin;
 }
 
 export const adminQueue = () => run<QueueItem[]>('queue');
