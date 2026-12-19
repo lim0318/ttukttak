@@ -1,3 +1,4 @@
+import type { PopularItem } from '../api/call';
 import type { Recipe } from '../shared/recipe';
 import { displayName } from '../shared/title';
 
@@ -35,5 +36,35 @@ export function filterAndSort(recipes: Recipe[], f: Filters, { ratings, viewedAt
   if (f.sort === '최근 본') return [...kept].sort((a, b) => by(a, b, (viewedAt[b.videoId] ?? 0) - (viewedAt[a.videoId] ?? 0)));
   if (f.sort === '별점 높은 순') return [...kept].sort((a, b) => by(a, b, (ratings[b.videoId] ?? 0) - (ratings[a.videoId] ?? 0)));
   if (f.sort === '이름 순') return [...kept].sort((a, b) => by(a, b, displayName(a).localeCompare(displayName(b), 'ko')));
+  return kept;
+}
+
+export const HOT_SORTS = ['인기순', '별점 높은 순', '많이 담은 순'] as const;
+export const HOT_RATINGS = ['전체', '4점 이상'] as const;
+
+/** 인기 요리 모드의 필터. 나라는 홈과 같이 따로 둔다. */
+export type HotFilters = {
+  sort: (typeof HOT_SORTS)[number];
+  rating: (typeof HOT_RATINGS)[number];
+  verified: boolean;
+};
+
+export const NO_HOT_FILTERS: HotFilters = { sort: '인기순', rating: '전체', verified: false };
+
+export const hotActiveCount = (f: HotFilters, cuisine = '전체'): number =>
+  (f.sort !== NO_HOT_FILTERS.sort ? 1 : 0) + (f.rating !== '전체' ? 1 : 0) + (f.verified ? 1 : 0) + (cuisine !== '전체' ? 1 : 0);
+
+/** 인기 요리를 나라, 별점, 확인됨으로 거르고 순서를 바꾼다. 같은 값끼리는 서버가 준 순서(인기순)를 지킨다. */
+export function filterPopular(items: PopularItem[], f: HotFilters, cuisine = '전체'): PopularItem[] {
+  const kept = items.filter(
+    i =>
+      (cuisine === '전체' || i.cuisine === cuisine) &&
+      (f.rating !== '4점 이상' || (i.ratingCount > 0 && i.ratingAvg >= 4)) &&
+      (!f.verified || i.verified),
+  );
+  const index = new Map(kept.map((i, n) => [i.videoId, n]));
+  const by = (a: PopularItem, b: PopularItem, diff: number) => diff || index.get(a.videoId)! - index.get(b.videoId)!;
+  if (f.sort === '별점 높은 순') return [...kept].sort((a, b) => by(a, b, (b.ratingCount ? b.ratingAvg : 0) - (a.ratingCount ? a.ratingAvg : 0)));
+  if (f.sort === '많이 담은 순') return [...kept].sort((a, b) => by(a, b, b.saves - a.saves));
   return kept;
 }

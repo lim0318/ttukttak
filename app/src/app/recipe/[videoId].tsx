@@ -6,12 +6,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Button from '../../components/Button';
 import { channelLabel } from '../../shared/channel';
 import IconButton from '../../components/IconButton';
-import Card from '../../components/Card';
 import Chips from '../../components/Chips';
 import Icon from '../../components/Icon';
 import Segmented from '../../components/Segmented';
 import { confirmDelete } from '../../components/confirmDelete';
-import { amountLabel } from '../../components/format';
+import { scaleAmount } from '../../shared/amount';
 import { starText } from '../../components/Reviews';
 import { useShop } from '../../components/useShop';
 import { getState, setState, type RecipeState } from '../../db/meta';
@@ -220,20 +219,22 @@ export default function RecipeScreen() {
               onChangeText={dishName => setRecipe({ ...recipe, dishName })}
             />
           ) : (
-            <Text style={styles.title}>
-              {displayName(recipe)}
-              {isEdited(recipe) ? <Text style={styles.edited}>{'  수정됨'}</Text> : null}
-            </Text>
+            <View style={styles.titleRow}>
+              <Text style={[styles.title, styles.flex]}>
+                {displayName(recipe)}
+                {isEdited(recipe) ? <Text style={styles.edited}>{'  수정됨'}</Text> : null}
+              </Text>
+              <Text style={styles.kind}>{`${cuisineOf(recipe)} · ${categoryOf(recipe)}`}</Text>
+            </View>
           )}
           {stats?.verified && !isEdited(recipe) ? <VerifiedBadge /> : null}
-          {recipe.dishName && recipe.dishName !== recipe.title ? <Text style={styles.sub}>{recipe.title}</Text> : null}
+          {recipe.dishName && recipe.dishName !== recipe.title ? <Text style={styles.sub} numberOfLines={1} ellipsizeMode="tail">{recipe.title}</Text> : null}
           <View style={styles.who}>
             <FadeImage style={styles.avatar} source={{ uri: thumb(videoId) }} />
             <View style={styles.flex}>
               <Text style={styles.channel} numberOfLines={1} ellipsizeMode="tail">
                 {channelLabel(recipe.channel)}
               </Text>
-              <Text style={styles.sub}>{`${cuisineOf(recipe)}, ${categoryOf(recipe)}`}</Text>
             </View>
             <Pressable
               accessibilityRole="link"
@@ -251,13 +252,13 @@ export default function RecipeScreen() {
                 {publicAvg ? (
                   <>
                     <Text style={styles.stars}>{starText(Math.round(publicAvg)).slice(0, 5)}</Text>
-                    {` ${publicAvg.toFixed(1)} · ${stats!.ratingCount}명이 평가`}
+                    {` ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}
                   </>
                 ) : (
                   '아직 평가가 없어요'
                 )}
               </Text>
-              <Text style={styles.previewBar}>미리보기 · ♡를 누르면 내 레시피에 담겨요</Text>
+              <Text style={styles.previewBar}>♡를 누르면 내 레시피에 저장돼요</Text>
             </>
           )}
           {!preview && (
@@ -278,7 +279,7 @@ export default function RecipeScreen() {
             <Icon name="next" size={18} color={C.sub} />
           </Pressable>
           )}
-          {!preview && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount}명)`}</Text>}
+          {!preview && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
           {recipe.noEmbed && (
             <Text style={styles.blocked}>{NO_EMBED_NOTICE} 요리할 때 단계마다 유튜브에서 그 장면부터 열 수 있어요.</Text>
           )}
@@ -290,37 +291,47 @@ export default function RecipeScreen() {
           )}
           <View style={styles.acts}>
             <Button title="요리 시작" icon={<Icon name="play" size={16} weight="fill" color={C.onAcc} />} style={styles.cook} onPress={() => router.push(`/cook/${videoId}`)} />
-            <IconButton burst icon="heart" label="관심" selected={state.favorite} filled={state.favorite} color={state.favorite ? C.heart : C.ink} onPress={pressHeart} />
-            <IconButton icon="bag" label="장보기에 담기" onPress={() => shop(recipe, state)} />
+            <IconButton burst icon="heart" label="관심" outline={state.favorite ? C.heart : C.heartLine} selected={state.favorite} filled={state.favorite} color={C.heart} onPress={pressHeart} />
+            <IconButton icon="bag" label="장보기에 담기" outline={C.line} onPress={() => shop(recipe, state)} />
           </View>
         </View>
 
         <Segmented options={['재료', '순서']} selected={showSteps ? '순서' : '재료'} onSelect={setTab} />
-        <Card>
-          <View style={styles.serving}>
-            <IconButton icon="minus" label="줄이기" size={34} onPress={() => change(-1)} />
-            <Text style={styles.people}>{base ? `${people}인분` : MULTIPLE_LABELS[factor]}</Text>
-            <IconButton icon="plus" label="늘리기" size={34} onPress={() => change(1)} />
+        <View style={styles.list}>
+          <View style={styles.top}>
+            {!showSteps && !editing ? <Text style={[styles.note, styles.flex]}>재료를 눌러 냉장고에 저장해요</Text> : <View style={styles.flex} />}
+            <View style={styles.serving}>
+              <Pressable accessibilityRole="button" accessibilityLabel="줄이기" hitSlop={6} style={styles.stepper} onPress={() => change(-1)}>
+                <Icon name="minus" size={16} weight="bold" color="#52525b" />
+              </Pressable>
+              <Text style={styles.people}>{base ? `${people}인분` : MULTIPLE_LABELS[factor]}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="늘리기" hitSlop={6} style={styles.stepper} onPress={() => change(1)}>
+                <Icon name="plus" size={16} weight="bold" color="#52525b" />
+              </Pressable>
+            </View>
           </View>
           {!showSteps && (
             <>
-              <Text style={styles.note}>집에 있는 재료를 눌러 두면 냉장고에 저장돼요.</Text>
               {recipe.ingredients.map((i, n) => {
                 if (editing) {
                   return (
                     <View key={n} style={styles.ingredientEdit}>
-                      <TextInput style={[styles.input, styles.nameInput]} value={i.name} onChangeText={name => setIngredient(n, { name })} />
+                      <TextInput style={[styles.input, styles.nameInput]} multiline value={i.name} onChangeText={name => setIngredient(n, { name })} />
                       <TextInput style={[styles.input, styles.flex]} multiline value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
                     </View>
                   );
                 }
-                const label = `${i.dish ? `[${i.dish}] ` : ''}${amountLabel(i, factor)}`;
+                const name = `${i.dish ? `[${i.dish}] ` : ''}${i.name}`;
+                const amount = i.amount ? scaleAmount(i.amount, factor) : '분량 안 나옴';
                 // 물은 늘 있는 것이라 체크하지 않는다.
                 if (isWater(i.name)) {
                   return (
                     <View key={n} style={styles.ingredient}>
-                      <View style={styles.blank} />
-                      <Text style={styles.body}>{label}</Text>
+                      <View style={[styles.mark, styles.markOn]}>
+                        <Icon name="check" size={14} weight="bold" color={C.onAcc} />
+                      </View>
+                      <Text style={[styles.name, styles.flex]}>{name}</Text>
+                      <Text style={styles.amount} numberOfLines={2}>{amount}</Text>
                     </View>
                   );
                 }
@@ -335,13 +346,15 @@ export default function RecipeScreen() {
                     onPress={() => toggleHave(i.name)}
                   >
                     <Pop on={have}>
-                      <Icon name={have ? 'check-circle' : 'circle'} size={22} weight={have ? 'fill' : 'regular'} color={have ? C.acc : C.sub} />
+                      <View style={[styles.mark, have ? styles.markOn : styles.markOff]}>
+                        <Icon name={have ? 'check' : 'x'} size={14} weight="bold" color={have ? C.onAcc : C.danger} />
+                      </View>
                     </Pop>
-                    <Text style={[styles.body, styles.flex]}>
-                      {label}
-                      {instead ? <Text style={styles.instead}>{` (${ro(instead)} 대체 가능)`}</Text> : null}
-                    </Text>
-                    <Text style={have || instead ? styles.yes : styles.no}>{have || instead ? '있음' : '없음'}</Text>
+                    <View style={styles.flex}>
+                      <Text style={styles.name}>{name}</Text>
+                      {instead ? <Text style={styles.instead}>{`${ro(instead)} 대체 가능`}</Text> : null}
+                    </View>
+                    <Text style={styles.amount} numberOfLines={2}>{amount}</Text>
                   </Pressable>
                 );
               })}
@@ -354,12 +367,17 @@ export default function RecipeScreen() {
                 editing ? (
                   <TextInput key={n} style={styles.input} value={s.text} onChangeText={text => setStepText(n, text)} multiline />
                 ) : (
-                  <Text key={n} style={styles.step}>{`${n + 1}. ${scaleText(s.text, factor)}`}</Text>
+                  <View key={n} style={styles.stepRow}>
+                    <View style={styles.num}>
+                      <Text style={styles.numText}>{n + 1}</Text>
+                    </View>
+                    <Text style={styles.stepText}>{scaleText(s.text, factor)}</Text>
+                  </View>
                 ),
               )}
             </>
           )}
-        </Card>
+        </View>
         <Text style={[styles.note, styles.foot]}>영상에서 자동으로 정리해서 틀릴 수 있어요.</Text>
         {editing && <Button title="저장" onPress={toggleEdit} style={styles.save} />}
       </ScrollView>
@@ -392,21 +410,31 @@ const styles = StyleSheet.create({
   stars: { color: C.star },
   acts: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cook: { flex: 1 },
-  serving: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  people: { minWidth: 46, textAlign: 'center', fontSize: FS.body, fontFamily: F.b, color: C.ink },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  serving: { flexDirection: 'row', alignItems: 'center', gap: 0, padding: 2, borderRadius: R.pill, borderWidth: 2, borderColor: C.line, backgroundColor: C.bg },
+  stepper: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  people: { minWidth: 56, textAlign: 'center', fontSize: FS.body, fontFamily: F.b, color: C.ink },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  kind: { paddingVertical: 5, paddingHorizontal: 11, borderRadius: R.pill, overflow: 'hidden', backgroundColor: C.band, fontSize: FS.small, fontFamily: F.b, color: C.ink },
+  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  amount: { maxWidth: '45%', textAlign: 'right', fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  mark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  markOn: { backgroundColor: C.acc },
+  markOff: { borderWidth: 2, borderColor: C.line },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderTopColor: C.band },
   body: { flexShrink: 1, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
-  step: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.band, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
-  blank: { width: 22 },
+  list: { marginHorizontal: S.page, marginBottom: 10 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.band },
+  num: { width: 22 },
+  numText: { fontSize: FS.title, lineHeight: 25, fontFamily: F.b, color: C.ink },
+  stepText: { flex: 1, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
   missing: { padding: 24, fontSize: FS.body, fontFamily: F.r, color: C.sub },
-  previewBar: { paddingVertical: 8, paddingHorizontal: 11, borderRadius: R.sm, overflow: 'hidden', backgroundColor: '#eef2ff', fontSize: FS.caption, fontFamily: F.b, color: '#3b4a8a' },
+  previewBar: { paddingVertical: 8, paddingHorizontal: 11, borderRadius: R.sm, overflow: 'hidden', backgroundColor: C.soft, fontSize: FS.caption, fontFamily: F.b, color: C.ink },
   toast: { position: 'absolute', left: 18, right: 18, bottom: 36, padding: 14, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.ink, fontSize: FS.body, fontFamily: F.r, color: C.onAcc },
   edited: { fontSize: FS.caption, fontFamily: F.b, color: '#9a6a00' },
   ingredientEdit: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
-  nameInput: { width: 110 },
-  instead: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  yes: { fontSize: FS.caption, fontFamily: F.sb, color: C.acc },
-  no: { fontSize: FS.caption, fontFamily: F.sb, color: C.danger },
+  nameInput: { width: 130 },
+  instead: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   blocked: { padding: 14, borderRadius: R.md, backgroundColor: C.soft, fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.ink },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   foot: { paddingHorizontal: 16 },

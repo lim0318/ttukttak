@@ -1,7 +1,7 @@
 import type { Db } from './recipes';
 
 export type RecipeState = { favorite: boolean; viewedAt?: number; servings?: number; have: string[] };
-export type Settings = { name: string; photo: string; autoLoop: boolean; fontScale: 1 | 1.15 | 1.3; keepAwake: boolean; playbackRate: number };
+export type Settings = { name: string; photo: string; autoLoop: boolean; fontScale: 0.8 | 0.9 | 1 | 1.15 | 1.3; keepAwake: boolean; playbackRate: number };
 
 type Row = { videoId: string; favorite: number; viewedAt: number | null; servings: number | null; have: string | null };
 

@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, type ImageProps, Pressable, type PressableProps, type StyleProp, View, type ViewStyle } from 'react-native';
-import { C, M } from '../theme';
+import { C, M, thumbFallback } from '../theme';
 
 // 기기에서 "동작 줄이기"를 켜면 앱의 모든 움직임을 끈다. 시작할 때 한 번 읽고, 바뀌면 따라간다.
 let reduce = false;
@@ -63,11 +63,20 @@ export function Pop({ on, children }: { on: boolean; children: ReactNode }) {
 }
 
 /** 사진이 다 불러와지면 서서히 나타나는 Image. 그 전에는 바탕색만 보인다. */
-export function FadeImage({ onLoad, style, ...rest }: ImageProps) {
+export function FadeImage({ onLoad, onError, style, source, ...rest }: ImageProps) {
   const opacity = useRef(new Animated.Value(0)).current;
+  const [failed, setFailed] = useState(false);
+  const uri = (source as { uri?: string } | undefined)?.uri;
+  // 고화질 썸네일이 없는 영상은 작은 썸네일로 바꿔 받는다.
+  const shown = failed && uri ? { uri: thumbFallback(uri) } : source;
   return (
     <Animated.Image
       {...rest}
+      source={shown}
+      onError={e => {
+        if (!failed && uri && uri !== thumbFallback(uri)) setFailed(true);
+        onError?.(e);
+      }}
       style={[style, { opacity }]}
       onLoad={e => {
         Animated.timing(opacity, { toValue: 1, duration: ms(M.fade), useNativeDriver: true }).start();

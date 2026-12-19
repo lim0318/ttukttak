@@ -39,6 +39,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   const [index, setIndex] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [nudging, setNudging] = useState(false);
   const step = recipe.steps[index];
   const timers = useSyncExternalStore(subscribeTimers, getTimers);
   const [checked, setChecked] = useState<string[]>(() => added.get(recipe.videoId) ?? []);
@@ -48,7 +49,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
     added.set(recipe.videoId, next);
     setChecked(next);
   };
-  const ingredient = (label: string, key: number, style: object[]) => {
+  const ingredient = (label: string, key: number, style: object[], pill = false) => {
     const on = checked.includes(label);
     return (
       <Pressable
@@ -56,13 +57,13 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         accessibilityRole="checkbox"
         accessibilityState={{ checked: on }}
         accessibilityLabel={label}
-        style={styles.check}
+        style={pill ? [styles.pill, on && styles.pillOn] : styles.check}
         onPress={() => toggle(label)}
       >
         <Pop on={on}>
-          <Icon name={on ? 'check-circle' : 'circle'} size={24} weight={on ? 'fill' : 'regular'} color={on ? C.acc : C.sub} />
+          <Icon name={on ? 'check-circle' : 'circle'} size={pill ? 20 : 24} weight={on ? 'fill' : 'regular'} color={on ? C.acc : C.sub} />
         </Pop>
-        <Text style={[...style, styles.flex, on && styles.added]}>{label}</Text>
+        <Text style={[...style, !pill && styles.flex, on && styles.added]}>{label}</Text>
       </Pressable>
     );
   };
@@ -109,33 +110,47 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         </View>
       )}
       <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.count}>{`${index + 1} / ${recipe.steps.length}단계${step.dish ? ` · ${step.dish}` : ''}`}</Text>
         <View style={styles.bar}>
           {recipe.steps.map((_, n) => (
             <View key={n} style={[styles.seg, n <= index && styles.done]} />
           ))}
         </View>
-        <Text style={styles.count}>{`${recipe.steps.length}단계 중 ${index + 1}단계`}</Text>
-        {step.dish ? <Text style={styles.count}>{step.dish}</Text> : null}
-        <Text style={[styles.title, size(26)]}>{scaleText(step.text, factor)}</Text>
-        {stepIngredients(recipe, step, factor).map((label, n) => ingredient(label, n, [styles.ingredient, size(19)]))}
-        {(step.details ?? []).map((detail, n) => (
-          <Text key={n} style={[styles.body, size(17)]}>{`• ${scaleText(detail, factor)}`}</Text>
-        ))}
-        {step.tip ? <Text style={[styles.body, size(17)]}>{`팁: ${scaleText(step.tip, factor)}`}</Text> : null}
-        {times.map(seconds => (
-          <Button size="xl"
-            key={seconds}
-            title={`${spoken(seconds)} 타이머`}
-            onPress={() => startTimer(`${index + 1}단계`, seconds)}
-          />
-        ))}
-        {!blocked && (
+        <View style={styles.card}>
+          <Text style={[styles.title, size(24)]}>{scaleText(step.text, factor)}</Text>
+          <View style={styles.pills}>
+            {stepIngredients(recipe, step, factor).map((label, n) => ingredient(label, n, [styles.ingredient, size(16)], true))}
+          </View>
+          {(step.details ?? []).map((detail, n) => (
+            <Text key={n} style={[styles.body, size(17)]}>{`• ${scaleText(detail, factor)}`}</Text>
+          ))}
+          {step.tip ? <Text style={[styles.body, size(17)]}>{`팁: ${scaleText(step.tip, factor)}`}</Text> : null}
+        </View>
+        {(times.length > 0 || !blocked) && (
+          <View style={styles.row}>
+            {times.map(seconds => (
+              <Button
+                key={seconds}
+                size="xl"
+                kind="sub"
+                title={`${spoken(seconds)} 타이머`}
+                style={styles.grow}
+                onPress={() => startTimer(`${index + 1}단계`, seconds)}
+              />
+            ))}
+            {!blocked && (
+              <Button size="xl" kind="sub" title="장면 ±2초" style={styles.grow} onPress={() => setNudging(!nudging)} />
+            )}
+          </View>
+        )}
+        {!blocked && nudging && (
           <View style={styles.row}>
             {NUDGES.map(([title, field, delta]) => (
-              <Button size="xl"
+              <Button
                 key={title}
                 title={title}
                 kind="sub"
+                style={styles.nudge}
                 onPress={() => onChange(adjustStep(recipe, index, field, delta))}
               />
             ))}
@@ -160,10 +175,10 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         </View>
       ))}
       <View style={styles.nav}>
-        <Button size="xl" title="이전" kind="sub" style={styles.navButton} disabled={index === 0} onPress={() => setIndex(index - 1)} />
+        <Button size="xl" title="이전" kind="sub" style={styles.prev} disabled={index === 0} onPress={() => setIndex(index - 1)} />
         <Button size="xl"
           title="다음"
-          style={styles.navButton}
+          style={styles.next}
           disabled={index === recipe.steps.length - 1}
           onPress={() => setIndex(index + 1)}
         />
@@ -177,15 +192,21 @@ const styles = StyleSheet.create({
   failed: { padding: 20, gap: 12 },
   notice: { fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
   content: { padding: 20, gap: 10 },
-  rates: { flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingTop: 10 },
-  rate: { flex: 1, minHeight: 40, borderRadius: R.sm, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  rates: { flexDirection: 'row', gap: 6, paddingHorizontal: S.page, paddingTop: 12 },
+  rate: { flex: 1, minHeight: 38, borderRadius: R.pill, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   rateOn: { backgroundColor: C.acc },
   rateText: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   rateTextOn: { color: C.onAcc },
   bar: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.line },
   done: { backgroundColor: C.acc },
-  count: { fontSize: FS.body, fontFamily: F.sb, color: C.sub },
+  count: { fontSize: FS.caption, fontFamily: F.sb, color: C.sub },
+  card: { gap: 12, padding: 16, borderRadius: R.lg, backgroundColor: C.soft },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingHorizontal: 14, borderRadius: R.pill, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg },
+  pillOn: { backgroundColor: C.band },
+  grow: { flex: 1 },
+  nudge: { flexBasis: '47%', flexGrow: 1 },
   title: { fontFamily: F.b, color: C.ink },
   ingredient: { fontFamily: F.b, color: C.acc },
   body: { fontFamily: F.r, color: C.ink },
@@ -196,7 +217,8 @@ const styles = StyleSheet.create({
   timerDone: { backgroundColor: C.danger },
   timerLabel: { fontSize: FS.body, fontFamily: F.sb, color: C.onAcc },
   timerLeft: { flex: 1, fontSize: FS.display, fontFamily: F.b, color: C.onAcc },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   nav: { flexDirection: 'row', gap: 12, padding: 12 },
-  navButton: { flex: 1, minHeight: 68 },
+  prev: { flex: 1, minHeight: 68 },
+  next: { flex: 2, minHeight: 68 },
 });

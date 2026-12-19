@@ -78,7 +78,6 @@ export default function Search() {
             onHeart={item => heartPopular(db, item, loadMine)}
           />
         )}
-        {!!query && <Text style={styles.sub}>{`'${query}' 결과`}</Text>}
         {!!query && !items && !code && <ActivityIndicator style={styles.wait} color={C.ink} />}
         {!!query && code && (
           <View style={styles.box}>

@@ -1,4 +1,4 @@
-import { activeCount, filterAndSort, NO_FILTERS } from '../src/flow/filters';
+import { activeCount, filterAndSort, filterPopular, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS } from '../src/flow/filters';
 import type { Recipe } from '../src/shared/recipe';
 
 const make = (videoId: string, dishName: string, durationSec: number): Recipe => ({
@@ -29,4 +29,27 @@ test('순서를 바꾼다. 값이 없는 것은 뒤로, 같은 값은 원래 순
 
 test('켜 둔 필터 개수를 센다', () => {
   expect(activeCount({ sort: '이름 순', rating: '4점 이상', cookable: true }, '한식')).toBe(4);
+});
+
+const pop = (videoId: string, o: object = {}) => ({ videoId, title: videoId, channel: '', ratingAvg: 0, ratingCount: 0, saves: 0, ...o });
+const hotList = [
+  pop('p1', { saves: 1, ratingAvg: 3, ratingCount: 2, cuisine: '한식' }),
+  pop('p2', { saves: 5, ratingAvg: 4.5, ratingCount: 3, cuisine: '일식', verified: true }),
+  pop('p3', { saves: 3, cuisine: '한식' }),
+];
+const ids = (l: { videoId: string }[]) => l.map(i => i.videoId);
+
+test('인기 요리: 기본은 서버 순서 그대로', () => expect(ids(filterPopular(hotList, NO_HOT_FILTERS))).toEqual(['p1', 'p2', 'p3']));
+test('인기 요리: 정렬', () => {
+  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, sort: '별점 높은 순' }))).toEqual(['p2', 'p1', 'p3']);
+  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, sort: '많이 담은 순' }))).toEqual(['p2', 'p3', 'p1']);
+});
+test('인기 요리: 별점·확인됨·나라로 거른다', () => {
+  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, rating: '4점 이상' }))).toEqual(['p2']);
+  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, verified: true }))).toEqual(['p2']);
+  expect(ids(filterPopular(hotList, NO_HOT_FILTERS, '한식'))).toEqual(['p1', 'p3']);
+});
+test('인기 요리: 켜 둔 필터 개수', () => {
+  expect(hotActiveCount(NO_HOT_FILTERS)).toBe(0);
+  expect(hotActiveCount({ sort: '별점 높은 순', rating: '4점 이상', verified: true }, '한식')).toBe(4);
 });

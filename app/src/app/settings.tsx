@@ -6,13 +6,14 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 're
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { whoami } from '../api/admin';
+import { signOutAll } from '../api/auth';
 import TopBar from '../components/TopBar';
 import Card from '../components/Card';
 import Chips from '../components/Chips';
 import { getSettings, setSetting, type Settings } from '../db/meta';
 import { C, F, FS } from '../theme';
 
-const SIZES = { 보통: 1, 크게: 1.15, '아주 크게': 1.3 } as const;
+const SIZES = { '아주 작게': 0.8, 작게: 0.9, 보통: 1, 크게: 1.15, '아주 크게': 1.3 } as const;
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
@@ -67,6 +68,7 @@ export default function SettingsScreen() {
         <View style={styles.block}>
           <Text style={styles.label}>요리 화면 글자 크기</Text>
           <Chips
+            wrap
             options={Object.keys(SIZES)}
             selected={size}
             onSelect={name => change('fontScale', SIZES[name as keyof typeof SIZES])}
@@ -75,6 +77,19 @@ export default function SettingsScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="버전" style={styles.row} onPress={versionTap}>
           <Text style={styles.label}>버전</Text>
           <Text style={styles.value}>{Constants.expoConfig?.version}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="로그아웃"
+          style={styles.row}
+          onPress={() =>
+            Alert.alert('로그아웃할까요?', '레시피와 냉장고는 이 폰에 그대로 남아요.', [
+              { text: '취소', style: 'cancel' },
+              { text: '로그아웃', style: 'destructive', onPress: () => signOutAll() },
+            ])
+          }
+        >
+          <Text style={styles.label}>로그아웃</Text>
         </Pressable>
         </Card>
       </ScrollView>

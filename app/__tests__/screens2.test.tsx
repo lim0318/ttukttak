@@ -109,7 +109,7 @@ test('냉장고에서 넣고 빼고, 만들 수 있는 요리를 본다', async 
 
 test('레시피에서 있음을 보여주고 물은 체크가 없다', async () => {
   await render(<RecipeScreen />);
-  await screen.findByText('있음');
+  await screen.findByText('두부');
   expect(screen.getAllByRole('checkbox')).toHaveLength(1);
   screen.getByText(/^물/);
   await fireEvent.press(screen.getByRole('checkbox'));
@@ -199,7 +199,7 @@ test('프로필 수정에서 이름을 바꿔 저장한다', async () => {
 
 test('냉장고에서 하나만 모자란 요리를 보여주고 그 재료를 바로 넣는다', async () => {
   await render(<Fridge />);
-  await screen.findByText('하나만 더 있으면');
+  await screen.findByText('🔥 하나만 더 있으면');
   screen.getByText('목살만 있으면 돼요');
   await fireEvent.press(screen.getByRole('button', { name: '목살덮밥에 필요한 목살 넣기' }));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '목살', true);

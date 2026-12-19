@@ -23,7 +23,7 @@ import { listStates, setState, type RecipeState } from '../../db/meta';
 import { listRecipes, saveRecipe } from '../../db/recipes';
 import { averageRatings } from '../../db/reviews';
 import { listPantry } from '../../db/shopping';
-import { activeCount, filterAndSort, NO_FILTERS, type Filters } from '../../flow/filters';
+import { activeCount, filterAndSort, filterPopular, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS, type Filters, type HotFilters } from '../../flow/filters';
 import { homeList } from '../../flow/homeList';
 import { popularList } from '../../flow/popularList';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
@@ -55,6 +55,8 @@ export default function Home() {
   // 🔥를 켜면 같은 화면이 인기 요리로 바뀐다(검색창, 칩, 목록). 내 레시피와 섞이지 않게 칩 선택도 따로 둔다.
   const [hot, setHot] = useState(false);
   const [hotCategory, setHotCategory] = useState('전체');
+  const [hotFilters, setHotFilters] = useState<HotFilters>(NO_HOT_FILTERS);
+  const [hotCuisine, setHotCuisine] = useState('전체');
   const jobs = useSyncExternalStore(subscribeJobs, getJobs);
   const pending = jobs.filter(j => j.status !== 'done');
   const finished = jobs.length - pending.length;
@@ -119,7 +121,10 @@ export default function Home() {
   const all = searching ? homeList(recipes, query, '전체') : filtered;
   const filterCount = activeCount(filters, picked);
 
-  const hotItems = popularList(popular, query, hotCategory);
+  const hotCuisines = CUISINES.filter(c => popular.some(i => i.cuisine === c));
+  const hotPicked = hotCuisines.some(c => c === hotCuisine) ? hotCuisine : '전체';
+  const hotItems = filterPopular(popularList(popular, query, hotCategory), hotFilters, hotPicked);
+  const badge = hot ? hotActiveCount(hotFilters, hotPicked) : filterCount;
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
   const menu = (r: Recipe) => recipeMenu(db, r, !!states[r.videoId]?.favorite, reload);
 
@@ -144,11 +149,11 @@ export default function Home() {
         >
           <Icon name="fire" size={24} weight="fill" color="#ff7a1a" />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="필터" accessibilityElementsHidden={hot} importantForAccessibility={hot ? 'no-hide-descendants' : 'auto'} disabled={hot} style={[styles.filter, hot && { opacity: 0 }]} onPress={() => setSheet(true)}>
+        <Pressable accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
           <Icon name="filter" size={22} color={C.ink} />
-          {filterCount > 0 && (
+          {badge > 0 && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{filterCount}</Text>
+              <Text style={styles.badgeText}>{badge}</Text>
             </View>
           )}
         </Pressable>
@@ -212,7 +217,12 @@ export default function Home() {
         )}
         {!hot && loaded && recipes.length === 0 && !searching && popular.length > 0 && (
           <>
-            <Text style={styles.empty}>아직 레시피가 없어요.{'\n'}유튜브 링크를 공유하거나 아래 인기 요리를 담아 보세요.</Text>
+            <View style={styles.emptyHome}>
+              <Image accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.emptyMark} />
+              <Text style={styles.emptyTitle}>아직 레시피가 없어요</Text>
+              <Text style={styles.emptyNote}>{'유튜브 링크를 공유하거나\n아래 인기 요리를 담아 보세요.'}</Text>
+              <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => router.push('/add')} />
+            </View>
             <PopularRow
               items={popular}
               saved={[]}
@@ -268,16 +278,21 @@ export default function Home() {
         bottomInset={bottom}
         onClose={() => setSheet(false)}
         filters={filters}
-        cuisine={picked}
-        cuisines={cuisines}
+        cuisine={hot ? hotPicked : picked}
+        cuisines={hot ? hotCuisines : cuisines}
         onFilters={patch => setFilters(f => ({ ...f, ...patch }))}
-        onCuisine={setCuisine}
+        onCuisine={hot ? setHotCuisine : setCuisine}
         onReset={() => {
+          if (hot) {
+            setHotFilters(NO_HOT_FILTERS);
+            setHotCuisine('전체');
+            return;
+          }
           setFilters(NO_FILTERS);
           setCuisine('전체');
         }}
-        count={filtered.length}
-        cookableCount={recipes.filter(r => canMake(r, pantry)).length}
+        count={hot ? hotItems.length : filtered.length}
+        hot={hot ? { filters: hotFilters, onFilters: patch => setHotFilters(f => ({ ...f, ...patch })) } : undefined}
       />
     </View>
   );
@@ -304,6 +319,11 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 3, paddingHorizontal: 3 },
   cookable: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginLeft: 16, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 6, borderRadius: R.pill, backgroundColor: C.acc },
   cookableText: { fontSize: FS.caption, fontFamily: F.sb, color: C.onAcc },
+  emptyHome: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, paddingHorizontal: 20, gap: 6 },
+  emptyMark: { width: 120, height: 120 },
+  emptyTitle: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink },
+  emptyNote: { textAlign: 'center', fontSize: FS.body, lineHeight: 24, fontFamily: F.r, color: C.sub },
+  emptyButton: { marginTop: 10, paddingHorizontal: 28 },
   empty: { paddingVertical: 48, paddingHorizontal: 20, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
   youtube: { marginHorizontal: S.page, marginTop: 12, marginBottom: 6 },
 });

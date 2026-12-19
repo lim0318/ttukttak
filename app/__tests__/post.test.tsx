@@ -53,9 +53,9 @@ test('사진 아래 담기 아이콘으로 고른 인분을 담고, 채널과 �
 test('재료와 순서를 탭으로 바꿔 본다', async () => {
   await render(<RecipeScreen />);
   await screen.findByRole('checkbox');
-  expect(screen.queryByText('1. 두부를 썬다')).toBeNull();
+  expect(screen.queryByText('두부를 썬다')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '순서' }));
-  screen.getByText('1. 두부를 썬다');
+  screen.getByText('두부를 썬다');
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 

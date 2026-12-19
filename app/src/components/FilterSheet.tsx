@@ -1,7 +1,7 @@
 import { Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Button from './Button';
 import Chip from './Chip';
-import { RATINGS, SORTS, type Filters } from '../flow/filters';
+import { HOT_RATINGS, HOT_SORTS, RATINGS, SORTS, type Filters, type HotFilters } from '../flow/filters';
 import { C, F, FS } from '../theme';
 
 type Props = {
@@ -18,8 +18,8 @@ type Props = {
   onReset: () => void;
   /** 지금 고른 조건으로 보이는 레시피 수 */
   count: number;
-  /** 냉장고 재료로 만들 수 있는 레시피 수 */
-  cookableCount: number;
+  /** 인기 요리 모드. 정렬, 별점, 스위치가 인기 요리용으로 바뀐다. */
+  hot?: { filters: HotFilters; onFilters: (patch: Partial<HotFilters>) => void };
 };
 
 function Options<T extends string | number>({ items, selected, label, onSelect }: {
@@ -38,7 +38,7 @@ function Options<T extends string | number>({ items, selected, label, onSelect }
 }
 
 // 아래에서 올라오는 필터 창. 고르는 즉시 목록에 반영되고, 아래 버튼은 닫기만 한다.
-export default function FilterSheet({ visible, bottomInset, onClose, filters, cuisine, cuisines, onFilters, onCuisine, onReset, count, cookableCount }: Props) {
+export default function FilterSheet({ visible, bottomInset, onClose, filters, cuisine, cuisines, onFilters, onCuisine, onReset, count, hot }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityLabel="필터 닫기" style={styles.backdrop} onPress={onClose} />
@@ -52,7 +52,11 @@ export default function FilterSheet({ visible, bottomInset, onClose, filters, cu
         </View>
 
         <Text style={styles.section}>정렬</Text>
-        <Options items={SORTS} selected={filters.sort} label={s => s} onSelect={sort => onFilters({ sort })} />
+        {hot ? (
+          <Options items={HOT_SORTS} selected={hot.filters.sort} label={s => s} onSelect={sort => hot.onFilters({ sort })} />
+        ) : (
+          <Options items={SORTS} selected={filters.sort} label={s => s} onSelect={sort => onFilters({ sort })} />
+        )}
 
         {cuisines.length > 1 && (
           <>
@@ -62,17 +66,20 @@ export default function FilterSheet({ visible, bottomInset, onClose, filters, cu
         )}
 
         <Text style={styles.section}>별점</Text>
-        <Options items={RATINGS} selected={filters.rating} label={r => r} onSelect={rating => onFilters({ rating })} />
+        {hot ? (
+          <Options items={HOT_RATINGS} selected={hot.filters.rating} label={r => r} onSelect={rating => hot.onFilters({ rating })} />
+        ) : (
+          <Options items={RATINGS} selected={filters.rating} label={r => r} onSelect={rating => onFilters({ rating })} />
+        )}
 
         <View style={styles.switchRow}>
           <View style={styles.flex}>
-            <Text style={styles.switchTitle}>냉장고 재료로 만들 수 있는 것</Text>
-            <Text style={styles.switchSub}>{`지금 ${cookableCount}개`}</Text>
+            <Text style={styles.switchTitle}>{hot ? '확인된 레시피만' : '냉장고 재료로 만들기'}</Text>
           </View>
           <Switch
-            accessibilityLabel="냉장고 재료로 만들 수 있는 것"
-            value={filters.cookable}
-            onValueChange={cookable => onFilters({ cookable })}
+            accessibilityLabel={hot ? '확인된 레시피만' : '냉장고 재료로 만들기'}
+            value={hot ? hot.filters.verified : filters.cookable}
+            onValueChange={value => (hot ? hot.onFilters({ verified: value }) : onFilters({ cookable: value }))}
             trackColor={{ true: C.acc, false: C.line }}
             thumbColor={C.bg}
           />
@@ -96,6 +103,5 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
   flex: { flex: 1 },
   switchTitle: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
-  switchSub: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   done: { marginTop: 18 },
 });

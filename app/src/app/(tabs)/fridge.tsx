@@ -51,7 +51,7 @@ export default function Fridge() {
   const owned = query ? pantry.find(p => key(p) === key(query)) : undefined;
   const exact = !query || !!owned || found.some(i => flat(i.name) === flat(query));
 
-  const chips = (items: string[], owned: boolean) => (
+  const chips = (items: string[], owned: boolean, chipStyle?: object) => (
     <View style={styles.chips}>
       {items.map(item => (
         <Chip
@@ -59,6 +59,7 @@ export default function Fridge() {
           label={owned ? `${item} ✕` : `＋ ${item}`}
           accessibilityLabel={`${item} ${owned ? '빼기' : '넣기'}`}
           on={owned}
+          style={chipStyle}
           onPress={() => put(item, !owned)}
         />
       ))}
@@ -67,7 +68,7 @@ export default function Fridge() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="냉장고" sub={`재료 ${pantry.length - basics}개 · 양념 ${basics}개`} />
+      <TopBar title="냉장고" />
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space }} keyboardShouldPersistTaps="handled">
         <View style={styles.search}>
           <Icon name="search" size={19} color={C.ink} />
@@ -132,14 +133,14 @@ export default function Fridge() {
           </Card>
         ) : (
           <>
-        <Card title="가지고 있는 재료" note={String(pantry.length)}>
+        <Card title="가지고 있는 재료" note={String(pantry.length)} style={styles.mine}>
           {pantry.length === 0 ? <Text style={styles.note}>집에 있는 재료를 눌러 주세요.</Text> : chips(pantry, true)}
           <Pressable accessibilityRole="button" accessibilityLabel="재료 추가" style={styles.addChip} onPress={() => input.current?.focus()}>
             <Text style={styles.addChipText}>＋ 추가</Text>
           </Pressable>
         </Card>
         {almost.length > 0 && (
-          <Card title="하나만 더 있으면" note="만들 수 있어요">
+          <Card title="🔥 하나만 더 있으면" note="만들 수 있어요" style={styles.almostCard}>
             {almost.map(({ recipe, missing }) => (
               <View key={recipe.videoId} style={styles.almost}>
                 <Pressable accessibilityRole="button" accessibilityLabel={displayName(recipe)} style={styles.almostMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
@@ -150,6 +151,8 @@ export default function Fridge() {
                   </View>
                 </Pressable>
                 <Chip
+                  variant="line"
+                  style={styles.almostBtn}
                   label={`＋ ${missing}`}
                   accessibilityLabel={`${displayName(recipe)}에 필요한 ${missing} 넣기`}
                   onPress={() => put(missing, true)}
@@ -158,11 +161,14 @@ export default function Fridge() {
             ))}
           </Card>
         )}
-        <Card title="기본 양념">{chips(BASICS.filter(item => !has(pantry, item)), false)}</Card>
-        <Card title={fromRecipes.length > 0 ? '레시피에 나온 재료' : '자주 쓰는 재료'}>
+        <Card title="기본 양념" note={`${basics}/${BASICS.length}`} style={styles.spice}>
+          {chips(BASICS.filter(item => !has(pantry, item)), false, styles.spiceChip)}
+        </Card>
+        <Card title={fromRecipes.length > 0 ? '레시피에 나온 재료' : '자주 쓰는 재료'} style={styles.pool}>
           {chips(
             fromRecipes.length > 0 ? fromRecipes.map(i => i.name).filter(n => !has(BASICS, n)) : COMMON.filter(item => !has(pantry, item)),
             false,
+            styles.poolChip,
           )}
         </Card>
         <Text style={[styles.note, styles.pad]}>물은 따로 넣지 않아도 돼요.</Text>
@@ -184,6 +190,14 @@ const styles = StyleSheet.create({
   overlap: { marginLeft: -10 },
   addChip: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 13, paddingVertical: 8, borderRadius: R.pill, borderWidth: 1, borderStyle: 'dashed', borderColor: C.sub },
   addChipText: { fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  // 세 박스가 한눈에 구분되게: 내 재료는 검정 테두리, 양념은 연한 주황, 레시피에서 나온 재료는 연회색.
+  mine: { borderWidth: 2, borderColor: C.ink, elevation: 0, shadowOpacity: 0 },
+  spice: { backgroundColor: C.warm, elevation: 0, shadowOpacity: 0 },
+  spiceChip: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.warmLine },
+  pool: { backgroundColor: C.soft, elevation: 0, shadowOpacity: 0 },
+  poolChip: { backgroundColor: C.bg },
+  almostCard: { borderWidth: 2, borderColor: C.ink, borderStyle: 'dashed', elevation: 0, shadowOpacity: 0 },
+  almostBtn: { borderWidth: 1.5, borderColor: C.ink, backgroundColor: C.bg },
   almost: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
   almostMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   almostPhoto: { width: 36, height: 36, borderRadius: R.sm, backgroundColor: C.band },

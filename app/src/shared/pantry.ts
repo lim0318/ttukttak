@@ -55,7 +55,8 @@ export const key = (name: string): string => {
 export const isWater = (name: string): boolean => key(name) === '물' || WATER.includes(flat(name));
 
 /** 냉장고에 이 재료가 정확히 있는지. "A 또는 B"는 둘 중 하나만 있어도 있는 것으로 본다. */
-export const has = (pantry: string[], name: string): boolean => alternatives(name).some(alt => pantry.some(p => key(p) === key(alt)));
+export const has = (pantry: string[], name: string): boolean =>
+  alternatives(name).some(alt => pantry.some(p => alternatives(p).some(own => key(own) === key(alt))));
 
 /** 정확히는 없지만 냉장고의 다른 재료로 대신할 수 있을 때, 그 재료의 이름. 포괄 이름(돼지고기)은 하위 재료(삼겹살)로, 대신 쓰는 묶음(맛술↔청주)은 서로 대신한다. */
 export function substituteFor(pantry: string[], name: string): string | null {

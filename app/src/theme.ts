@@ -14,6 +14,11 @@ export const C = {
   accent: '#f59e0b',
   /** 관심(하트)을 눌렀을 때. 홈의 3D 빨간 하트와 맞춘다 */
   heart: '#e5324a',
+  /** 관심(하트) 버튼의 꺼진 상태 테두리 */
+  heartLine: '#f4c0c7',
+  /** 냉장고 기본 양념 박스의 연한 주황 바탕과 그 안 칩의 테두리 */
+  warm: '#fff8ec',
+  warmLine: '#f3e3c3',
   danger: '#b3261e',
   star: '#f59e0b',
   starOnDark: '#f59e0b',
@@ -45,4 +50,6 @@ export const FONTS = {
   [F.b]: require('../assets/fonts/NanumSquareRound-Bold.ttf'),
 };
 
-export const thumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+export const thumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+/** 고화질 썸네일이 없는 영상은 이 크기로 대신 받는다. */
+export const thumbFallback = (uri: string) => uri.replace('maxresdefault', 'mqdefault');

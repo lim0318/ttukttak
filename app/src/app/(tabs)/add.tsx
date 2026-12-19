@@ -11,10 +11,9 @@ import { routeForShare } from '../../flow/share';
 import { C, F, FS } from '../../theme';
 
 const YOUTUBE = 'https://www.youtube.com';
-const STEPS = ['유튜브 앱에서 요리 영상 열기', '공유 누르기', "'뚝딱' 고르기"];
 
-function YoutubeButton({ title, onPress }: { title: string; onPress: () => void }) {
-  return <Button title={title} icon={<YoutubeMark height={20} />} style={styles.button} onPress={onPress} />;
+function YoutubeButton({ title, onPress, kind }: { title: string; onPress: () => void; kind?: 'line' }) {
+  return <Button title={title} icon={<YoutubeMark height={20} />} kind={kind === 'line' ? 'sub' : undefined} style={kind === 'line' ? [styles.button, styles.lineBtn] : styles.button} onPress={onPress} />;
 }
 
 export default function Add() {
@@ -32,22 +31,16 @@ export default function Add() {
     <View style={styles.screen}>
     <TopBar title="레시피 추가" />
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space }]}>
-      <Card title="유튜브에서 바로 보내기">
+      <Card title="유튜브에서 바로 보내기" style={styles.main}>
         <YoutubeButton title="유튜브에서 요리 영상 찾기" onPress={() => Linking.openURL(YOUTUBE)} />
-        {STEPS.map((text, n) => (
-          <View key={text} style={styles.step}>
-            <View style={styles.num}>
-              <Text style={styles.numText}>{n + 1}</Text>
-            </View>
-            <Text style={styles.stepText}>{text}</Text>
-          </View>
-        ))}
+        <Text style={styles.note}>{"유튜브 앱 → 공유 → '뚝딱' 고르기"}</Text>
         <Text style={styles.note}>고르면 알아서 레시피로 정리해 줘요.</Text>
       </Card>
-      <Card title="링크로 넣기">
+      <Text style={styles.or}>또는</Text>
+      <Card title="링크로 넣기" style={styles.sub}>
         <Text style={styles.note}>영상 링크를 복사한 뒤 아래 버튼을 눌러요.</Text>
         {wrong && <Text style={styles.error}>복사한 글에 유튜브 링크가 없어요.</Text>}
-        <YoutubeButton title="복사한 링크 붙여넣기" onPress={paste} />
+        <YoutubeButton title="복사한 링크 붙여넣기" kind="line" onPress={paste} />
       </Card>
     </ScrollView>
     </View>
@@ -58,10 +51,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
   content: { paddingTop: 4, paddingBottom: 32 },
   button: { marginVertical: 10 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
-  num: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.acc },
-  numText: { fontSize: FS.small, lineHeight: 16, fontFamily: F.b, color: C.onAcc },
-  stepText: { flex: 1, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  main: { borderWidth: 2, borderColor: C.ink },
+  sub: { backgroundColor: C.soft, elevation: 0, shadowOpacity: 0 },
+  lineBtn: { backgroundColor: C.bg, borderWidth: 2, borderColor: C.ink },
+  or: { textAlign: 'center', marginBottom: 10, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   note: { marginTop: 6, fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.sub },
   error: { marginTop: 8, fontSize: FS.body, fontFamily: F.r, color: C.danger },
 });

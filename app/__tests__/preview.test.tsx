@@ -40,8 +40,8 @@ beforeEach(() => mockPreview.mockResolvedValue({ recipe, stats: { ratingSum: 43,
 
 test('폰에 없는 레시피는 미리보기로 열리고 고치기·삭제가 없다', async () => {
   await render(<RecipeScreen />);
-  await screen.findByText('미리보기 · ♡를 누르면 내 레시피에 담겨요');
-  screen.getByText(/4.8 · 9명이 평가/);
+  await screen.findByText('♡를 누르면 내 레시피에 저장돼요');
+  screen.getByText(/4.8 \(9\)/);
   expect(screen.queryByRole('button', { name: '후기 보기' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '더보기' }));
   screen.getByRole('button', { name: '이상해요' });
@@ -53,11 +53,11 @@ test('폰에 없는 레시피는 미리보기로 열리고 고치기·삭제가 
 
 test('♡를 누르면 내 폰에 담기고 서버에 알린다', async () => {
   await render(<RecipeScreen />);
-  await screen.findByText('미리보기 · ♡를 누르면 내 레시피에 담겨요');
+  await screen.findByText('♡를 누르면 내 레시피에 저장돼요');
   await fireEvent.press(screen.getByRole('button', { name: '관심' }));
   await waitFor(() => expect(saveRecipe).toHaveBeenCalledWith(mockDb, expect.objectContaining({ videoId: 'abcdefghijk', source: 'heart' })));
   expect(setState).toHaveBeenCalledWith(mockDb, 'abcdefghijk', { favorite: true });
   expect(mockSaved).toHaveBeenCalledWith('abcdefghijk', true);
   await screen.findByText('내 레시피에 담았어요. 이제 고칠 수 있어요.');
-  expect(screen.queryByText('미리보기 · ♡를 누르면 내 레시피에 담겨요')).toBeNull();
+  expect(screen.queryByText('♡를 누르면 내 레시피에 저장돼요')).toBeNull();
 });

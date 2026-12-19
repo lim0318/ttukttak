@@ -153,11 +153,13 @@ export default function Shopping() {
         {view === '합쳐 보기' ? (
           total > 0 && <Card>{lines.map(line => row(line, true))}</Card>
         ) : (
-          groups.map(group => {
+          groups.map((group, gi) => {
             const done = group.lines.filter(l => l.checked).length;
             const channel = group.videoId ? channels[group.videoId] : '';
             return (
-              <Card key={group.videoId ?? 'manual'}>
+              <View key={group.videoId ?? 'manual'}>
+                {gi > 0 && <View style={styles.divider} />}
+                <View style={styles.group}>
                 <View style={styles.groupHead}>
                   {group.videoId ? <FadeImage style={styles.groupPhoto} source={{ uri: thumb(group.videoId) }} /> : null}
                   <Pressable style={styles.flex} disabled={!group.videoId} onPress={() => router.push(`/recipe/${group.videoId}`)}>
@@ -170,7 +172,8 @@ export default function Shopping() {
                   </Pressable>
                 </View>
                 {group.lines.map(line => row(line, false))}
-              </Card>
+                </View>
+              </View>
             );
           })
         )}
@@ -183,10 +186,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
   emptyBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },
   empty: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
-  emptyIcon: { width: 32, height: 32, borderRadius: R.sm, backgroundColor: C.band, alignItems: 'center', justifyContent: 'center' },
+  emptyIcon: { width: 32, height: 32, borderRadius: R.sm, backgroundColor: C.bg, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   progress: { marginHorizontal: S.page, marginBottom: 12 },
   addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: S.page, marginBottom: 10 },
   input: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, ...field, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  // 요리 묶음은 박스 없이 굵은 띠로만 나눈다.
+  group: { marginHorizontal: S.page },
+  divider: { height: 8, backgroundColor: C.band, marginTop: 6, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.band },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
