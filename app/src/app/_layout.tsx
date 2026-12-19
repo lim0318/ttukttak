@@ -50,6 +50,7 @@ export default function Layout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="admin" options={{ title: '운영', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="admin/import" options={{ title: '레시피 넣기', headerTitleAlign: 'center' }} />
           <Stack.Screen name="admin/[videoId]" options={{ title: '', headerTitleAlign: 'center' }} />
           <Stack.Screen name="search" options={{ title: '유튜브에서 찾기', headerTitleAlign: 'center' }} />
           <Stack.Screen name="analyze/[videoId]" options={{ title: '가져오기' }} />

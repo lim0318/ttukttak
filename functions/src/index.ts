@@ -8,7 +8,8 @@ import { oembedFetch } from './adapters/oembed';
 import { analyzeVideo } from './analyze';
 import { config } from './config';
 import { youtubeDuration, youtubeSearch } from './adapters/youtube';
-import { adminDetail, adminEdit, adminQueue, adminRemove, adminStats, adminVerify } from './admin';
+import { adminCorrections, adminDetail, adminEdit, adminImport, adminQueue, adminRemove, adminStats, adminVerify } from './admin';
+import { IMPORT_PROMPT } from './importPrompt';
 import { popularVideos, rateVideo, setSaved } from './community';
 import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleReport, handleSaved, handleSearch } from './handlers';
 import { reportRecipe } from './report';
@@ -41,7 +42,7 @@ export const analyze = onCall(
             duration: youtubeDuration(YOUTUBE_API_KEY.value()),
             gemini: geminiRest({ apiKey: GEMINI_API_KEY.value(), model: config.model }),
           },
-          input,
+          { ...input, admin: isAdmin(input.uid) },
         ),
       request.auth?.uid,
       request.data,
@@ -55,7 +56,7 @@ export const search = onCall(
       (query, uid) =>
         searchVideos(
           { store: firestoreStore(getFirestore()), fetchSearch: youtubeSearch(YOUTUBE_API_KEY.value()) },
-          { query, uid, now: Date.now() },
+          { query, uid, now: Date.now(), admin: isAdmin(uid) },
         ),
       request.auth?.uid,
       request.data,
@@ -86,12 +87,16 @@ export const popular = onCall(light, request =>
 
 // 운영자 계정 번호(쉼표로 구분). functions/.env 에 적는다. 비밀은 아니지만 저장소에는 올리지 않는다.
 const ADMIN_UIDS = defineString('ADMIN_UIDS', { default: '' });
+const adminList = () => ADMIN_UIDS.value().split(',').map(s => s.trim()).filter(Boolean);
+function isAdmin(uid: string | undefined) {
+  return !!uid && adminList().includes(uid);
+}
 
 export const admin = onCall({ ...light, timeoutSeconds: 60 }, request => {
   const store = firestoreStore(getFirestore());
   return handleAdmin(
     {
-      admins: ADMIN_UIDS.value().split(',').map(s => s.trim()).filter(Boolean),
+      admins: adminList(),
       run: async (action, d) => {
         const videoId = String(d.videoId ?? '');
         switch (action) {
@@ -100,6 +105,9 @@ export const admin = onCall({ ...light, timeoutSeconds: 60 }, request => {
           case 'verify': return adminVerify(store, videoId, d.verified !== false);
           case 'edit': return adminEdit(store, videoId, (d.patch ?? {}) as Record<string, unknown>);
           case 'remove': return adminRemove(store, videoId);
+          case 'prompt': return IMPORT_PROMPT;
+          case 'corrections': return adminCorrections(store);
+          case 'import': return adminImport(store, { oembed: oembedFetch(), now: Date.now() }, String(d.text ?? ''), videoId);
           case 'stats': return adminStats(store, Date.now());
           default: return null;
         }

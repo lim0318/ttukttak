@@ -9,7 +9,7 @@ export default function Player({ videoId, startSec, endSec, loop = true, rate = 
   const web = useRef<WebView<object>>(null);
   const { width } = useWindowDimensions();
   // baseUrl 이 Referer 가 된다. 없으면 유튜브 오류 153 이 난다.
-  const source = useMemo(() => ({ html: playerHtml(videoId), baseUrl: 'https://com.ttukttak.app' }), [videoId]);
+  const source = useMemo(() => ({ html: playerHtml(videoId, process.env.EXPO_PUBLIC_PLAYER_DEBUG === '1'), baseUrl: 'https://com.ttukttak.app' }), [videoId]);
   const apply = useCallback(() => {
     web.current?.injectJavaScript(`window.setLoop(${loop});window.setSegment(${startSec},${endSec});true;`);
   }, [startSec, endSec, loop]);

@@ -15,9 +15,10 @@ const mk = (videoId: string, status: 'ok' | 'not_cooking' = 'ok') =>
     channel: 'c',
     now: 1,
   });
+const ok = (videoId: string) => ({ ...mk(videoId), verified: true });
 const setup = async () => {
   const s = new MemoryStore();
-  await putVideo(s, mk(V));
+  await putVideo(s, ok(V));
   return s;
 };
 
@@ -56,22 +57,23 @@ describe('rateVideo', () => {
 });
 
 describe('popularVideos', () => {
-  it('ranks by rating and saves, skips non-cooking and reported, and caches for an hour', async () => {
+  it('lists only verified recipes, ranks by rating and saves, skips non-cooking and reported, and caches for an hour', async () => {
     const s = await setup();
-    await putVideo(s, { ...mk(W), ratingSum: 50, ratingCount: 10, saves: 10 });
-    await putVideo(s, { ...mk('CCCCCCCCCCC', 'not_cooking'), saves: 99 });
-    await putVideo(s, { ...mk('DDDDDDDDDDD'), saves: 99, reports: 3 });
+    await putVideo(s, { ...ok(W), ratingSum: 50, ratingCount: 10, saves: 10 });
+    await putVideo(s, { ...mk('FFFFFFFFFFF'), saves: 99 });
+    await putVideo(s, { ...ok('CCCCCCCCCCC'), status: 'not_cooking', saves: 99 });
+    await putVideo(s, { ...ok('DDDDDDDDDDD'), saves: 99, reports: 3 });
     const first = await popularVideos(s, 1000);
     expect(first.map(i => i.videoId)).toEqual([W, V]);
     expect(first[0]).toMatchObject({ ratingAvg: 5, ratingCount: 10, saves: 10, title: '두부구이' });
-    await putVideo(s, { ...mk('EEEEEEEEEEE'), saves: 500 });
+    await putVideo(s, { ...ok('EEEEEEEEEEE'), saves: 500 });
     expect((await popularVideos(s, 2000)).map(i => i.videoId)).toEqual([W, V]);
     expect((await popularVideos(s, 1000 + 3600_001))[0].videoId).toBe('EEEEEEEEEEE');
   });
 
   it('carries category and cuisine, and ignores a cache written by an older version', async () => {
     const s = await setup();
-    await putVideo(s, { ...mk(W), recipe: { ...mk(W).recipe!, category: '국·찌개', cuisine: '한식' } });
+    await putVideo(s, { ...ok(W), recipe: { ...mk(W).recipe!, category: '국·찌개', cuisine: '한식' } });
     expect((await popularVideos(s, 1000)).find(i => i.videoId === W)).toMatchObject({ category: '국·찌개', cuisine: '한식' });
     await s.set('cache/popular', { at: 1500, items: [] });
     expect((await popularVideos(s, 2000)).length).toBeGreaterThan(0);

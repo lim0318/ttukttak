@@ -16,7 +16,7 @@ const normalize = (q: string) => q.normalize('NFC').trim().toLowerCase().replace
 /** 같은 검색어는 24시간 동안 유튜브를 다시 부르지 않는다. */
 export async function searchVideos(
   deps: { store: Store; fetchSearch: (query: string) => Promise<SearchItem[]> },
-  { query, uid, now }: { query: string; uid: string; now: number },
+  { query, uid, now, admin }: { query: string; uid: string; now: number; admin?: boolean },
 ): Promise<SearchResult> {
   const q = normalize(query);
   const path = `searchCache/${createHash('sha1').update(q).digest('hex')}`;
@@ -25,7 +25,7 @@ export async function searchVideos(
     // 새로 유튜브를 부르는 검색만 사람당 하루 횟수를 센다(유튜브 검색 한도를 한 사람이 다 쓰지 못하게).
     let allowed = false;
     await deps.store.update<{ n: number }>(`searchUsage/${uid}_${dayKey(now)}`, cur => {
-      allowed = (cur?.n ?? 0) < config.searchesPerUserPerDay;
+      allowed = admin || (cur?.n ?? 0) < config.searchesPerUserPerDay;
       return allowed ? { n: (cur?.n ?? 0) + 1 } : (cur ?? { n: 0 });
     });
     if (!allowed) return { ok: false, code: 'search_limit' };

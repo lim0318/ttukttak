@@ -12,11 +12,13 @@ type Props = {
   size?: 'lg' | 'xl';
   /** 글자 앞에 붙는 그림 */
   icon?: ReactNode;
+  /** 길면 두 줄이 되지 않고 끝을 …로 줄인다 */
+  oneLine?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 // 앱의 모든 글자 버튼은 이 하나로 만든다. 모양을 바꾸려면 여기만 고친다.
-export default function Button({ title, onPress, disabled, kind = 'main', size = 'lg', icon, style }: Props) {
+export default function Button({ title, onPress, disabled, kind = 'main', size = 'lg', icon, oneLine, style }: Props) {
   return (
     <Press
       accessibilityRole="button"
@@ -26,7 +28,7 @@ export default function Button({ title, onPress, disabled, kind = 'main', size =
       style={[styles.base, size === 'xl' && styles.xl, kind === 'main' ? styles.main : styles.sub, disabled && styles.off, style]}
     >
       {icon}
-      <Text style={[styles.label, size === 'xl' && styles.labelXl, kind === 'sub' && styles.subLabel]}>{title}</Text>
+      <Text numberOfLines={oneLine ? 1 : undefined} ellipsizeMode="tail" style={[styles.label, size === 'xl' && styles.labelXl, kind === 'sub' && styles.subLabel]}>{title}</Text>
     </Press>
   );
 }

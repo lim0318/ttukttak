@@ -1,7 +1,7 @@
 import { callAdmin } from './call';
 
 export type QueueItem = { videoId: string; title: string; channel: string; verified: boolean; reports: number; ratingAvg: number; ratingCount: number; saves: number };
-export type Detail = QueueItem & { recipe?: { dishName?: string; cuisine?: string; category?: string; ingredients: { name: string; amount?: string }[]; steps: { text: string }[] }; reports: string[]; reportCount: number };
+export type Detail = QueueItem & { recipe?: { dishName?: string; cuisine?: string; category?: string; ingredients: { name: string; amount?: string }[]; durationSec?: number; steps: { text: string; startSec: number; endSec: number }[] }; reports: string[]; reportCount: number };
 export type AdminStats = { dayKrw: number; monthKrw: number; videos: number; saves: number; unknownIngredients: string[] };
 
 const run = async <T>(action: string, params: Record<string, unknown> = {}): Promise<T | undefined> => {
@@ -28,4 +28,8 @@ export const adminDetail = (videoId: string) => run<Detail | null>('detail', { v
 export const adminStats = () => run<AdminStats>('stats');
 export const adminVerify = (videoId: string, verified: boolean) => run<boolean>('verify', { videoId, verified });
 export const adminRemove = (videoId: string) => run<boolean>('remove', { videoId });
+export type ImportResult = { videoId: string; result: 'ok' | 'exists' | 'invalid' | 'not_cooking' | 'not_public' | 'error'; reason?: string };
+export const adminPrompt = () => run<string>('prompt');
+export const adminImport = (text: string, videoId = '') => run<ImportResult[]>('import', { text, videoId });
+export const adminCorrections = () => run<unknown[]>('corrections');
 export const adminEdit = (videoId: string, patch: Record<string, unknown>) => run<string>('edit', { videoId, patch });

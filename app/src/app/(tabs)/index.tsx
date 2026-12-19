@@ -211,6 +211,7 @@ export default function Home() {
           <Button
             title={`유튜브에서 '${query.trim()}' 찾기`}
             icon={<YoutubeMark />}
+            oneLine
             style={styles.youtube}
             onPress={() => router.push({ pathname: '/search', params: { q: query.trim() } })}
           />

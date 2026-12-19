@@ -26,6 +26,18 @@ describe('reserve', () => {
     expect(await reserve(s, { ...base, now: NOON + DAY })).toEqual({ ok: true });
   });
 
+  it('lets an admin go past the per-user and per-video limits, but not the spend cap', async () => {
+    const s = new MemoryStore();
+    const a = { ...base, admin: true };
+    for (let i = 0; i < 3; i++) await recordFailure(s, a);
+    for (let i = 0; i < 8; i++) expect(await reserve(s, a)).toEqual({ ok: true });
+    expect(await reserve(s, base)).toEqual({ ok: false, reason: 'video_failed_today' });
+    expect(await reserve(s, { ...base, videoId: 'BBBBBBBBBBB' })).toEqual({ ok: true });
+    const tight = new MemoryStore();
+    await tight.set('spend/day_2026-12-18', { krw: config.dailyCapKrw });
+    expect(await reserve(tight, a)).toEqual({ ok: false, reason: 'budget' });
+  });
+
   it('resets at midnight Korean time, not UTC', async () => {
     const s = new MemoryStore();
     const late = Date.UTC(2026, 11, 18, 14, 59);

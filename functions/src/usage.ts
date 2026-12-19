@@ -33,11 +33,12 @@ async function hold(store: Store, path: string, cap: number): Promise<boolean> {
  */
 export async function reserve(
   store: Store,
-  { uid, videoId, now }: { uid: string; videoId: string; now: number },
+  { uid, videoId, now, admin }: { uid: string; videoId: string; now: number; admin?: boolean },
 ): Promise<{ ok: true } | { ok: false; reason: Denied }> {
   const no = (reason: Denied) => ({ ok: false as const, reason });
   const fails = await store.get<{ count: number }>(failsPath(videoId, now));
-  const failedBefore = (fails?.count ?? 0) >= config.failsPerVideoPerDay;
+  // 운영자는 사람당·영상당 횟수 제한을 받지 않는다. 하루·월 지출 한도는 모두에게 같다.
+  const failedBefore = !admin && (fails?.count ?? 0) >= config.failsPerVideoPerDay;
 
   if (!(await hold(store, spendDay(now), config.dailyCapKrw))) return no('budget');
   if (!(await hold(store, spendMonth(now), config.monthlyCapKrw))) {
@@ -45,7 +46,7 @@ export async function reserve(
     return no('budget');
   }
   let denied: Denied | undefined = failedBefore ? 'video_failed_today' : undefined;
-  if (!denied) {
+  if (!denied && !admin) {
     await store.update<Counts>(usagePath(uid, now), cur => {
       denied = undefined;
       const attempts = cur?.attempts ?? 0;
