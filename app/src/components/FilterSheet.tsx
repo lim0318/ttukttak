@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import Sheet from './Sheet';
 import Button from './Button';
 import Chip from './Chip';
@@ -41,15 +41,15 @@ function Options<T extends string | number>({ items, selected, label, onSelect }
 // 아래에서 올라오는 필터 창. 고르는 즉시 목록에 반영되고, 아래 버튼은 닫기만 한다.
 export default function FilterSheet({ visible, bottomInset, onClose, filters, cuisine, cuisines, onFilters, onCuisine, onReset, count, hot }: Props) {
   return (
-    <Sheet visible={visible} onClose={onClose} bottomInset={bottomInset} closeLabel="필터 닫기">
-        <View style={styles.head}>
-          <Text style={styles.title}>필터</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="필터 초기화" hitSlop={10} onPress={onReset}>
-            <Text style={styles.reset}>초기화</Text>
-          </Pressable>
-        </View>
-
-        <Text style={styles.section}>정렬</Text>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      bottomInset={bottomInset}
+      closeLabel="필터 닫기"
+      title="필터"
+      action={{ label: '초기화', accessibilityLabel: '필터 초기화', onPress: onReset }}
+    >
+        <Text style={[styles.section, styles.first]}>정렬</Text>
         {hot ? (
           <Options items={HOT_SORTS} selected={hot.filters.sort} label={s => s} onSelect={sort => hot.onFilters({ sort })} />
         ) : (
@@ -89,10 +89,8 @@ export default function FilterSheet({ visible, bottomInset, onClose, filters, cu
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
-  reset: { fontSize: FS.body, fontFamily: F.sb, color: C.sub },
   section: { marginTop: 16, fontSize: FS.body, fontFamily: F.b, color: C.ink },
+  first: { marginTop: 8 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
   flex: { flex: 1 },

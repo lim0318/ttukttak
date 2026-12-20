@@ -67,13 +67,13 @@ test('더보기에서 내용 고치기와 삭제를 고른다', async () => {
     </>,
   );
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
-  for (const name of ['내용 고치기', '이상해요', '삭제']) screen.getByRole('button', { name });
+  for (const name of ['메뉴에 넣기', '내용 고치기', '이상해요', '삭제']) screen.getByRole('button', { name });
   expect(screen.queryByRole('button', { name: '원본으로 되돌리기' })).toBeNull();
 });
 
 test('떠 있는 아래 막대에서 화면을 옮긴다', async () => {
   const navigate = jest.fn();
-  const routes = ['index', 'fridge', 'add', 'shopping', 'profile'].map(name => ({ key: name, name }));
+  const routes = ['index', 'fridge', 'menu', 'shopping', 'profile'].map(name => ({ key: name, name }));
   await render(
     <TabBar
       state={{ index: 0, routes }}
@@ -86,8 +86,8 @@ test('떠 있는 아래 막대에서 화면을 옮긴다', async () => {
   await screen.findByLabelText('내 사진');
   await fireEvent.press(screen.getByRole('tab', { name: '장보기' }));
   expect(navigate).toHaveBeenCalledWith('shopping');
-  // 가운데 + 도 다른 칸처럼 막대 안의 한 화면이다.
+  // 레시피 추가는 탭이 아니라 홈의 + 버튼이다.
   expect(screen.getAllByRole('tab')).toHaveLength(5);
-  await fireEvent.press(screen.getByRole('tab', { name: '레시피 추가' }));
-  expect(navigate).toHaveBeenCalledWith('add');
+  screen.getByRole('tab', { name: '메뉴' });
+  expect(screen.queryByRole('tab', { name: '레시피 추가' })).toBeNull();
 });

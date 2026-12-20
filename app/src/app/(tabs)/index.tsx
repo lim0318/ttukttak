@@ -3,6 +3,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AddFab from '../../components/AddFab';
+import AddSheet from '../../components/AddSheet';
 import Button from '../../components/Button';
 import { confirmRemove } from '../../components/confirmRemove';
 import PopularRow from '../../components/PopularRow';
@@ -53,6 +55,7 @@ export default function Home() {
   const [cuisine, setCuisine] = useState('전체');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sheet, setSheet] = useState(false);
+  const [adding, setAdding] = useState(false);
   // 🔥를 켜면 같은 화면이 인기 요리로 바뀐다(검색창, 칩, 목록). 내 레시피와 섞이지 않게 칩 선택도 따로 둔다.
   const [hot, setHot] = useState(false);
   const [hotCategory, setHotCategory] = useState('전체');
@@ -226,7 +229,7 @@ export default function Home() {
               <Image accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.emptyMark} />
               <Text style={styles.emptyTitle}>아직 레시피가 없어요</Text>
               <Text style={styles.emptyNote}>{'유튜브 링크를 공유하거나\n아래 인기 요리를 담아 보세요.'}</Text>
-              <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => router.push('/add')} />
+              <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => setAdding(true)} />
             </View>
             <PopularRow
               items={popular}
@@ -278,6 +281,8 @@ export default function Home() {
           </Text>
         )}
       </ScrollView>
+      {!(!hot && loaded && recipes.length === 0 && !searching && popular.length > 0) && <AddFab onPress={() => setAdding(true)} />}
+      <AddSheet visible={adding} bottomInset={bottom} onClose={() => setAdding(false)} />
       <FilterSheet
         visible={sheet}
         bottomInset={bottom}

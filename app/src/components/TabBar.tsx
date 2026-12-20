@@ -13,7 +13,7 @@ const PAD = 6;
 const TABS: Record<string, [string, IconName]> = {
   index: ['홈', 'home'],
   fridge: ['냉장고', 'fridge'],
-  add: ['레시피 추가', 'add'],
+  menu: ['메뉴', 'calendar'],
   shopping: ['장보기', 'bag'],
   profile: ['프로필', 'user'],
 };
@@ -27,7 +27,7 @@ type Props = {
 };
 
 // 인스타처럼 화면 위에 떠 있는 흰 알약 막대. 글자 없는 가는 아이콘이고, 고른 칸은 연한 회색 바탕이 깔린다.
-// 가운데 + 는 레시피 추가 탭이다.
+// 레시피 추가는 탭이 아니라 홈의 + 버튼에서 연다.
 export default function TabBar({ state, emitter, navigateToTab }: Props) {
   const { bottom } = useSafeAreaInsets();
   const db = useSQLiteContext();

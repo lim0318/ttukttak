@@ -10,7 +10,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="fridge" />
-      <Tabs.Screen name="add" />
+      <Tabs.Screen name="menu" />
       <Tabs.Screen name="shopping" />
       <Tabs.Screen name="profile" />
     </Tabs>

@@ -59,11 +59,12 @@ export const lift = { elevation: 3, shadowColor: '#000', shadowOpacity: 0.1, sha
 export const field = { backgroundColor: C.bg, borderRadius: R.md, ...lift } as const;
 
 // 직접 넣은 글꼴은 fontWeight 대신 굵기별 이름을 쓴다.
-export const F = { r: 'NanumSquareRound-Regular', sb: 'NanumSquareRound-Bold', b: 'NanumSquareRound-Bold' };
+export const F = { r: 'Pretendard-Regular', sb: 'Pretendard-SemiBold', b: 'Pretendard-Bold' };
 
 export const FONTS = {
-  [F.r]: require('../assets/fonts/NanumSquareRound-Regular.ttf'),
-  [F.b]: require('../assets/fonts/NanumSquareRound-Bold.ttf'),
+  [F.r]: require('../assets/fonts/Pretendard-Regular.otf'),
+  [F.sb]: require('../assets/fonts/Pretendard-SemiBold.otf'),
+  [F.b]: require('../assets/fonts/Pretendard-Bold.otf'),
 };
 
 export const thumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;

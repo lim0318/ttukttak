@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
-import { showConfirm, showMenu } from '../../components/dialogs';
+import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { listRecipes } from '../../db/recipes';
 import { useTabSpace } from '../../components/TabBar';
@@ -17,6 +17,7 @@ import {
   clearAll,
   clearChecked,
   listByDish,
+  listPantry,
   listShopping,
   removeDish,
   setChecked,
@@ -25,6 +26,7 @@ import {
   type ShoppingLine,
 } from '../../db/shopping';
 import { coupangSearchUrl } from '../../shared/coupang';
+import { has } from '../../shared/pantry';
 import { C, F, thumb, FS, R, S, field } from '../../theme';
 
 export default function Shopping() {
@@ -49,16 +51,6 @@ export default function Shopping() {
     setName('');
     reload();
   };
-
-  const pantry = (line: ShoppingLine) =>
-    showMenu({
-      title: line.name,
-      subtitle: '냉장고에 넣어 두면 레시피에서 담을 때 빠져요.',
-      items: [
-        { label: '늘 사야 해요', onPress: () => setPantry(db, line.name, false).then(() => setChecked(db, line.ids, false)).then(reload) },
-        { label: '집에 있어요', onPress: () => setPantry(db, line.name, true).then(() => setChecked(db, line.ids, true)).then(reload) },
-      ],
-    });
 
   const removeGroup = (group: DishGroup) =>
     showConfirm({
@@ -88,7 +80,6 @@ export default function Shopping() {
         accessibilityLabel={line.name}
         style={styles.main}
         onPress={() => setChecked(db, line.ids, !line.checked).then(reload)}
-        onLongPress={() => pantry(line)}
       >
         <Pop on={line.checked}>
           <Icon name={line.checked ? 'check-circle' : 'circle'} size={24} weight={line.checked ? 'fill' : 'regular'} color={line.checked ? C.acc : C.sub} />
@@ -113,11 +104,33 @@ export default function Shopping() {
 
   const total = lines.length;
   const bought = lines.filter(l => l.checked).length;
+  // 산 재료를 냉장고로 옮기고 장보기에서는 지운다. 냉장고에 이미 있는 재료(비슷한 이름 포함)는 다시 넣지 않는다.
+  const moveBought = async () => {
+    const names = [...new Set(lines.filter(l => l.checked).map(l => l.name))];
+    const owned = await listPantry(db);
+    const fresh = names.filter(n => !has(owned, n));
+    for (const n of fresh) await setPantry(db, n, true);
+    await clearChecked(db);
+    reload();
+    const had = names.length - fresh.length;
+    showSnack(
+      fresh.length === 0
+        ? '산 재료가 모두 냉장고에 있어서 목록에서만 지웠어요'
+        : had > 0
+          ? `재료 ${fresh.length}개를 냉장고에 넣었어요 (이미 있던 ${had}개 제외)`
+          : `재료 ${fresh.length}개를 냉장고에 넣었어요`,
+    );
+  };
   const more = () =>
     showMenu({
       title: '장보기',
       items: [
-        ...(bought > 0 ? [{ label: '산 것 삭제', icon: 'check-square' as const, onPress: () => clearChecked(db).then(reload) }] : []),
+        ...(bought > 0
+          ? [
+              { label: '구매한 것 냉장고에 넣기', icon: 'fridge' as const, onPress: moveBought },
+              { label: '구매한 것 삭제하기', icon: 'check-square' as const, onPress: () => clearChecked(db).then(reload) },
+            ]
+          : []),
         { label: '전체 삭제', icon: 'trash' as const, danger: true, onPress: removeAll },
       ],
     });

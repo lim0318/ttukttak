@@ -41,9 +41,7 @@ export default function ReportSheet({ visible, bottomInset, onClose, onSend }: P
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} bottomInset={bottomInset}>
-        <Text style={styles.title}>무엇이 이상한가요?</Text>
-        <Text style={styles.sub}>알려 주시면 확인해 볼게요.</Text>
+    <Sheet visible={visible} onClose={onClose} bottomInset={bottomInset} title="무엇이 이상한가요?" subtitle="알려 주시면 확인해 볼게요.">
         <View style={styles.options}>
           {REPORT_REASONS.map(r => (
             <Chip key={r} label={r} on={r === reason} icon={<Icon name={REASON_ICONS[r]} size={16} color={r === reason ? C.onAcc : C.icon} />} onPress={() => setReason(r)} />
@@ -65,9 +63,7 @@ export default function ReportSheet({ visible, bottomInset, onClose, onSend }: P
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
-  sub: { marginTop: 4, fontSize: FS.body, fontFamily: F.r, color: C.sub },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   input: { minHeight: 64, marginTop: 14, padding: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, fontSize: FS.body, fontFamily: F.r, color: C.ink, textAlignVertical: 'top' },
   error: { marginTop: 8, fontSize: FS.body, fontFamily: F.r, color: C.danger },
   send: { marginTop: 14 },

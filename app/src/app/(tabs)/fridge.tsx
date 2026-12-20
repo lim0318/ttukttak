@@ -7,7 +7,8 @@ import Card from '../../components/Card';
 import { useTabSpace } from '../../components/TabBar';
 import TopBar from '../../components/TopBar';
 import { listRecipes } from '../../db/recipes';
-import { listPantry, setPantry } from '../../db/shopping';
+import { clearPantry, listPantry, setPantry } from '../../db/shopping';
+import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { DICT } from '../../shared/ingredientDict';
 import { BASICS, canMake, COMMON, findIngredients, flat, has, key, missingOne, recipeIngredients } from '../../shared/pantry';
@@ -36,6 +37,28 @@ export default function Fridge() {
     put(name, true);
     setName('');
   };
+  const missingBasics = BASICS.filter(item => !has(pantry, item));
+  const menuItems = [
+    ...(missingBasics.length > 0
+      ? [{ label: '기본 양념 모두 넣기', icon: 'check-square' as const, onPress: () => missingBasics.reduce((p, item) => p.then(() => setPantry(db, item, true)), Promise.resolve()).then(reload) }]
+      : []),
+    ...(pantry.length > 0
+      ? [{
+          label: '가진 재료 모두 비우기',
+          icon: 'trash' as const,
+          danger: true,
+          onPress: () =>
+            showConfirm({
+              icon: 'trash',
+              title: '가진 재료 모두 비우기',
+              message: `냉장고의 재료 ${pantry.length}개를 모두 뺄까요?`,
+              confirmLabel: '비우기',
+              danger: true,
+              onConfirm: () => clearPantry(db).then(reload).then(() => showSnack('재료를 모두 비웠어요')),
+            }),
+        }]
+      : []),
+  ];
   const makeable = recipes.filter(r => canMake(r, pantry));
   const count = makeable.length;
   const almost = missingOne(recipes, pantry).slice(0, 5);
@@ -68,7 +91,16 @@ export default function Fridge() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="냉장고" />
+      <TopBar
+        title="냉장고"
+        right={
+          menuItems.length > 0 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={() => showMenu({ title: '냉장고', items: menuItems })}>
+              <Icon name="more" size={28} weight="bold" color={C.ink} />
+            </Pressable>
+          ) : undefined
+        }
+      />
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space }} keyboardShouldPersistTaps="handled">
         <View style={styles.search}>
           <Icon name="search" size={19} color={C.ink} />

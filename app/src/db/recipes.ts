@@ -13,6 +13,7 @@ export async function initDb(db: Db): Promise<void> {
     CREATE TABLE IF NOT EXISTS shopping (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, amount TEXT, videoId TEXT, dish TEXT, checked INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS pantry (name TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, videoId TEXT NOT NULL, stars INTEGER NOT NULL, text TEXT NOT NULL, createdAt INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS meal_plan (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, videoId TEXT NOT NULL);
   `);
 }
 
@@ -39,6 +40,7 @@ export async function deleteRecipe(db: Db, videoId: string): Promise<void> {
   await db.runAsync('DELETE FROM recipes WHERE videoId = ?', videoId);
   await db.runAsync('DELETE FROM recipe_state WHERE videoId = ?', videoId);
   await db.runAsync('DELETE FROM reviews WHERE videoId = ?', videoId);
+  await db.runAsync('DELETE FROM meal_plan WHERE videoId = ?', videoId);
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);

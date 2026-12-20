@@ -105,6 +105,8 @@ export async function clearChecked(db: Db): Promise<void> {
 export const listPantry = async (db: Db): Promise<string[]> =>
   (await db.getAllAsync<{ name: string }>('SELECT name FROM pantry ORDER BY rowid')).map(r => r.name);
 
+export const clearPantry = async (db: Db): Promise<void> => void (await db.runAsync('DELETE FROM pantry'));
+
 export async function setPantry(db: Db, name: string, on: boolean): Promise<void> {
   if (!name.trim()) return;
   // 대파와 파처럼 같은 재료로 보는 이름은 함께 뺀다.

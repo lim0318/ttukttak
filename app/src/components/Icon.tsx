@@ -1,6 +1,7 @@
 import {
   ArrowCounterClockwise,
   ArrowLeft,
+  CalendarBlank,
   Carrot,
   Clock,
   Flag,
@@ -66,6 +67,7 @@ const ICONS = {
   all: SquaresFour,
   filter: SlidersHorizontal,
   add: PlusSquare,
+  calendar: CalendarBlank,
   user: User,
   'check-circle': CheckCircle,
   circle: CircleIcon,

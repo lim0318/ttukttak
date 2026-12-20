@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
 import Shopping from '../src/app/(tabs)/shopping';
-import { clearChecked, setChecked } from '../src/db/shopping';
+import { clearChecked, listPantry, setChecked, setPantry } from '../src/db/shopping';
 
 const mockRouter = { push: jest.fn() };
 const mockDb = {};
@@ -20,7 +20,7 @@ const lines = [
   { name: '우유', amount: '750ml', dishes: ['파스타'], ids: [2], checked: false },
 ];
 jest.mock('../src/db/shopping', () => ({
-  addManual: jest.fn(), clearAll: jest.fn(), clearChecked: jest.fn(async () => {}), removeDish: jest.fn(), setChecked: jest.fn(async () => {}), setPantry: jest.fn(),
+  addManual: jest.fn(), clearAll: jest.fn(), clearChecked: jest.fn(async () => {}), removeDish: jest.fn(), setChecked: jest.fn(async () => {}), setPantry: jest.fn(), listPantry: jest.fn(async () => []),
   listShopping: jest.fn(async () => lines),
   listByDish: jest.fn(async () => [{ videoId: 'a', dish: '파스타', lines }]),
 }));
@@ -47,7 +47,25 @@ test('더보기에서 산 것 지우기와 전체 지우기를 고른다', async
   await render(<Shopping />);
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
   const menu = currentDialog() as Extract<Dialog, { kind: 'menu' }>;
-  expect(menu.items.map(b => b.label)).toEqual(['산 것 삭제', '전체 삭제']);
-  menu.items[0].onPress();
+  expect(menu.items.map(b => b.label)).toEqual(['구매한 것 냉장고에 넣기', '구매한 것 삭제하기', '전체 삭제']);
+  menu.items[1].onPress();
   expect(clearChecked).toHaveBeenCalled();
+});
+
+test('구매한 것 냉장고에 넣기는 없는 재료만 넣고 장보기에서 지운다', async () => {
+  closeDialog();
+  (clearChecked as jest.Mock).mockClear();
+  (setPantry as jest.Mock).mockClear();
+  await render(<Shopping />);
+  await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
+  const menu = currentDialog() as Extract<Dialog, { kind: 'menu' }>;
+  await menu.items[0].onPress();
+  expect(setPantry).toHaveBeenCalledWith(mockDb, '새우', true);
+  expect(clearChecked).toHaveBeenCalled();
+
+  // 냉장고에 이미 있으면 다시 넣지 않고 목록에서만 지운다.
+  (setPantry as jest.Mock).mockClear();
+  (listPantry as jest.Mock).mockResolvedValueOnce(['새우']);
+  await menu.items[0].onPress();
+  expect(setPantry).not.toHaveBeenCalled();
 });

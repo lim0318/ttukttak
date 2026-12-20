@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from './Button';
 import Icon, { type IconName } from './Icon';
-import Sheet from './Sheet';
+import DayPickerSheet from './DayPickerSheet';
+import Sheet, { SheetRow } from './Sheet';
 import { C, F, FS, R, S } from '../theme';
 
 // 앱의 모든 확인 창, 고르는 메뉴, 스낵바는 여기서 연다. 안드로이드 기본 알림창은 쓰지 않는다.
@@ -14,7 +15,8 @@ export type MenuItem = { label: string; icon?: IconName; danger?: boolean; onPre
 export type Dialog =
   | { kind: 'menu'; title: string; subtitle?: string; photo?: string; items: MenuItem[] }
   | { kind: 'confirm'; icon: IconName; title: string; message?: string; confirmLabel: string; danger?: boolean; onConfirm: () => void }
-  | { kind: 'info'; icon: IconName; title: string; message?: string };
+  | { kind: 'info'; icon: IconName; title: string; message?: string }
+  | { kind: 'days'; title: string; subtitle?: string; marked: string[]; onConfirm: (days: string[]) => void | Promise<void> };
 
 export type Snack = { id: number; text: string; action?: { label: string; onPress: () => void } };
 
@@ -42,6 +44,7 @@ export const closeDialog = () => {
 };
 export const showMenu = (d: Omit<Extract<Dialog, { kind: 'menu' }>, 'kind'>) => open({ kind: 'menu', ...d });
 export const showConfirm = (d: Omit<Extract<Dialog, { kind: 'confirm' }>, 'kind'>) => open({ kind: 'confirm', ...d });
+export const showDays = (d: Omit<Extract<Dialog, { kind: 'days' }>, 'kind'>) => open({ kind: 'days', ...d });
 export const showInfo = (d: Omit<Extract<Dialog, { kind: 'info' }>, 'kind'>) => open({ kind: 'info', ...d });
 
 export const SNACK_MS = 2500;
@@ -68,20 +71,16 @@ function Menu({ d }: { d: Extract<Dialog, { kind: 'menu' }> }) {
   const normal = d.items.filter(i => !i.danger);
   const danger = d.items.filter(i => i.danger);
   const row = (item: MenuItem) => (
-    <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={item.label} style={styles.item} onPress={() => pick(item)}>
-      {item.icon ? <Icon name={item.icon} size={22} color={item.danger ? C.danger : C.icon} /> : null}
-      <Text style={[styles.itemLabel, item.danger && styles.danger]}>{item.label}</Text>
-    </Pressable>
+    <SheetRow
+      key={item.label}
+      label={item.label}
+      danger={item.danger}
+      icon={item.icon ? <Icon name={item.icon} size={22} color={item.danger ? C.danger : C.icon} /> : undefined}
+      onPress={() => pick(item)}
+    />
   );
   return (
-    <Sheet visible onClose={closeDialog} bottomInset={bottom}>
-      <View style={styles.head}>
-        {d.photo ? <Image accessibilityIgnoresInvertColors source={{ uri: d.photo }} style={styles.photo} /> : null}
-        <View style={styles.flex}>
-          <Text numberOfLines={1} style={styles.title}>{d.title}</Text>
-          {d.subtitle ? <Text numberOfLines={1} style={styles.sub}>{d.subtitle}</Text> : null}
-        </View>
-      </View>
+    <Sheet visible onClose={closeDialog} bottomInset={bottom} title={d.title} subtitle={d.subtitle} photo={d.photo}>
       {normal.map(row)}
       {danger.length > 0 && normal.length > 0 ? <View style={styles.gap} /> : null}
       {danger.map(row)}
@@ -89,7 +88,24 @@ function Menu({ d }: { d: Extract<Dialog, { kind: 'menu' }> }) {
   );
 }
 
-function Box({ d }: { d: Exclude<Dialog, { kind: 'menu' }> }) {
+function Days({ d }: { d: Extract<Dialog, { kind: 'days' }> }) {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <DayPickerSheet
+      title={d.title}
+      subtitle={d.subtitle}
+      marked={d.marked}
+      bottomInset={bottom}
+      onClose={closeDialog}
+      onConfirm={days => {
+        closeDialog();
+        d.onConfirm(days);
+      }}
+    />
+  );
+}
+
+function Box({ d }: { d: Extract<Dialog, { kind: 'confirm' | 'info' }> }) {
   const danger = d.kind === 'confirm' && d.danger;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={closeDialog}>
@@ -153,7 +169,7 @@ export default function DialogHost() {
   const s = useStore(currentSnack);
   return (
     <>
-      {d?.kind === 'menu' ? <Menu d={d} /> : d ? <Box d={d} /> : null}
+      {d?.kind === 'menu' ? <Menu d={d} /> : d?.kind === 'days' ? <Days d={d} /> : d ? <Box d={d} /> : null}
       {s ? <SnackBar key={s.id} s={s} /> : null}
     </>
   );
@@ -161,13 +177,6 @@ export default function DialogHost() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, marginBottom: 4, borderBottomWidth: 1, borderBottomColor: C.line },
-  photo: { width: 44, height: 44, borderRadius: R.sm, backgroundColor: C.band },
-  title: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
-  sub: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52 },
-  itemLabel: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  danger: { color: C.danger },
   gap: { height: 8, marginHorizontal: -16, marginVertical: 6, backgroundColor: C.band },
   backdrop: { flex: 1, justifyContent: 'center', padding: 28, backgroundColor: C.scrim },
   box: { padding: 20, gap: 6, alignItems: 'center', borderRadius: R.lg, backgroundColor: C.bg },

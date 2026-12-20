@@ -28,6 +28,7 @@ import { FadeImage, Pop } from '../../components/motion';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Notice from '../../components/Notice';
+import { openAddToPlan } from '../../components/addToPlan';
 import ReportSheet from '../../components/ReportSheet';
 import { sendReport } from '../../api/search';
 import { fetchPreview } from '../../api/analyze';
@@ -183,6 +184,7 @@ export default function RecipeScreen() {
   };
 
   const items = [
+    ...(preview ? [] : [{ label: '메뉴에 넣기', icon: 'calendar' as const, onPress: () => openAddToPlan(db, recipe) }]),
     ...(preview ? [] : [{ label: '내용 고치기', icon: 'pencil' as const, onPress: toggleEdit }]),
     ...(!preview && isEdited(recipe) ? [{ label: '원본으로 되돌리기', icon: 'undo' as const, onPress: undo }] : []),
     { label: '이상해요', icon: 'flag' as const, onPress: () => setReporting(true) },

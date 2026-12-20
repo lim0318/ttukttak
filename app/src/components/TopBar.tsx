@@ -42,11 +42,11 @@ export default function TopBar({ title, sub, right, back }: Props) {
 const styles = StyleSheet.create({
   bump: { alignSelf: 'flex-start' },
   back: { marginRight: -2 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
   // 탭 화면은 오른쪽 아이콘이 있어도 제목이 늘 같은 높이에 있게 위에 맞춘다.
   top: { alignItems: 'flex-start' },
   text: { flex: 1 },
   right: { alignSelf: 'flex-start', marginTop: 2 },
-  title: { fontSize: FS.head, fontFamily: F.b, color: C.ink },
+  title: { fontSize: FS.display - 2, letterSpacing: -0.3, fontFamily: F.b, color: C.ink },
   sub: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
 });
