@@ -10,6 +10,7 @@ import { cuisineOf } from '../src/shared/category';
 import { validateAnalysis, type Recipe } from '../src/shared/recipe';
 
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 function memoryDb(): Db {
   const db = new DatabaseSync(':memory:');
@@ -91,7 +92,8 @@ test('요리 화면의 속도 버튼', async () => {
   const onRate = jest.fn();
   const recipe = { ...make('a'), steps: [{ text: '썬다', ingredients: [], startSec: 1, endSec: 2 }] };
   await render(<CookView recipe={recipe} onChange={() => {}} rate={1} onRate={onRate} />);
-  expect(screen.getByRole('button', { name: '1배속' })).toBeSelected();
-  await fireEvent.press(screen.getByRole('button', { name: '0.75배속' }));
+  await fireEvent.press(screen.getByRole('button', { name: '재생 속도 1배' }));
+  expect(screen.getByRole('button', { name: '1배' })).toBeSelected();
+  await fireEvent.press(screen.getByRole('button', { name: '0.75배' }));
   expect(onRate).toHaveBeenCalledWith(0.75);
 });

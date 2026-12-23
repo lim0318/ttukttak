@@ -1,13 +1,15 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
-import Card from '../../components/Card';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { listRecipes } from '../../db/recipes';
 import { useTabSpace } from '../../components/TabBar';
+import { useKeyboardShown } from '../../components/useKeyboardShown';
+import { setFooter } from '../../flow/footer';
 import { channelLabel } from '../../shared/channel';
 import TopBar from '../../components/TopBar';
 import Segmented from '../../components/Segmented';
@@ -20,19 +22,27 @@ import {
   listPantry,
   listShopping,
   removeDish,
+  removeLines,
+  restoreLines,
   setChecked,
   setPantry,
   type DishGroup,
   type ShoppingLine,
 } from '../../db/shopping';
 import { coupangSearchUrl } from '../../shared/coupang';
+import { eul, eulOf } from '../../shared/josa';
 import { has } from '../../shared/pantry';
 import { C, F, thumb, FS, R, S, field } from '../../theme';
+
+/** 고정 버튼(48)과 위아래 틈만큼 목록 아래를 더 비운다 */
+const FOOTER_SPACE = 60;
 
 export default function Shopping() {
   const db = useSQLiteContext();
   const router = useRouter();
   const space = useTabSpace();
+  const { bottom } = useSafeAreaInsets();
+  const typing = useKeyboardShown();
   const [lines, setLines] = useState<ShoppingLine[]>([]);
   const [groups, setGroups] = useState<DishGroup[]>([]);
   const [view, setView] = useState('요리별');
@@ -54,9 +64,8 @@ export default function Shopping() {
 
   const removeGroup = (group: DishGroup) =>
     showConfirm({
-      icon: 'trash',
-      title: group.dish,
-      message: '이 묶음을 장보기에서 뺄까요?',
+      title: `"${group.dish}"${eulOf(group.dish)} 뺄까요?`,
+      message: `이 묶음의 재료 ${group.lines.length}개를 장보기에서 빼요.`,
       confirmLabel: '빼기',
       danger: true,
       onConfirm: () => removeDish(db, group.videoId).then(reload),
@@ -64,12 +73,41 @@ export default function Shopping() {
 
   const removeAll = () =>
     showConfirm({
-      icon: 'trash',
-      title: '전체 삭제',
-      message: '장보기 목록을 모두 지울까요?',
+      title: '장보기를 모두 삭제할까요?',
+      message: `담은 재료 ${lines.length}개가 삭제돼요.`,
       confirmLabel: '삭제',
       danger: true,
       onConfirm: () => clearAll(db).then(reload),
+    });
+
+  // 재료 하나만 손보기. 뺀 것은 스낵바에서 되돌릴 수 있다.
+  const take = async (line: ShoppingLine, text: string, undo?: () => Promise<void>) => {
+    const rows = await removeLines(db, line.ids);
+    reload();
+    showSnack(text, {
+      label: '되돌리기',
+      onPress: async () => {
+        await undo?.();
+        await restoreLines(db, rows);
+        reload();
+      },
+    });
+  };
+  const haveIt = async (line: ShoppingLine) => {
+    // 이미 있던 것(비슷한 이름 포함)은 냉장고를 건드리지 않는다.
+    if (has(await listPantry(db), line.name)) return take(line, `${eul(line.name)} 목록에서 뺐어요`);
+    await setPantry(db, line.name, true);
+    return take(line, `${eul(line.name)} 냉장고에 넣었어요`, () => setPantry(db, line.name, false));
+  };
+  const lineMenu = (line: ShoppingLine) =>
+    showMenu({
+      title: line.name,
+      subtitle: [line.dishes.join(', '), line.amount].filter(Boolean).join(' · ') || undefined,
+      items: [
+        { label: '냉장고에 있어요', icon: 'fridge', onPress: () => haveIt(line) },
+        { label: '쿠팡에서 찾기', icon: 'external', onPress: () => Linking.openURL(coupangSearchUrl(line.name)) },
+        { label: '이 재료 빼기', icon: 'trash', danger: true, onPress: () => take(line, `${eul(line.name)} 뺐어요`) },
+      ],
     });
 
   const row = (line: ShoppingLine, showDishes: boolean) => (
@@ -78,11 +116,13 @@ export default function Shopping() {
         accessibilityRole="checkbox"
         accessibilityState={{ checked: line.checked }}
         accessibilityLabel={line.name}
+        accessibilityHint="길게 누르면 빼거나 냉장고로 옮겨요"
         style={styles.main}
         onPress={() => setChecked(db, line.ids, !line.checked).then(reload)}
+        onLongPress={() => lineMenu(line)}
       >
         <Pop on={line.checked}>
-          <Icon name={line.checked ? 'check-circle' : 'circle'} size={24} weight={line.checked ? 'fill' : 'regular'} color={line.checked ? C.acc : C.sub} />
+          <View style={[styles.box, line.checked && styles.boxOn]}>{line.checked ? <Icon name="check" size={14} weight="bold" color={C.onAcc} /> : null}</View>
         </Pop>
         <View style={styles.flex}>
           <Text style={[styles.name, line.checked && styles.done]}>{line.name}</Text>
@@ -97,7 +137,8 @@ export default function Shopping() {
         style={styles.shop}
         onPress={() => Linking.openURL(coupangSearchUrl(line.name))}
       >
-        <Icon name="cart" size={20} color={C.sub} />
+        <Text style={styles.shopText}>쿠팡</Text>
+        <Icon name="external" size={13} color={C.sub} />
       </Pressable>
     </View>
   );
@@ -112,15 +153,20 @@ export default function Shopping() {
     for (const n of fresh) await setPantry(db, n, true);
     await clearChecked(db);
     reload();
-    const had = names.length - fresh.length;
     showSnack(
       fresh.length === 0
-        ? '산 재료가 모두 냉장고에 있어서 목록에서만 지웠어요'
-        : had > 0
-          ? `재료 ${fresh.length}개를 냉장고에 넣었어요 (이미 있던 ${had}개 제외)`
-          : `재료 ${fresh.length}개를 냉장고에 넣었어요`,
+        ? '이미 냉장고에 있어 목록에서 뺐어요'
+        : `재료 ${fresh.length}개를 냉장고에 넣었어요`,
     );
   };
+  // 산 것이 있으면 냉장고로 옮기는 버튼을 막대 위에 고정한다. 글자를 치는 동안에는 숨긴다.
+  const footer = bought > 0 && !typing;
+  useFocusEffect(
+    useCallback(() => {
+      setFooter(footer);
+      return () => setFooter(false);
+    }, [footer]),
+  );
   const more = () =>
     showMenu({
       title: '장보기',
@@ -139,7 +185,7 @@ export default function Shopping() {
     <View style={styles.screen}>
       <TopBar
         title="장보기"
-        sub={total > 0 ? `${total}개 중 ${bought}개 샀어요` : undefined}
+        sub={total > 0 ? `${total}개 중 ${bought}개 샀어요` : '담은 재료 없음'}
         right={
           total > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
@@ -149,7 +195,7 @@ export default function Shopping() {
         }
       />
       {total > 0 && <ProgressBar ratio={bought / total} color={C.accent} track={C.line} style={styles.progress} />}
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space + (footer ? FOOTER_SPACE : 0) }} keyboardShouldPersistTaps="handled">
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
@@ -172,7 +218,7 @@ export default function Shopping() {
           </View>
         )}
         {view === '합쳐 보기' ? (
-          total > 0 && <Card>{lines.map(line => row(line, true))}</Card>
+          total > 0 && <View style={styles.group}>{lines.map(line => row(line, true))}</View>
         ) : (
           groups.map((group, gi) => {
             const done = group.lines.filter(l => l.checked).length;
@@ -199,6 +245,11 @@ export default function Shopping() {
           })
         )}
       </ScrollView>
+      {footer && (
+        <View style={[styles.footer, { bottom: bottom + 76 }]}>
+          <Button title={`산 것 ${bought}개 냉장고에 넣기`} onPress={moveBought} />
+        </View>
+      )}
     </View>
   );
 }
@@ -207,13 +258,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
   emptyBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },
   empty: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
-  emptyIcon: { width: 32, height: 32, borderRadius: R.sm, backgroundColor: C.bg, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  emptyIcon: { alignItems: 'center', justifyContent: 'center' },
   progress: { marginHorizontal: S.page, marginBottom: 12 },
   addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: S.page, marginBottom: 10 },
   input: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, ...field, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  // 요리 묶음은 박스 없이 굵은 띠로만 나눈다.
+  // 요리 묶음은 박스 없이 가는 선으로만 나눈다.
   group: { marginHorizontal: S.page },
-  divider: { height: 8, backgroundColor: C.band, marginTop: 6, marginBottom: 14 },
+  divider: { height: 1, backgroundColor: C.line, marginHorizontal: S.page, marginTop: 6, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.band },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
@@ -221,7 +272,11 @@ const styles = StyleSheet.create({
   amount: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
   done: { textDecorationLine: 'line-through', opacity: 0.4 },
   dishes: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  shop: { paddingLeft: 4 },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6, paddingVertical: 2 },
+  shopText: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
+  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: C.grip, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { borderColor: C.ink, backgroundColor: C.ink },
+  footer: { position: 'absolute', left: S.page, right: S.page },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 },
   groupPhoto: { width: 34, height: 34, borderRadius: R.sm, backgroundColor: C.band },
   groupName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },

@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>뚝딱 · 분위기 세 가지</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:P;font-weight:400;src:url(../../app/assets/fonts/Pretendard-Regular.otf)}@font-face{font-family:P;font-weight:700;src:url(../../app/assets/fonts/Pretendard-Bold.otf)}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:P,'Malgun Gothic',sans-serif;background:#d9d9d6;padding:28px;color:#18181b}
+h1{font-size:22px}section{margin-top:32px}h2{font-size:18px}section>p{font-size:14px;color:#444;margin:4px 0 12px;max-width:740px}
+.row{display:flex;gap:24px;flex-wrap:wrap}.ph{width:360px;height:760px;border-radius:30px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.body{flex:1;overflow:auto;scrollbar-width:none}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.nav{display:flex;justify-content:space-around;padding:12px 0 18px;flex:none;font-size:13px}.line{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+
+.a{background:#fff;color:#1d1a17}.a .top{background:#e33a24;color:#fff;padding:36px 18px 14px}.a h3{font:40px 'Black Han Sans'}.a .tabs{display:flex;gap:16px;margin-top:10px;font:19px 'Black Han Sans';white-space:nowrap;overflow:hidden}.a .tabs b{font-weight:400;background:#ffd23f;color:#1d1a17;padding:0 7px}.a .tabs span{opacity:.85}
+.a .dish{padding:14px 18px 0}.a .dish img{border:3px solid #1d1a17}.a .name{font:28px 'Black Han Sans';margin-top:8px}.a .by{font-size:13px;color:#6b625a;padding-bottom:6px;border-bottom:3px double #1d1a17}.a .add{margin:14px 18px;background:#1d1a17;color:#ffd23f;text-align:center;padding:14px;font:21px 'Black Han Sans'}
+.a .nav{border-top:3px solid #1d1a17;font:16px 'Black Han Sans'}.a .nav b{color:#e33a24;font-weight:400}
+.a .ing{display:flex;align-items:baseline;gap:6px;padding:9px 18px;font-size:17px;font-weight:700}.a .ing i{flex:1;border-bottom:3px dotted #bbb}.a .sh{margin:14px 18px 4px;font:23px 'Black Han Sans';border-bottom:3px solid #e33a24}.a .go{margin:10px 14px 16px;background:#e33a24;color:#fff;text-align:center;padding:15px;font:25px 'Black Han Sans';flex:none}
+
+.b{background:#f7f5ee repeating-linear-gradient(transparent 0 31px,#c9d9e8 31px 32px);font-family:Gaegu;color:#2b2a33}.b .top{padding:36px 20px 6px}.b h3{font-size:36px;line-height:40px}.b .tabs{display:flex;gap:14px;font-size:21px;margin-top:6px;white-space:nowrap;overflow:hidden}.b .tabs b{background:linear-gradient(transparent 55%,#ffe45c 55%)}
+.b .dish{margin:18px 28px 22px;background:#fff;padding:9px 9px 8px;box-shadow:0 3px 9px #0003;position:relative;transform:rotate(-1.4deg)}.b .dish:nth-child(even){transform:rotate(1.3deg)}.b .dish:before{content:'';position:absolute;width:86px;height:24px;background:#f2a7a0b0;top:-12px;left:110px;transform:rotate(-3deg)}.b .name{font-size:29px;font-weight:700;margin-top:4px}.b .by{font-size:18px;color:#66636f}
+.b .add{margin:0 28px 20px;border:2px dashed #2b2a33;text-align:center;font-size:24px;padding:8px;background:#f7f5ee}.b .nav{background:#f7f5ee;border-top:2px solid #2b2a33;font-size:20px}.b .nav b{background:#ffe45c;padding:0 8px}
+.b .ing{display:flex;gap:10px;padding:0 24px;height:32px;line-height:32px;font-size:23px}.b .ing span:last-child{margin-left:auto}.b .sh{margin:8px 24px 0;font-size:28px;font-weight:700;color:#c23b32}.b .go{margin:10px 20px 18px;flex:none;background:#2b2a33;color:#fff;text-align:center;font-size:29px;padding:8px;border-radius:40% 6% 40% 6%/12% 45% 12% 45%}
+
+.c{background:#173f8f;color:#fff}.c .top{padding:36px 14px 10px}.c h3,.c .name,.c .sh,.c .go{font-family:'Do Hyeon';font-weight:400}.c h3{font-size:34px;color:#ffe500;-webkit-text-stroke:6px #111;paint-order:stroke fill}.c .tabs{display:flex;gap:8px;margin-top:10px;white-space:nowrap;overflow:hidden;font:17px 'Do Hyeon'}.c .tabs>*{border:2px solid #fff;border-radius:20px;padding:3px 12px;font-weight:400}.c .tabs b{background:#fff;color:#173f8f}
+.c .dish{margin:4px 0 20px;position:relative}.c .name{display:inline-block;background:#ffe500;color:#111;font-size:27px;padding:3px 12px;margin:-18px 0 0 14px;position:relative;transform:rotate(-2deg);border:3px solid #111}.c .by{font-size:13px;color:#c5d4f7;padding:6px 16px 0}.c .add{margin:0 14px 16px;background:#ff4d3d;border:3px solid #111;text-align:center;font:22px 'Do Hyeon';padding:11px;border-radius:12px}
+.c .nav{background:#111;font:16px 'Do Hyeon'}.c .nav b{color:#ffe500;font-weight:400}.c .sh{margin:16px 14px 8px;font-size:23px;color:#ffe500}.c .box{margin:0 12px;background:#fff;color:#111;border:3px solid #111;border-radius:14px;padding:4px 14px}.c .ing{display:flex;justify-content:space-between;padding:9px 0;font-size:17px;font-weight:700;border-bottom:1px solid #ddd}.c .go{margin:10px 12px;flex:none;background:#ffe500;color:#111;border:3px solid #111;border-radius:12px;text-align:center;font-size:26px;padding:12px}
+</style><h1>뚝딱 분위기 세 가지</h1><p style="margin-top:4px;font-size:14px">왼쪽이 홈, 오른쪽이 레시피 화면이에요. 마음에 드는 쪽을 골라 주세요. 앱은 아직 그대로예요.</p><div id="root"></div>
+<script>
+var T=function(id){return '<img src="https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg">'};
+var D=[['mw7pftQHqlQ','두부조림','정호영의 오늘도 요리'],['rzdmyb17uSE','김치볶음밥','임성근 임짱TV'],['z9HEpeboXYk','목살덮밥','1분요리 뚝딱이형']];
+var I=[['두부','1모'],['식용유','2큰술'],['다진 마늘','1큰술'],['고춧가루','3큰술'],['간장','3큰술'],['대파','1대'],['양파','반 개'],['설탕','1큰술']];
+var S=[['a','1. 분식집 메뉴판','빨강 간판, 굵은 글자, 점선 차림표. 가장 또렷하고 읽기 쉬워서 이걸 추천해요.','뚝딱'],['b','2. 손글씨 레시피 노트','줄 공책에 사진을 테이프로 붙인 느낌. 정겹지만 손글씨라 요리 중에는 덜 또렷해요.','오늘 뭐 해 먹지'],['c','3. 요리 예능 자막','방송 자막처럼 노랑 딱지와 파랑 바탕. 가장 튀지만 유튜브 썸네일과 경쟁해요.','뚝딱 요리']];
+document.getElementById('root').innerHTML=S.map(function(s){
+var tabs='<div class="tabs"><b>전체</b><span>관심</span><span>밥</span><span>면</span><span>국·찌개</span><span>반찬</span></div>';
+var nav='<div class="nav"><b>홈</b><span>냉장고</span><span>메뉴</span><span>장보기</span><span>내 정보</span></div>';
+var home='<div class="ph '+s[0]+'"><div class="body"><div class="top"><h3>'+s[3]+'</h3>'+tabs+'</div>'+D.map(function(d){return '<div class="dish">'+T(d[0])+'<div class="name">'+d[1]+'</div><div class="by">'+d[2]+'</div></div>'}).join('')+'<div class="add">+ 레시피 추가</div></div>'+nav+'</div>';
+var ing=I.map(function(x){return '<div class="ing"><span>'+x[0]+'</span>'+(s[0]=='a'?'<i></i>':'')+'<span>'+x[1]+'</span></div>'}).join('');
+var rec='<div class="ph '+s[0]+'"><div class="body" style="padding-top:34px"><div class="dish">'+T(D[0][0])+'<div class="name">두부조림</div><div class="by">정호영의 오늘도 요리, 원본 영상 보기</div></div><div class="sh">재료 (1배)</div>'+(s[0]=='c'?'<div class="box">'+ing+'</div>':ing)+'</div><div class="go">요리 시작</div></div>';
+return '<section><h2>'+s[1]+'</h2><p>'+s[2]+'</p><div class="row">'+home+rec+'</div></section>'}).join('');
+</script></html>

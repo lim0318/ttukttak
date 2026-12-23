@@ -2,7 +2,7 @@ import type { PopularItem } from '../api/call';
 import type { Recipe } from '../shared/recipe';
 import { displayName } from '../shared/title';
 
-export const SORTS = ['최근 추가', '최근 본', '별점 높은 순', '이름 순'] as const;
+export const SORTS = ['최근 추가', '최근 본', '별점순', '이름순'] as const;
 export const RATINGS = ['전체', '4점 이상', '후기 없음'] as const;
 
 export type Filters = {
@@ -34,12 +34,12 @@ export function filterAndSort(recipes: Recipe[], f: Filters, { ratings, viewedAt
   const index = new Map(kept.map((r, n) => [r.videoId, n]));
   const by = (a: Recipe, b: Recipe, diff: number) => diff || index.get(a.videoId)! - index.get(b.videoId)!;
   if (f.sort === '최근 본') return [...kept].sort((a, b) => by(a, b, (viewedAt[b.videoId] ?? 0) - (viewedAt[a.videoId] ?? 0)));
-  if (f.sort === '별점 높은 순') return [...kept].sort((a, b) => by(a, b, (ratings[b.videoId] ?? 0) - (ratings[a.videoId] ?? 0)));
-  if (f.sort === '이름 순') return [...kept].sort((a, b) => by(a, b, displayName(a).localeCompare(displayName(b), 'ko')));
+  if (f.sort === '별점순') return [...kept].sort((a, b) => by(a, b, (ratings[b.videoId] ?? 0) - (ratings[a.videoId] ?? 0)));
+  if (f.sort === '이름순') return [...kept].sort((a, b) => by(a, b, displayName(a).localeCompare(displayName(b), 'ko')));
   return kept;
 }
 
-export const HOT_SORTS = ['인기순', '별점 높은 순', '많이 담은 순'] as const;
+export const HOT_SORTS = ['인기순', '별점순', '담은 순'] as const;
 export const HOT_RATINGS = ['전체', '4점 이상'] as const;
 
 /** 인기 요리 모드의 필터. 나라는 홈과 같이 따로 둔다. */
@@ -64,7 +64,7 @@ export function filterPopular(items: PopularItem[], f: HotFilters, cuisine = '�
   );
   const index = new Map(kept.map((i, n) => [i.videoId, n]));
   const by = (a: PopularItem, b: PopularItem, diff: number) => diff || index.get(a.videoId)! - index.get(b.videoId)!;
-  if (f.sort === '별점 높은 순') return [...kept].sort((a, b) => by(a, b, (b.ratingCount ? b.ratingAvg : 0) - (a.ratingCount ? a.ratingAvg : 0)));
-  if (f.sort === '많이 담은 순') return [...kept].sort((a, b) => by(a, b, b.saves - a.saves));
+  if (f.sort === '별점순') return [...kept].sort((a, b) => by(a, b, (b.ratingCount ? b.ratingAvg : 0) - (a.ratingCount ? a.ratingAvg : 0)));
+  if (f.sort === '담은 순') return [...kept].sort((a, b) => by(a, b, b.saves - a.saves));
   return kept;
 }

@@ -1,6 +1,7 @@
 import {
   ArrowCounterClockwise,
   ArrowLeft,
+  ArrowSquareOut,
   CalendarBlank,
   Carrot,
   Clock,
@@ -74,6 +75,7 @@ const ICONS = {
   'check-square': CheckSquare,
   square: Square,
   back: ArrowLeft,
+  external: ArrowSquareOut,
   chat: ChatCircleDots,
   drop: Drop,
   leaf: Leaf,

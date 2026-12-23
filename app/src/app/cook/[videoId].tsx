@@ -1,7 +1,8 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
+import { StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CookView from '../../components/CookView';
 import { getSettings, getState, setSetting, type Settings } from '../../db/meta';
@@ -9,11 +10,12 @@ import { getRecipe, saveRecipe } from '../../db/recipes';
 import { recallPreview } from '../../flow/previewCache';
 import { servingFactor } from '../../shared/amount';
 import type { Recipe } from '../../shared/recipe';
-import { C } from '../../theme';
+import { DARK } from '../../theme';
 
 export default function Cook() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
   const db = useSQLiteContext();
+  const router = useRouter();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [previewOnly, setPreviewOnly] = useState(false);
   const [options, setOptions] = useState<(Settings & { servings?: number }) | null>(null);
@@ -44,10 +46,13 @@ export default function Cook() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: DARK.bg }} edges={['top', 'bottom']}>
+      <StatusBar barStyle="light-content" />
       <CookView
+        onClose={() => router.back()}
         recipe={recipe}
         onChange={change}
+        onFinish={() => router.replace(`/done/${videoId}`)}
         factor={servingFactor(recipe.servings, options.servings)}
         loop={options.autoLoop}
         fontScale={options.fontScale}

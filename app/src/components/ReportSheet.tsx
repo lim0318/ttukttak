@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Icon, { type IconName } from './Icon';
 import Sheet from './Sheet';
 import Button from './Button';
 import Chip from './Chip';
 import { C, F, FS, R } from '../theme';
+import MultilineInput from './MultilineInput';
 
 export const REPORT_REASONS = ['재료가 달라요', '분량이 달라요', '순서·시간이 달라요', '요리 영상이 아니에요', '기타'] as const;
 
@@ -24,7 +25,7 @@ type Props = {
   onSend: (reason: string) => Promise<boolean>;
 };
 
-// 아래에서 올라오는 "이상해요" 창
+// 아래에서 올라오는 "틀린 곳 알리기" 창
 export default function ReportSheet({ visible, bottomInset, onClose, onSend }: Props) {
   const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
   const [detail, setDetail] = useState('');
@@ -41,20 +42,19 @@ export default function ReportSheet({ visible, bottomInset, onClose, onSend }: P
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} bottomInset={bottomInset} title="무엇이 이상한가요?" subtitle="알려 주시면 확인해 볼게요.">
+    <Sheet visible={visible} onClose={onClose} bottomInset={bottomInset} title="어디가 틀렸나요?" subtitle="알려 주시면 확인해 볼게요.">
         <View style={styles.options}>
           {REPORT_REASONS.map(r => (
             <Chip key={r} label={r} on={r === reason} icon={<Icon name={REASON_ICONS[r]} size={16} color={r === reason ? C.onAcc : C.icon} />} onPress={() => setReason(r)} />
           ))}
         </View>
-        <TextInput
+        <MultilineInput
           style={styles.input}
           placeholder="자세히 적어 주세요 (선택)"
           placeholderTextColor={C.sub}
           value={detail}
           onChangeText={setDetail}
           maxLength={150}
-          multiline
         />
         {state === 'failed' && <Text style={styles.error}>보내지 못했어요. 잠시 후 다시 해 주세요.</Text>}
         <Button title="보내기" onPress={send} disabled={state === 'sending'} style={styles.send} />
@@ -64,7 +64,7 @@ export default function ReportSheet({ visible, bottomInset, onClose, onSend }: P
 
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  input: { minHeight: 64, marginTop: 14, padding: 12, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, fontSize: FS.body, fontFamily: F.r, color: C.ink, textAlignVertical: 'top' },
+  input: { minHeight: 64, marginTop: 14, padding: 12, borderRadius: R.md, backgroundColor: C.soft, fontSize: FS.body, fontFamily: F.r, color: C.ink, textAlignVertical: 'top' },
   error: { marginTop: 8, fontSize: FS.body, fontFamily: F.r, color: C.danger },
   send: { marginTop: 14 },
 });

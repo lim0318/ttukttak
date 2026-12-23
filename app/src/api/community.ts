@@ -1,14 +1,31 @@
-import { callPopular, callRate, callSaved, type PopularItem } from './call';
+import { callPopular, callRate, callRatings, callSaved, type PopularItem } from './call';
 
 export type { PopularItem };
 
-/** 인기 요리. 실패하면 빈 목록(줄이 안 보일 뿐이다). */
-export async function fetchPopular(call: typeof callPopular = callPopular): Promise<PopularItem[]> {
+/** 인기 요리. 실패하면 null 이다("아직 없어요"와 구별한다). */
+export async function fetchPopular(call: typeof callPopular = callPopular): Promise<PopularItem[] | null> {
   try {
     const r = await call();
-    return r.ok && r.items ? r.items : [];
+    return r.ok && r.items ? r.items : null;
   } catch {
-    return [];
+    return null;
+  }
+}
+
+export type ServerRating = { ratingAvg: number; ratingCount: number };
+
+/** 영상들의 전체 평점. 서버는 한 번에 100개까지 받는다. 실패하면 null 이다. */
+export async function fetchRatings(videoIds: string[], call: typeof callRatings = callRatings): Promise<Record<string, ServerRating> | null> {
+  const found: Record<string, ServerRating> = {};
+  try {
+    for (let n = 0; n < videoIds.length; n += 100) {
+      const r = await call(videoIds.slice(n, n + 100));
+      if (!r.ok || !r.items) return null;
+      for (const [id, { avg, count }] of Object.entries(r.items)) found[id] = { ratingAvg: avg, ratingCount: count };
+    }
+    return found;
+  } catch {
+    return null;
   }
 }
 

@@ -6,11 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { adminDetail, adminEdit, adminRemove, adminVerify, type Detail } from '../../api/admin';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
-import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
+import { showConfirm, showInfo, showMenu, showSnack } from '../../components/dialogs';
 import IconButton from '../../components/IconButton';
 import Tag from '../../components/Tag';
 import { deleteRecipe } from '../../db/recipes';
 import { C, F, FS, R, S, thumb } from '../../theme';
+import MultilineInput from '../../components/MultilineInput';
 
 type Draft = { dishName: string; ingredients: { name: string; amount?: string }[]; steps: { text: string; startSec: string; endSec: string }[] };
 const whole = (s: string): number => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
@@ -59,17 +60,17 @@ export default function AdminDetail() {
   const verify = async () => done((await adminVerify(videoId, !d.verified)) ? (d.verified ? '확인 표시를 내렸어요' : '확인됨으로 표시했어요') : '실패했어요');
   const save = async () => {
     const bad = draft.steps.findIndex(s => !(whole(s.startSec) < whole(s.endSec)) || whole(s.endSec) > (d.recipe!.durationSec ?? Infinity));
-    if (bad >= 0) return showSnack(`${bad + 1}단계의 시작·끝 시간이 맞지 않아요. 시작은 끝보다 작고, 끝은 영상 길이(${d.recipe!.durationSec ?? '?'}초) 안이어야 해요.`);
+    // 긴 안내는 지나가는 스낵바 대신 닫을 때까지 남는 창으로 띄운다.
+    if (bad >= 0) return showInfo({ title: `${bad + 1}단계의 시간이 맞지 않아요`, message: `끝은 시작 뒤, ${d.recipe!.durationSec ?? '?'}초 안이어야 해요.` });
     const r = await adminEdit(videoId, {
       dishName: draft.dishName,
       ingredients: draft.ingredients,
       steps: d.recipe!.steps.map((s, n) => ({ ...s, text: draft.steps[n].text, startSec: whole(draft.steps[n].startSec), endSec: whole(draft.steps[n].endSec) })),
     });
-    done(r === 'ok' ? '고쳤어요' : '저장하지 못했어요. 비어 있는 칸이 있는지 확인해 주세요.');
+    done(r === 'ok' ? '수정했어요' : '저장 못 했어요. 빈 칸을 확인해 주세요.');
   };
   const remove = () =>
     showConfirm({
-      icon: 'trash',
       title: '서버에서 삭제할까요?',
       message: '사용자 폰에 있는 복사본은 그대로예요.',
       confirmLabel: '삭제',
@@ -79,9 +80,8 @@ export default function AdminDetail() {
   // 지우고 운영자 폰에서 다시 가져온다. 새 분석이라 운영자 계정의 하루 횟수와 비용이 든다.
   const reanalyze = () =>
     showConfirm({
-      icon: 'undo',
       title: '다시 분석할까요?',
-      message: '서버의 레시피와 이 폰에 저장된 복사본을 지우고 새로 가져와요. 후기와 요리 상태도 함께 지워져요. 분석 비용이 들어요.',
+      message: '후기까지 삭제되고, 분석 비용이 들어요.',
       confirmLabel: '다시 분석',
       onConfirm: async () => {
         if (!(await adminRemove(videoId))) return showSnack('실패했어요');
@@ -123,29 +123,29 @@ export default function AdminDetail() {
         </View>
 
         {d.reports.length > 0 && (
-          <Card title={`신고 ${d.reportCount}건`}>
+          <Card plain title={`신고 ${d.reportCount}건`}>
             {d.reports.map((r, n) => (
               <Text key={n} style={styles.report}>{`· ${r}`}</Text>
             ))}
           </Card>
         )}
 
-        <Card title="이름">
+        <Card plain title="이름">
           <TextInput style={styles.input} value={draft.dishName} onChangeText={dishName => setDraft({ ...draft, dishName })} />
         </Card>
 
-        <Card title="재료">
+        <Card plain title="재료">
           {draft.ingredients.map((i, n) => (
             <View key={n} style={styles.pair}>
               <TextInput style={[styles.input, styles.ingName]} value={i.name} onChangeText={name => setIngredient(n, { name })} />
-              <TextInput style={[styles.input, styles.flex]} multiline value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
+              <MultilineInput style={[styles.input, styles.flex]} value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
             </View>
           ))}
         </Card>
 
         {draft.steps.map((s, n) => (
-          <Card key={n} title={`${n + 1}단계`} note={suspect(draft.steps, n) ? '구간 확인' : undefined} style={suspect(draft.steps, n) ? styles.suspect : undefined}>
-            <TextInput style={styles.input} multiline value={s.text} onChangeText={text => setStep(n, { text })} />
+          <Card plain key={n} title={`${n + 1}단계`} note={suspect(draft.steps, n) ? '구간 확인' : undefined} style={suspect(draft.steps, n) ? styles.suspect : undefined}>
+            <MultilineInput style={styles.input} value={s.text} onChangeText={text => setStep(n, { text })} />
             <View style={styles.times}>
               <Text style={styles.label}>시작</Text>
               <TextInput style={[styles.input, styles.time]} keyboardType="number-pad" value={s.startSec} onChangeText={startSec => setStep(n, { startSec })} />
@@ -167,7 +167,7 @@ export default function AdminDetail() {
 
       <View style={styles.foot}>
         {dirty ? (
-          <Button title="고친 내용 저장" onPress={save} style={styles.flex} />
+          <Button title="수정 저장" onPress={save} style={styles.flex} />
         ) : (
           <Button title={d.verified ? '확인 표시 내리기' : '확인됨으로 표시'} onPress={verify} style={styles.flex} />
         )}
@@ -188,11 +188,11 @@ const styles = StyleSheet.create({
   sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   report: { paddingVertical: 3, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  input: { marginBottom: 6, padding: 10, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  input: { marginBottom: 6, padding: 12, backgroundColor: C.soft, borderRadius: R.md, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   pair: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   ingName: { width: 110 },
   flex: { flex: 1 },
-  suspect: { borderWidth: 1, borderColor: C.danger },
+  suspect: { padding: 10, borderWidth: 1, borderColor: C.danger, borderRadius: R.lg },
   times: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   time: { width: 64, marginBottom: 0, textAlign: 'center' },

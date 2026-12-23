@@ -60,8 +60,12 @@ export default function Menu() {
   const days = planDays(today);
   const shown = week === WEEKS[0] ? days.slice(0, 7) : days.slice(7);
   const todayKey = toDay(today);
-  const range = `${dayLabel(shown[0]).split(' ')[0]} – ${dayLabel(shown[6]).split(' ')[0]}`;
-  const weekEmpty = !plan.some(p => shown.includes(p.day));
+  // 제목 아래 한 줄: '12월 20일 – 26일 | 요리 3개'. 달이 바뀌는 주만 끝 날짜에도 달을 적는다.
+  const first = fromDay(shown[0]);
+  const last = fromDay(shown[6]);
+  const lastMonth = last.getMonth() === first.getMonth() ? '' : `${last.getMonth() + 1}월 `;
+  const range = `${first.getMonth() + 1}월 ${first.getDate()}일 – ${lastMonth}${last.getDate()}일`;
+  const dishCount = plan.filter(p => shown.includes(p.day)).length;
 
   // 같은 줄을 빠르게 두 번 눌러도 한 번만 넣는다.
   const picking = useRef(false);
@@ -77,7 +81,16 @@ export default function Menu() {
       picking.current = false;
     }
   };
-  const remove = (item: PlanItem) => removePlan(db, item.id).then(reload);
+  // 바로 빼되, 어느 요일의 무엇을 뺐는지 알리고 되돌릴 수 있게 한다.
+  const remove = async (item: PlanItem) => {
+    await removePlan(db, item.id);
+    reload();
+    const name = displayName(item.recipe);
+    showSnack(`${WEEKDAYS[fromDay(item.day).getDay()]}요일 메뉴에서 뺐어요`, {
+      label: '되돌리기',
+      onPress: () => void addPlan(db, [item.day], item.recipe.videoId).then(reload),
+    });
+  };
   const toShopping = async () => {
     // 화면을 켜 둔 채 자정을 넘겼을 수 있어서 누른 때의 오늘로 담고, 화면도 새로 맞춘다.
     const n = await addPlanToShopping(db, new Date());
@@ -87,17 +100,15 @@ export default function Menu() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="메뉴" />
+      <TopBar title="메뉴" sub={`${range} | 요리 ${dishCount}개`} />
       <Segmented options={WEEKS} selected={week} onSelect={setWeek} />
-      <Text style={styles.range}>{range}</Text>
-      <ScrollView contentContainerStyle={{ paddingBottom: space + 90 }}>
-        {weekEmpty && week === WEEKS[1] && <Text style={styles.hint}>다음 주 메뉴를 짜 볼까요?</Text>}
-        {shown.map(day => {
+      <ScrollView contentContainerStyle={{ paddingBottom: space + 66 }}>
+        {shown.map((day, n) => {
           const past = isPast(day, today);
           const date = fromDay(day);
           const items = plan.filter(p => p.day === day);
           return (
-            <View key={day} style={[styles.day, past && styles.past]}>
+            <View key={day} style={[styles.day, n === 0 && styles.firstDay, past && styles.past]}>
               <View style={styles.date}>
                 <View style={[styles.weekday, day === todayKey && styles.today]}>
                   <Text style={[styles.weekdayText, day === todayKey && styles.todayText]}>{WEEKDAYS[date.getDay()]}</Text>
@@ -136,7 +147,6 @@ export default function Menu() {
         })}
       </ScrollView>
       <View pointerEvents="box-none" style={[styles.footer, { bottom: bottom + 12 + 54 + 12 }]}>
-        <Text style={styles.footNote}>오늘부터 다음 주 끝까지의 메뉴 기준</Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="장보기에 담기"
@@ -147,7 +157,7 @@ export default function Menu() {
         >
           <Icon name="cart" size={20} color={count === 0 ? C.sub : C.onAcc} />
           <Text style={[styles.ctaText, count === 0 && styles.ctaTextOff]}>장보기에 담기</Text>
-          {count > 0 && <Text style={styles.ctaCount}>{`재료 ${count}개`}</Text>}
+          <Text style={[styles.ctaCount, count === 0 && styles.ctaTextOff]}>{`재료 ${count}개`}</Text>
         </Pressable>
       </View>
       <PlanPickSheet visible={!!adding} bottomInset={bottom} day={adding} recipes={recipes} pantry={pantry} onPick={pick} onClose={() => setAdding(null)} />
@@ -157,9 +167,9 @@ export default function Menu() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  range: { paddingHorizontal: S.page, paddingTop: 10, paddingBottom: 4, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  hint: { paddingHorizontal: S.page, paddingVertical: 6, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  day: { flexDirection: 'row', gap: 12, paddingHorizontal: S.page, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line },
+  day: { flexDirection: 'row', gap: 12, marginHorizontal: S.page, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line },
+  // 첫 줄은 위의 탭 밑줄이 있어서 선을 또 긋지 않는다.
+  firstDay: { borderTopWidth: 0, paddingTop: 0 },
   past: { opacity: 0.45 },
   date: { width: 34, alignItems: 'center' },
   weekday: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
@@ -170,12 +180,11 @@ const styles = StyleSheet.create({
   dishes: { flex: 1 },
   dish: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  photo: { width: 36, height: 36, borderRadius: R.sm, backgroundColor: C.band },
+  photo: { width: 36, height: 36, borderRadius: 8, backgroundColor: C.band },
   dishName: { flex: 1, fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   add: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
   addText: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
   footer: { position: 'absolute', left: S.page, right: S.page },
-  footNote: { marginBottom: 6, textAlign: 'center', fontSize: FS.small, fontFamily: F.r, color: C.sub },
   cta: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.md, backgroundColor: C.acc },
   ctaOff: { backgroundColor: C.line },
   ctaText: { fontSize: FS.lead, fontFamily: F.b, color: C.onAcc },

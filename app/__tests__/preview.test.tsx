@@ -16,6 +16,7 @@ jest.mock('expo-router', () => {
     useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
     useLocalSearchParams: () => ({ videoId: 'abcdefghijk' }),
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+    usePreventRemove: () => {},
     Stack: { Screen: ({ options }: { options: { headerRight?: () => React.ReactNode } }) => options.headerRight?.() ?? null },
   };
 });
@@ -37,6 +38,7 @@ const recipe = {
   ingredients: [{ name: '달걀', amount: '4개' }], steps: [{ text: '굽는다', ingredients: [], startSec: 0, endSec: 9 }],
 };
 
+afterAll(() => hideSnack());
 beforeEach(() => mockPreview.mockResolvedValue({ recipe, stats: { ratingSum: 43, ratingCount: 9 } }));
 
 test('폰에 없는 레시피는 미리보기로 열리고 고치기·삭제가 없다', async () => {
@@ -51,7 +53,7 @@ test('폰에 없는 레시피는 미리보기로 열리고 고치기·삭제가 
   screen.getByText(/4.8 \(9\)/);
   expect(screen.queryByRole('button', { name: '후기 보기' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '더보기' }));
-  screen.getByRole('button', { name: '이상해요' });
+  screen.getByRole('button', { name: '틀린 곳 알리기' });
   expect(screen.queryByRole('button', { name: '내용 고치기' })).toBeNull();
   expect(screen.queryByRole('button', { name: '삭제' })).toBeNull();
   expect(saveRecipe).not.toHaveBeenCalled();

@@ -5,7 +5,8 @@ import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'reac
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
-import { errorMessage } from '../../flow/messages';
+import { canRetry, errorMessage } from '../../flow/messages';
+import { keepWords } from '../../components/keepWords';
 import { C, F, thumb, FS, R, S } from '../../theme';
 import { FadeImage } from '../../components/motion';
 
@@ -51,7 +52,7 @@ export default function Analyze() {
         <FadeImage style={styles.photo} source={{ uri: thumb(videoId) }} />
         <View style={styles.body}>
           {failed ? (
-            <Text style={styles.title}>{errorMessage(job.error)}</Text>
+            <Text style={styles.title}>{keepWords(errorMessage(job.error))}</Text>
           ) : (
             <>
               <Image accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.mark} />
@@ -63,10 +64,14 @@ export default function Analyze() {
         </View>
       </Card>
       {failed ? (
-        <>
-          <Button title="다시 시도" onPress={() => startJob(db, videoId)} style={styles.main} />
-          <Button title="돌아가기" kind="sub" onPress={leave} style={styles.main} />
-        </>
+        canRetry(job.error) ? (
+          <>
+            <Button title="다시 시도" onPress={() => startJob(db, videoId)} style={styles.main} />
+            <Button title="돌아가기" kind="sub" onPress={leave} style={styles.main} />
+          </>
+        ) : (
+          <Button title="돌아가기" onPress={leave} style={styles.main} />
+        )
       ) : (
         <>
           <Button title="뒤에서 계속하기" onPress={leave} style={styles.main} />

@@ -32,7 +32,7 @@ const stew = {
 
 test('같은 요리를 한 번의 눌림 안에서 두 번 고르는 더블탭도 한 번만 넣는다', async () => {
   await render(<Menu />);
-  await fireEvent.press(await screen.findByRole('button', { name: /요리 추가$/, disabled: false }).catch(() => screen.getAllByRole('button', { name: /요리 추가$/ })[0]));
+  await fireEvent.press((await screen.findAllByRole('button', { name: /요리 추가$/, disabled: false }))[0]);
   expect(mockCapture.props?.day).not.toBeNull();
   await act(async () => {
     mockCapture.props!.onPick(stew);

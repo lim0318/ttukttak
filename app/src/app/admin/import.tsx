@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { adminImport, adminPrompt, type ImportResult } from '../../api/admin';
 import Button from '../../components/Button';
@@ -10,10 +10,11 @@ import { showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { parseVideoId } from '../../shared/youtube';
 import { C, F, FS, R, S } from '../../theme';
+import MultilineInput from '../../components/MultilineInput';
 
 const LABEL: Record<ImportResult['result'], string> = {
   ok: '넣었어요',
-  exists: '이미 서버에 있어요(지우고 다시 넣어야 해요)',
+  exists: '이미 서버에 있어요(삭제하고 다시 넣어야 해요)',
   invalid: '모양이 맞지 않아요',
   not_cooking: '요리 영상이 아니래요',
   not_public: '볼 수 없는 영상이에요',
@@ -55,21 +56,21 @@ export default function AdminImport() {
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen options={{ title: '레시피 넣기', headerTitleAlign: 'center' }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Card title="1. Gemini에 보낼 글 만들기">
-          <TextInput style={styles.input} multiline placeholder={'유튜브 링크를 한 줄에 하나씩'} value={links} onChangeText={setLinks} autoCapitalize="none" autoCorrect={false} />
+        <Card plain title="1. Gemini에 보낼 글 만들기">
+          <MultilineInput style={styles.input} placeholder={'유튜브 링크를 한 줄에 하나씩'} value={links} onChangeText={setLinks} autoCapitalize="none" autoCorrect={false} />
           <Text style={styles.sub}>{`영상 ${ids.length}개`}</Text>
           <Button title="글 복사하기" onPress={copyPrompt} style={styles.btn} />
-          <Text style={styles.sub}>복사한 글을 데스크탑 Gemini에 붙여 넣으면, 영상마다 JSON을 줘요. 한 번에 3~5개 정도가 안전해요.</Text>
+          <Text style={styles.sub}>{'Gemini에 붙여 넣으면 JSON을 줘요.\n한 번에 3~5개가 안전해요.'}</Text>
         </Card>
-        <Card title="2. Gemini 답 넣기">
-          <TextInput style={[styles.input, styles.tall]} multiline placeholder={'Gemini가 준 답을 통째로 붙여 넣기'} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} />
+        <Card plain title="2. Gemini 답 넣기">
+          <MultilineInput style={[styles.input, styles.tall]} placeholder={'Gemini가 준 답을 통째로 붙여 넣기'} value={text} onChangeText={setText} autoCapitalize="none" autoCorrect={false} />
           <View style={styles.row}>
             <Button title="붙여넣기" kind="sub" onPress={async () => setText(await Clipboard.getStringAsync())} style={styles.half} />
             <Button title={busy ? '넣는 중…' : '서버에 넣기'} disabled={busy || !text.trim()} onPress={send} style={styles.half} />
           </View>
         </Card>
         {results && (
-          <Card title={`결과 ${results.filter(r => r.result === 'ok').length}/${results.length}`}>
+          <Card plain title={`결과 ${results.filter(r => r.result === 'ok').length}/${results.length}`}>
             {results.map((r, n) => (
               <View key={n} style={styles.resultRow}>
                 <Icon name={r.result === 'ok' ? 'check-circle' : 'x'} size={18} weight={r.result === 'ok' ? 'fill' : 'bold'} color={r.result === 'ok' ? C.verified : C.danger} />
@@ -88,7 +89,7 @@ export default function AdminImport() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingHorizontal: S.page, paddingVertical: 12, gap: 12, paddingBottom: 40 },
+  content: { paddingVertical: 12, gap: 12, paddingBottom: 40 },
   input: { minHeight: 72, padding: 12, borderRadius: R.md, backgroundColor: C.soft, fontSize: FS.body, fontFamily: F.r, color: C.ink, textAlignVertical: 'top' },
   tall: { minHeight: 160 },
   sub: { fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.sub, marginTop: 6 },

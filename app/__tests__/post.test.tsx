@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import DialogHost, { closeDialog } from '../src/components/dialogs';
+import DialogHost, { closeDialog, hideSnack } from '../src/components/dialogs';
 import RecipeScreen from '../src/app/recipe/[videoId]';
 import TabBar from '../src/components/TabBar';
 import { addFromRecipe } from '../src/db/shopping';
 
+afterAll(() => hideSnack());
 const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() };
 const mockDb = {};
 jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn(), callSearch: jest.fn(), callReport: jest.fn() }));
@@ -13,6 +14,7 @@ jest.mock('expo-router', () => {
     useRouter: () => mockRouter,
     useLocalSearchParams: () => ({ videoId: 'a' }),
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+    usePreventRemove: () => {},
     Stack: { Screen: ({ options }: { options: { headerRight?: () => React.ReactNode } }) => options.headerRight?.() ?? null },
   };
 });
@@ -58,7 +60,7 @@ test('재료와 순서를 탭으로 바꿔 본다', async () => {
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
-test('더보기에서 내용 고치기와 삭제를 고른다', async () => {
+test('더보기에서 내용 수정과 삭제를 고른다', async () => {
   closeDialog();
   await render(
     <>
@@ -67,7 +69,7 @@ test('더보기에서 내용 고치기와 삭제를 고른다', async () => {
     </>,
   );
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
-  for (const name of ['메뉴에 넣기', '내용 고치기', '이상해요', '삭제']) screen.getByRole('button', { name });
+  for (const name of ['메뉴에 넣기', '내용 수정', '틀린 곳 알리기', '삭제']) screen.getByRole('button', { name });
   expect(screen.queryByRole('button', { name: '원본으로 되돌리기' })).toBeNull();
 });
 

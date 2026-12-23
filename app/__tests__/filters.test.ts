@@ -1,4 +1,4 @@
-import { activeCount, filterAndSort, filterPopular, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS } from '../src/flow/filters';
+import { activeCount, filterAndSort, filterPopular, HOT_SORTS, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS, SORTS } from '../src/flow/filters';
 import type { Recipe } from '../src/shared/recipe';
 
 const make = (videoId: string, dishName: string, durationSec: number): Recipe => ({
@@ -23,12 +23,12 @@ test('별점으로 거른다', () => {
 
 test('순서를 바꾼다. 값이 없는 것은 뒤로, 같은 값은 원래 순서를 지킨다', () => {
   expect(filterAndSort(list, { ...NO_FILTERS, sort: '최근 본' }, ctx)).toEqual([c, a, b]);
-  expect(filterAndSort(list, { ...NO_FILTERS, sort: '별점 높은 순' }, ctx)).toEqual([a, b, c]);
-  expect(filterAndSort(list, { ...NO_FILTERS, sort: '이름 순' }, ctx)).toEqual([c, b, a]);
+  expect(filterAndSort(list, { ...NO_FILTERS, sort: '별점순' }, ctx)).toEqual([a, b, c]);
+  expect(filterAndSort(list, { ...NO_FILTERS, sort: '이름순' }, ctx)).toEqual([c, b, a]);
 });
 
 test('켜 둔 필터 개수를 센다', () => {
-  expect(activeCount({ sort: '이름 순', rating: '4점 이상', cookable: true }, '한식')).toBe(4);
+  expect(activeCount({ sort: '이름순', rating: '4점 이상', cookable: true }, '한식')).toBe(4);
 });
 
 const pop = (videoId: string, o: object = {}) => ({ videoId, title: videoId, channel: '', ratingAvg: 0, ratingCount: 0, saves: 0, ...o });
@@ -41,8 +41,8 @@ const ids = (l: { videoId: string }[]) => l.map(i => i.videoId);
 
 test('인기 요리: 기본은 서버 순서 그대로', () => expect(ids(filterPopular(hotList, NO_HOT_FILTERS))).toEqual(['p1', 'p2', 'p3']));
 test('인기 요리: 정렬', () => {
-  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, sort: '별점 높은 순' }))).toEqual(['p2', 'p1', 'p3']);
-  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, sort: '많이 담은 순' }))).toEqual(['p2', 'p3', 'p1']);
+  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, sort: '별점순' }))).toEqual(['p2', 'p1', 'p3']);
+  expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, sort: '담은 순' }))).toEqual(['p2', 'p3', 'p1']);
 });
 test('인기 요리: 별점·확인됨·나라로 거른다', () => {
   expect(ids(filterPopular(hotList, { ...NO_HOT_FILTERS, rating: '4점 이상' }))).toEqual(['p2']);
@@ -51,5 +51,10 @@ test('인기 요리: 별점·확인됨·나라로 거른다', () => {
 });
 test('인기 요리: 켜 둔 필터 개수', () => {
   expect(hotActiveCount(NO_HOT_FILTERS)).toBe(0);
-  expect(hotActiveCount({ sort: '별점 높은 순', rating: '4점 이상', verified: true }, '한식')).toBe(4);
+  expect(hotActiveCount({ sort: '별점순', rating: '4점 이상', verified: true }, '한식')).toBe(4);
+});
+
+test('정렬 이름은 한 줄에 다 들어가게 짧다', () => {
+  expect(SORTS).toEqual(['최근 추가', '최근 본', '별점순', '이름순']);
+  expect(HOT_SORTS).toEqual(['인기순', '별점순', '담은 순']);
 });

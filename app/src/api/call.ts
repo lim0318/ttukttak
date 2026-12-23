@@ -66,6 +66,12 @@ export async function callPopular(): Promise<{ ok: boolean; items?: PopularItem[
   return (await fn()).data;
 }
 
+/** 영상들의 전체 평점과 평가한 사람 수. 평가가 없는 영상은 빠진다. */
+export async function callRatings(videoIds: string[]): Promise<{ ok: boolean; items?: Record<string, { avg: number; count: number }> }> {
+  const fn = httpsCallable<{ videoIds: string[] }, { ok: boolean; items?: Record<string, { avg: number; count: number }> }>(await ready_(), 'ratings', { timeout: 30_000 });
+  return (await fn({ videoIds })).data;
+}
+
 /** 영상을 내 레시피에 담았거나 뺐다고 알린다. */
 export async function callSaved(videoId: string, saved: boolean): Promise<{ ok: boolean; code?: string }> {
   const fn = httpsCallable<{ videoId: string; saved: boolean }, { ok: boolean; code?: string }>(await ready_(), 'save', { timeout: 30_000 });

@@ -15,12 +15,12 @@ type Props = {
   filled?: boolean;
   /** 켜질 때 작은 점이 퍼진다(하트) */
   burst?: boolean;
-  /** 회색 바탕 대신 흰 바탕에 이 색 테두리 */
-  outline?: string;
+  /** 바탕과 테두리 없이 그림만 */
+  bare?: boolean;
 };
 
 // 그림만 있는 회색 버튼(하트, 장바구니, 인분 +/-).
-export default function IconButton({ icon, label, onPress, size = 48, selected, color = C.ink, filled, burst, outline }: Props) {
+export default function IconButton({ icon, label, onPress, size = 48, selected, color = C.ink, filled, burst, bare }: Props) {
   const small = size <= 36;
   return (
     <Press
@@ -29,7 +29,7 @@ export default function IconButton({ icon, label, onPress, size = 48, selected, 
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
-      style={[styles.base, { width: size, height: size, borderRadius: small ? size / 2 : R.md }, outline ? { backgroundColor: C.bg, borderWidth: 2, borderColor: outline } : null]}
+      style={[styles.base, { width: size, height: size, borderRadius: small ? size / 2 : R.md }, bare && styles.bare]}
     >
       {burst ? (
         <Burst on={!!filled} color={color}>
@@ -46,4 +46,5 @@ export default function IconButton({ icon, label, onPress, size = 48, selected, 
 
 const styles = StyleSheet.create({
   base: { backgroundColor: C.band, alignItems: 'center', justifyContent: 'center' },
+  bare: { backgroundColor: 'transparent' },
 });

@@ -16,13 +16,13 @@ const sheet = (props: Partial<React.ComponentProps<typeof PlanPickSheet>> = {}) 
 
 test('제목에 요일과 날짜가 나온다', async () => {
   await render(sheet());
-  screen.getByText('화요일 12/22 요리 추가');
+  screen.getByText('12월 22일 (화) 요리 추가');
 });
 
 test('날짜가 사라져도 제목은 마지막 날짜로 남는다', async () => {
   const view = await render(sheet());
   await view.rerender(sheet({ day: null }));
-  screen.getByText('화요일 12/22 요리 추가');
+  screen.getByText('12월 22일 (화) 요리 추가');
 });
 
 test('냉장고 재료로 만들 수 있는 요리가 위 묶음에 있고 전체에도 나온다', async () => {

@@ -79,15 +79,19 @@ export function canMake(recipe: Recipe, pantry: string[]): boolean {
   return needed.length > 0 && needed.every(i => covers(pantry, i.name));
 }
 
-/** 재료가 딱 하나만 모자라서 못 만드는 레시피와 그 재료. 물 종류는 세지 않는다. */
+/** 모자란 재료 이름(같은 재료는 한 번). 물 종류는 세지 않고, 세어 볼 재료가 없는 레시피는 null 이다. */
+export function missingOf(recipe: Recipe, pantry: string[]): string[] | null {
+  const needed = recipe.ingredients.filter(i => !isWater(i.name));
+  if (needed.length === 0) return null;
+  return [...new Map(needed.filter(i => !covers(pantry, i.name)).map(i => [key(i.name), i.name.trim()])).values()];
+}
+
+/** 재료가 딱 하나만 모자라서 못 만드는 레시피와 그 재료. */
 export function missingOne(recipes: Recipe[], pantry: string[]): { recipe: Recipe; missing: string }[] {
-  const result: { recipe: Recipe; missing: string }[] = [];
-  for (const recipe of recipes) {
-    const needed = recipe.ingredients.filter(i => !isWater(i.name));
-    const lacking = new Map(needed.filter(i => !covers(pantry, i.name)).map(i => [key(i.name), i.name.trim()]));
-    if (needed.length > 0 && lacking.size === 1) result.push({ recipe, missing: [...lacking.values()][0] });
-  }
-  return result;
+  return recipes.flatMap(recipe => {
+    const lacking = missingOf(recipe, pantry);
+    return lacking?.length === 1 ? [{ recipe, missing: lacking[0] }] : [];
+  });
 }
 
 export type Found = { name: string; dishes: string[] };

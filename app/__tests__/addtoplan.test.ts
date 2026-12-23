@@ -6,6 +6,7 @@ import type { Recipe } from '../src/shared/recipe';
 
 const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({ router: { navigate: (...a: unknown[]) => mockNavigate(...a) } }));
+jest.mock('../src/api/community', () => ({ markSaved: jest.fn() }));
 jest.mock('../src/db/plan', () => ({ addPlan: jest.fn(async () => {}), plannedDays: jest.fn(async () => ['2026-12-22']) }));
 jest.mock('../src/db/meta', () => ({ setState: jest.fn(async () => {}) }));
 jest.mock('../src/db/recipes', () => ({ deleteRecipe: jest.fn(async () => {}) }));
@@ -33,7 +34,7 @@ test('확인하면 고른 날에 넣고 스낵바에서 메뉴 탭으로 갈 수
   const d = currentDialog() as Extract<NonNullable<ReturnType<typeof currentDialog>>, { kind: 'days' }>;
   await d.onConfirm(['2026-12-22', '2026-12-25']);
   expect(addPlan).toHaveBeenCalledWith(db, ['2026-12-22', '2026-12-25'], 'aaaaaaaaaaa');
-  expect(currentSnack()?.text).toBe('12/22(화), 12/25(금)에 넣었어요');
+  expect(currentSnack()?.text).toBe('메뉴에 넣었어요');
   currentSnack()?.action?.onPress();
   expect(mockNavigate).toHaveBeenCalledWith('/menu');
 });

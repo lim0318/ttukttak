@@ -36,6 +36,32 @@ export async function listRecipes(db: Db): Promise<Recipe[]> {
   return rows.map(row => JSON.parse(row.json) as Recipe);
 }
 
+/** 뺀 것을 되돌리려고 지우기 전에 담아 두는 것. 후기가 있으면 먼저 묻고 지우므로 여기에는 담지 않는다. */
+export type Snapshot = { recipe: Recipe; state: Record<string, unknown> | null; days: string[] };
+
+export async function snapshotRecipe(db: Db, videoId: string): Promise<Snapshot | null> {
+  const recipe = await getRecipe(db, videoId);
+  if (!recipe) return null;
+  const state = await db.getFirstAsync<Record<string, unknown>>('SELECT * FROM recipe_state WHERE videoId = ?', videoId);
+  const plan = await db.getAllAsync<{ day: string }>('SELECT day FROM meal_plan WHERE videoId = ? ORDER BY id', videoId);
+  return { recipe, state: state ?? null, days: plan.map(p => p.day) };
+}
+
+export async function restoreRecipe(db: Db, { recipe, state, days }: Snapshot): Promise<void> {
+  await saveRecipe(db, recipe);
+  if (state) {
+    await db.runAsync(
+      'INSERT OR REPLACE INTO recipe_state (videoId, favorite, viewedAt, servings, have) VALUES (?, ?, ?, ?, ?)',
+      recipe.videoId,
+      state.favorite as number,
+      state.viewedAt as number | null,
+      state.servings as number | null,
+      state.have as string | null,
+    );
+  }
+  for (const day of days) await db.runAsync('INSERT INTO meal_plan (day, videoId) VALUES (?, ?)', day, recipe.videoId);
+}
+
 export async function deleteRecipe(db: Db, videoId: string): Promise<void> {
   await db.runAsync('DELETE FROM recipes WHERE videoId = ?', videoId);
   await db.runAsync('DELETE FROM recipe_state WHERE videoId = ?', videoId);

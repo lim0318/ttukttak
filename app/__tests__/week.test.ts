@@ -16,7 +16,7 @@ test('월말을 넘겨도 14일이고 날짜가 이어진다', () => {
 
 test('요일 이름과 날짜 글자', () => {
   expect(WEEKDAYS).toEqual(['일', '월', '화', '수', '목', '금', '토']);
-  expect(dayLabel('2026-12-22')).toBe('12/22 (화)');
+  expect(dayLabel('2026-12-22')).toBe('12월 22일 (화)');
   expect(toDay(new Date(2026, 0, 5))).toBe('2026-01-05');
 });
 

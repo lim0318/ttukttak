@@ -6,37 +6,38 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AddFab from '../../components/AddFab';
 import AddSheet from '../../components/AddSheet';
 import Button from '../../components/Button';
-import { confirmRemove } from '../../components/confirmRemove';
-import PopularRow from '../../components/PopularRow';
-import { fetchPopular, markSaved, type PopularItem } from '../../api/community';
+import { useRecipesVersion } from '../../flow/recipesChanged';
 import { heartPopular } from '../../flow/popularHeart';
 import { fetchPreview } from '../../api/analyze';
-import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import FilterSheet from '../../components/FilterSheet';
 import Icon from '../../components/Icon';
-import RecipeCell from '../../components/RecipeCell';
-import { Skeleton } from '../../components/motion';
+import GridCell from '../../components/GridCell';
+import { FadeImage } from '../../components/motion';
+import { GridSkeleton, PopularFailed } from '../../components/PopularState';
+import { usePopular } from '../../components/usePopular';
+import { useRatings } from '../../components/useRatings';
 import { recipeMenu } from '../../components/recipeMenu';
 import { useTabSpace } from '../../components/TabBar';
 import YoutubeMark from '../../components/YoutubeMark';
 import TextTabs from '../../components/TextTabs';
-import TopTabs from '../../components/TopTabs';
-import { listStates, setState, type RecipeState } from '../../db/meta';
+import { listStates, type RecipeState } from '../../db/meta';
 import { listRecipes, saveRecipe } from '../../db/recipes';
-import { averageRatings } from '../../db/reviews';
+import { reviewStats } from '../../db/reviews';
+import { cardStat, type CardStat } from '../../flow/cardStat';
 import { listPantry } from '../../db/shopping';
 import { activeCount, filterAndSort, filterPopular, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS, type Filters, type HotFilters } from '../../flow/filters';
 import { homeList } from '../../flow/homeList';
 import { popularList } from '../../flow/popularList';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import Notice from '../../components/Notice';
-import { shortErrorMessage } from '../../flow/messages';
+import { canRetry, shortErrorMessage } from '../../flow/messages';
 import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import { canMake } from '../../shared/pantry';
+import { displayName } from '../../shared/title';
 import type { Recipe } from '../../shared/recipe';
-import { C, F, R, FS, S, field } from '../../theme';
+import { C, F, R, FS, S, field, thumb } from '../../theme';
 
-const ALL = 'ALL';
+const ALL = '전체';
 const FAVORITES = '관심';
 
 export default function Home() {
@@ -46,7 +47,7 @@ export default function Home() {
   const space = useTabSpace();
   const { error, cookable } = useLocalSearchParams<{ error?: string; cookable?: string }>();
   const [pantry, setPantryNames] = useState<string[]>([]);
-  const [stars, setStars] = useState<Record<string, number>>({});
+  const [mine, setMine] = useState<Record<string, CardStat>>({});
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [states, setStates] = useState<Record<string, RecipeState>>({});
@@ -74,28 +75,9 @@ export default function Home() {
     setFilters({ ...NO_FILTERS, cookable: true });
   }, [cookable]);
 
-  // 관심 탭에서 하트를 꺼도 탭을 떠날 때까지는 카드를 그대로 둬서, 실수로 눌러도 되돌릴 수 있다.
-  const [held, setHeld] = useState<string[]>([]);
-  const [popular, setPopular] = useState<PopularItem[]>([]);
-  useFocusEffect(
-    useCallback(() => {
-      fetchPopular().then(setPopular);
-    }, []),
-  );
-  const heart = (r: Recipe) => {
-    const next = !states[r.videoId]?.favorite;
-    // 인기 요리에서 ♡로 담은 레시피는 ♡를 끄면 내 목록에서도 빠진다.
-    if (!next && r.source === 'heart') {
-      confirmRemove(db, r, () => {
-        markSaved(r.videoId, false);
-        reload();
-      });
-      return;
-    }
-    if (!next) setHeld(h => [...h, r.videoId]);
-    setStates(s => ({ ...s, [r.videoId]: { ...s[r.videoId], have: s[r.videoId]?.have ?? [], favorite: next } }));
-    setState(db, r.videoId, { favorite: next });
-  };
+  const { items: received, load: loadPopular, retry: retryPopular } = usePopular();
+  const popular = received ?? [];
+  useFocusEffect(useCallback(() => loadPopular(), [loadPopular]));
 
   const reload = useCallback(() => {
     listRecipes(db).then(r => {
@@ -104,13 +86,15 @@ export default function Home() {
     });
     listStates(db).then(setStates);
     listPantry(db).then(setPantryNames);
-    averageRatings(db).then(setStars);
+    reviewStats(db).then(setMine);
   }, [db]);
 
-  // 화면에 올 때와, 보고 있는 동안 가져오기가 끝났을 때 다시 읽는다.
-  useFocusEffect(useCallback(() => reload(), [reload, finished]));
-  useEffect(() => setHeld([]), [category]);
-  useFocusEffect(useCallback(() => () => setHeld([]), []));
+  // 서버에 평가가 있으면 모두의 평점과 후기 수를, 없으면 내가 남긴 것을 보여 준다.
+  const everyone = useRatings(recipes.map(r => r.videoId));
+
+  // 화면에 올 때와, 보고 있는 동안 가져오기가 끝났거나 뺀 것을 되돌렸을 때 다시 읽는다.
+  const restored = useRecipesVersion();
+  useFocusEffect(useCallback(() => reload(), [reload, finished, restored]));
 
   // 저장해 둔 나라만 보여준다. 고른 나라의 레시피가 다 없어지면 전체로 돌아간다.
   const cuisines = CUISINES.filter(c => recipes.some(r => cuisineOf(r) === c));
@@ -119,9 +103,12 @@ export default function Home() {
   const favorites = category === FAVORITES;
   // 찾는 동안에는 관심이나 필터로 거르지 않는다.
   const viewedAt = Object.fromEntries(Object.entries(states).map(([id, s]) => [id, s.viewedAt]));
-  const filtered = filterAndSort(homeList(recipes, '', favorites ? '전체' : category, picked), filters, { ratings: stars, viewedAt }).filter(
-    r => (!favorites || states[r.videoId]?.favorite || held.includes(r.videoId)) && (!filters.cookable || canMake(r, pantry)),
+  const ratings = Object.fromEntries(Object.entries(mine).map(([id, s]) => [id, s.avg]));
+  const filtered = filterAndSort(homeList(recipes, '', favorites ? '전체' : category, picked), filters, { ratings, viewedAt }).filter(
+    r => (!favorites || states[r.videoId]?.favorite) && (!filters.cookable || canMake(r, pantry)),
   );
+  const server = new Map(popular.map(i => [i.videoId, i]));
+  const saved = recipes.filter(r => states[r.videoId]?.favorite).map(r => r.videoId);
   const all = searching ? homeList(recipes, query, '전체') : filtered;
   const filterCount = activeCount(filters, picked);
 
@@ -163,33 +150,31 @@ export default function Home() {
         </Pressable>
       </View>
       {(hot || recipes.length > 0) && (
-        <TopTabs
+        <TextTabs
+          underline
           options={hot ? [ALL, ...CATEGORIES] : [ALL, FAVORITES, ...CATEGORIES]}
-          selected={(hot ? hotCategory : category) === '전체' ? ALL : hot ? hotCategory : category}
-          onSelect={name => (hot ? setHotCategory : setCategory)(name === ALL ? '전체' : name)}
-          icon={(name, on) =>
-            name === ALL ? (
-              <Icon name="all" size={24} weight={on ? 'fill' : 'regular'} color={on ? C.ink : C.sub} />
-            ) : (
-              <Image style={styles.emoji} source={CATEGORY_ICONS[name]} />
-            )
-          }
+          selected={hot ? hotCategory : category}
+          onSelect={hot ? setHotCategory : setCategory}
         />
       )}
       <ScrollView contentContainerStyle={{ paddingBottom: space }} keyboardShouldPersistTaps="handled">
-        {error === 'not_youtube' && <Notice tone="warn" style={styles.noticeBox}>유튜브 링크가 아니에요</Notice>}
+        {error === 'not_youtube' && (
+          <Notice tone="warn" style={styles.noticeBox} onClose={() => router.setParams({ error: undefined })}>
+            유튜브 링크가 아니에요
+          </Notice>
+        )}
         {pending.map(job => (
           <View key={job.videoId} style={styles.job}>
-            <Pressable onPress={() => router.push(`/analyze/${job.videoId}`)}>
-              <View style={styles.jobHead}>
-                <View style={[styles.jobDot, job.status === 'running' && styles.jobDotOn]} />
-                <Text style={styles.jobTitle}>{job.status === 'running' ? '레시피 정리하는 중' : '레시피를 가져오지 못했어요'}</Text>
+            <Pressable style={styles.jobHead} onPress={() => router.push(`/analyze/${job.videoId}`)}>
+              <FadeImage testID="job-photo" style={styles.jobPhoto} source={{ uri: thumb(job.videoId) }} />
+              <View style={styles.flex}>
+                <Text style={styles.jobTitle}>{job.status === 'error' ? '레시피를 가져오지 못했어요' : '레시피 정리하는 중'}</Text>
+                <Text style={styles.jobSub}>{job.status === 'error' ? shortErrorMessage(job.error) : '몇 분 걸릴 수 있어요'}</Text>
               </View>
-              <Text style={styles.jobSub}>{job.status === 'error' ? shortErrorMessage(job.error) : `youtu.be/${job.videoId}`}</Text>
             </Pressable>
             <View style={styles.jobBtns}>
-              {job.status === 'error' && <Button title="다시 시도" onPress={() => startJob(db, job.videoId)} />}
-              <Button title={job.status === 'running' ? '취소' : '닫기'} kind="sub" onPress={() => cancelJob(job.videoId)} />
+              {job.status === 'error' && canRetry(job.error) && <Button title="다시 시도" style={styles.flex} onPress={() => startJob(db, job.videoId)} />}
+              <Button title={job.status === 'error' ? '닫기' : '취소'} kind="sub" style={styles.flex} onPress={() => cancelJob(job.videoId)} />
             </View>
           </View>
         ))}
@@ -206,13 +191,6 @@ export default function Home() {
             <Text style={styles.cookableText}>만들 수 있는 요리만</Text>
             <Icon name="x" size={14} color={C.onAcc} />
           </Pressable>
-        )}
-        {!hot && cuisines.length > 1 && !searching && (
-          <TextTabs
-            options={[ALL, ...cuisines]}
-            selected={picked === '전체' ? ALL : picked}
-            onSelect={name => setCuisine(name === ALL ? '전체' : name)}
-          />
         )}
         {!!query.trim() && (
           <Button
@@ -231,37 +209,63 @@ export default function Home() {
               <Text style={styles.emptyNote}>{'유튜브 링크를 공유하거나\n아래 인기 요리를 담아 보세요.'}</Text>
               <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => setAdding(true)} />
             </View>
-            <PopularRow
-              items={popular}
-              saved={[]}
-              onOpen={item => router.push(`/recipe/${item.videoId}`)}
-              onHeart={item => heartPopular(db, item, reload)}
-            />
+            <Text style={styles.sectionTitle}>인기 요리</Text>
+            <View style={styles.grid}>
+              {popular.map((item, n) => (
+                <GridCell
+                  key={item.videoId}
+                  index={n}
+                  videoId={item.videoId}
+                  name={item.title}
+                  label={`인기 요리 ${item.title}`}
+                  channel={item.channel}
+                  verified={item.verified}
+                  stat={cardStat(mine[item.videoId], item)}
+                  heart={{ on: saved.includes(item.videoId), onPress: () => heartPopular(db, item, reload) }}
+                  onPress={() => router.push(`/recipe/${item.videoId}`)}
+                />
+              ))}
+            </View>
           </>
         )}
-        {hot && (
+        {hot && received === undefined && (
+          <View style={styles.grid}>
+            <GridSkeleton />
+          </View>
+        )}
+        {hot && received === null && <PopularFailed onRetry={retryPopular} />}
+        {hot && !!received && (
           <>
-            <PopularRow
-              title={null}
-              items={hotItems}
-              saved={recipes.filter(r => r.source === 'heart' || states[r.videoId]?.favorite).map(r => r.videoId)}
-              onOpen={item => router.push(`/recipe/${item.videoId}`)}
-              onHeart={item => heartPopular(db, item, reload)}
-            />
+            <View style={styles.grid}>
+              {hotItems.map((item, n) => (
+                <GridCell
+                  key={item.videoId}
+                  index={n}
+                  videoId={item.videoId}
+                  name={item.title}
+                  label={`인기 요리 ${item.title}`}
+                  channel={item.channel}
+                  verified={item.verified}
+                  stat={cardStat(mine[item.videoId], item)}
+                  heart={{ on: saved.includes(item.videoId), onPress: () => heartPopular(db, item, reload) }}
+                  onPress={() => router.push(`/recipe/${item.videoId}`)}
+                />
+              ))}
+            </View>
             {hotItems.length === 0 && <Text style={styles.empty}>{popular.length === 0 ? '아직 인기 요리가 없어요.' : '찾는 인기 요리가 없어요.'}</Text>}
           </>
         )}
         <View style={styles.grid}>
-          {!hot && !loaded && [0, 1, 2, 3, 4, 5].map(n => <Skeleton key={n} style={styles.skeleton} />)}
+          {!hot && !loaded && <GridSkeleton count={6} />}
           {(hot ? [] : all).map((r, n) => (
-            <RecipeCell
+            <GridCell
               key={r.videoId}
               index={n}
-              recipe={r}
-              stars={stars[r.videoId]}
+              videoId={r.videoId}
+              name={displayName(r)}
+              channel={r.channel}
+              stat={cardStat(mine[r.videoId], everyone[r.videoId] ?? server.get(r.videoId))}
               ready={canMake(r, pantry)}
-              favorite={!!states[r.videoId]?.favorite}
-              onFavorite={() => heart(r)}
               onPress={() => open(r)}
               onLongPress={() => menu(r)}
             />
@@ -310,28 +314,28 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  emoji: { width: 24, height: 24 },
-  skeleton: { width: '50%', aspectRatio: 5 / 6, borderRadius: R.md, borderWidth: 3, borderColor: C.page },
   mine: { paddingHorizontal: S.page, paddingTop: 4, paddingBottom: 2, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: S.page, paddingBottom: 6 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: S.page, paddingBottom: 6 },
   search: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, ...field },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  hot: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', ...field },
+  hot: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: R.md },
   hotOn: { backgroundColor: C.acc, borderColor: C.acc },
-  filter: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', ...field },
+  filter: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.acc },
   badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.onAcc },
   noticeBox: { marginHorizontal: S.page, marginTop: 12 },
-  job: { gap: 10, marginHorizontal: S.page, marginTop: 12, padding: 14, ...field },
-  jobHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  jobDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.danger },
-  jobDotOn: { backgroundColor: C.sub },
+  job: { gap: 12, marginHorizontal: S.page, marginTop: 12, marginBottom: 2, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line },
+  jobHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  jobPhoto: { width: 64, height: 36, borderRadius: 6, backgroundColor: C.band },
   jobBtns: { flexDirection: 'row', gap: 8 },
   jobTitle: { fontSize: FS.lead, fontFamily: F.sb, color: C.ink },
-  jobSub: { marginTop: 3, marginLeft: 16, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 3, paddingHorizontal: 3 },
+  jobSub: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  flex: { flex: 1 },
+  // 사진이 화면 끝까지 닿고 칸 사이만 2 벌어진다.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -1 },
   cookable: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginLeft: 16, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 6, borderRadius: R.pill, backgroundColor: C.acc },
   cookableText: { fontSize: FS.caption, fontFamily: F.sb, color: C.onAcc },
+  sectionTitle: { paddingHorizontal: S.page, paddingVertical: 8, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   emptyHome: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, paddingHorizontal: 20, gap: 6 },
   emptyMark: { width: 120, height: 120 },
   emptyTitle: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink },

@@ -38,7 +38,7 @@ export default function LoginScreen() {
       <View style={styles.top}>
         <Image accessibilityIgnoresInvertColors source={require('../../assets/logo-on-dark.png')} style={styles.mark} />
         <Text style={styles.logo}>뚝딱</Text>
-        <Text style={styles.tag}>{'보고, 담고, 만들고.\n요리가 뚝딱.'}</Text>
+        <Text style={styles.tag}>{'영상 보고, 요리가 뚝딱.'}</Text>
       </View>
       <View style={styles.bottom}>
         {failed && <Text style={styles.error}>로그인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.</Text>}

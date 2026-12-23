@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { listRecipes } from '../src/db/recipes';
+import { recipesChanged } from '../src/flow/recipesChanged';
+import { closeDialog, currentDialog, hideSnack, type Dialog } from '../src/components/dialogs';
 import Fridge from '../src/app/(tabs)/fridge';
 import Home from '../src/app/(tabs)/index';
 import Profile from '../src/app/(tabs)/profile';
@@ -18,6 +20,7 @@ jest.mock('expo-router', () => {
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
     useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+    usePreventRemove: () => {},
     Stack: { Screen: () => null },
   };
 });
@@ -38,7 +41,7 @@ jest.mock('../src/db/shopping', () => ({
 }));
 jest.mock('../src/db/reviews', () => ({
   ...jest.requireActual('../src/db/reviews'),
-  averageRatings: jest.fn(async () => ({ a: 4 })),
+  reviewStats: jest.fn(async () => ({ a: { avg: 4, count: 1 } })),
   listReviews: jest.fn(async () => [{ id: 'r1', videoId: 'a', stars: 4, text: '딱 좋았음', createdAt: new Date(2026, 11, 14).getTime() }]),
   addReview: jest.fn(async () => {}),
   updateReview: jest.fn(async () => {}),
@@ -69,13 +72,14 @@ jest.mock('../src/db/recipes', () => {
 });
 
 beforeEach(() => { mockParams = { videoId: 'a' }; });
+afterAll(() => hideSnack());
 
 test('홈은 별점과 바로 가능을 보여주고 즐겨찾기 탭으로 거른다', async () => {
   await render(<Home />);
-  await screen.findByText('★★★★☆ 4.0');
-  screen.getByText('후기 없음');
-  expect(screen.getAllByText('바로 가능')).toHaveLength(1);
-  expect(screen.getByRole('button', { name: 'ALL' })).toBeSelected();
+  await screen.findByText('후기 1');
+  screen.getByText('4.0');
+  expect(screen.getAllByLabelText('지금 만들 수 있어요')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: '전체' })).toBeSelected();
   await fireEvent.press(screen.getByRole('button', { name: '관심' }));
   expect(screen.getByRole('button', { name: '관심' })).toBeSelected();
   expect(screen.queryByRole('button', { name: '두부부침' })).toBeNull();
@@ -93,8 +97,15 @@ test('만들 수 있는 것만 보고, 다시 전체로 돌아간다', async () 
   expect(mockRouter.setParams).toHaveBeenCalledWith({ cookable: undefined });
 });
 
+test('냉장고는 제목 아래에 재료 수와 지금 만들 수 있는 요리 수를 적고, 숫자 칸은 없다', async () => {
+  await render(<Fridge />);
+  await screen.findByText('재료 1개 | 지금 만들 수 있는 요리 1개');
+  for (const label of ['지금 가능', '하나만 더']) expect(screen.queryByText(label)).toBeNull();
+});
+
 test('냉장고에서 넣고 빼고, 만들 수 있는 요리를 본다', async () => {
   await render(<Fridge />);
+  await fireEvent.press(await screen.findByRole('button', { name: '편집' }));
   await fireEvent.press(await screen.findByRole('button', { name: '두부 빼기' }));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '두부', false);
   await fireEvent.press(screen.getByRole('button', { name: '간장 넣기' }));
@@ -148,9 +159,11 @@ test('만들 수 있는 것을 열면 골라 둔 탭과 검색어를 푼다', as
 
 test('냉장고에서 레시피에 나온 재료를 글자로 찾아 넣는다', async () => {
   await render(<Fridge />);
+  await fireEvent.press(await screen.findByRole('button', { name: '편집' }));
   await screen.findByText('레시피에 나온 재료');
   await fireEvent.press(screen.getByRole('button', { name: '목살 넣기' }));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '목살', true);
+  await fireEvent.press(screen.getByLabelText('닫기'));
   await fireEvent.changeText(screen.getByPlaceholderText('재료 검색'), '목');
   screen.getByText('목살덮밥');
   await fireEvent.press(screen.getByRole('button', { name: '목살 넣기' }));
@@ -197,14 +210,6 @@ test('프로필 수정에서 이름을 바꿔 저장한다', async () => {
   await screen.findByText('민수');
 });
 
-test('냉장고에서 하나만 모자란 요리를 보여주고 그 재료를 바로 넣는다', async () => {
-  await render(<Fridge />);
-  await screen.findByText('하나만 더 있으면');
-  screen.getByText('목살만 있으면 돼요');
-  await fireEvent.press(screen.getByRole('button', { name: '목살덮밥에 필요한 목살 넣기' }));
-  expect(setPantry).toHaveBeenCalledWith(mockDb, '목살', true);
-});
-
 test('필터에서 별점을 고르면 목록이 줄고 숫자가 뜨며, 초기화하면 돌아온다', async () => {
   await render(<Home />);
   await screen.findByRole('button', { name: '목살덮밥' });
@@ -218,6 +223,14 @@ test('필터에서 별점을 고르면 목록이 줄고 숫자가 뜨며, 초기
   await fireEvent.press(screen.getByRole('button', { name: '필터 초기화' }));
   await fireEvent.press(screen.getByRole('button', { name: '2개 보기' }));
   screen.getByRole('button', { name: '목살덮밥' });
+});
+
+test('다른 화면에서 빼기를 되돌리면 홈이 목록을 다시 읽는다', async () => {
+  await render(<Home />);
+  await screen.findByRole('button', { name: '목살덮밥' });
+  (listRecipes as jest.Mock).mockClear();
+  await act(async () => recipesChanged());
+  expect(listRecipes).toHaveBeenCalled();
 });
 
 test('후기 오른쪽 점 셋 메뉴에서 수정하고 삭제한다', async () => {
@@ -234,4 +247,8 @@ test('후기 오른쪽 점 셋 메뉴에서 수정하고 삭제한다', async ()
   await fireEvent.changeText(screen.getByDisplayValue('딱 좋았음'), '조금 짰음');
   await fireEvent.press(screen.getByRole('button', { name: '수정 저장' }));
   expect(updateReview).toHaveBeenCalledWith(mockDb, 'r1', 4, '조금 짰음');
+  await fireEvent.press(screen.getByRole('button', { name: '후기 더보기' }));
+  const remove = menu().items[1];
+  await jest.requireActual('@testing-library/react-native').act(async () => remove.onPress());
+  expect(currentDialog()).toMatchObject({ title: '이 후기를 삭제할까요?', message: '삭제한 후기는 되돌릴 수 없어요.' });
 });

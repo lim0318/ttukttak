@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
-import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
+import { closeDialog, currentDialog, currentSnack, hideSnack, type Dialog } from '../src/components/dialogs';
 import Shopping from '../src/app/(tabs)/shopping';
-import { clearChecked, listPantry, setChecked, setPantry } from '../src/db/shopping';
+import { clearChecked, listByDish, listPantry, listShopping, setChecked, setPantry } from '../src/db/shopping';
 
+afterAll(() => hideSnack());
 const mockRouter = { push: jest.fn() };
 const mockDb = {};
 jest.mock('expo-router', () => {
@@ -31,6 +32,13 @@ test('제목 밑에 산 개수가 나오고, 요리 카드에 채널과 개수�
   screen.getByText('요리채널');
   screen.getByText('1/2');
   screen.getByText('750ml');
+});
+
+test('담은 것이 없으면 제목 밑에 담은 재료 없음이 나온다', async () => {
+  (listShopping as jest.Mock).mockResolvedValueOnce([]);
+  (listByDish as jest.Mock).mockResolvedValueOnce([]);
+  await render(<Shopping />);
+  await screen.findByText('담은 재료 없음');
 });
 
 test('줄을 누르면 체크하고, 쇼핑 아이콘은 쿠팡을 연다', async () => {
@@ -62,10 +70,23 @@ test('구매한 것 냉장고에 넣기는 없는 재료만 넣고 장보기에�
   await menu.items[0].onPress();
   expect(setPantry).toHaveBeenCalledWith(mockDb, '새우', true);
   expect(clearChecked).toHaveBeenCalled();
+  expect(currentSnack()?.text).toBe('재료 1개를 냉장고에 넣었어요');
 
   // 냉장고에 이미 있으면 다시 넣지 않고 목록에서만 지운다.
   (setPantry as jest.Mock).mockClear();
   (listPantry as jest.Mock).mockResolvedValueOnce(['새우']);
   await menu.items[0].onPress();
   expect(setPantry).not.toHaveBeenCalled();
+  expect(currentSnack()?.text).toBe('이미 냉장고에 있어 목록에서 뺐어요');
+});
+
+test('모두 지우기와 묶음 빼기는 무엇이 몇 개 지워지는지 묻는다', async () => {
+  closeDialog();
+  await render(<Shopping />);
+  await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
+  (currentDialog() as Extract<Dialog, { kind: 'menu' }>).items[2].onPress();
+  expect(currentDialog()).toMatchObject({ title: '장보기를 모두 삭제할까요?', message: '담은 재료 2개가 삭제돼요.' });
+  closeDialog();
+  await fireEvent.press(screen.getByRole('button', { name: '파스타 빼기' }));
+  expect(currentDialog()).toMatchObject({ title: '"파스타"를 뺄까요?', message: '이 묶음의 재료 2개를 장보기에서 빼요.' });
 });

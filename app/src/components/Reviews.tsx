@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { addReview, deleteReview, type Review, updateReview } from '../db/reviews';
 import type { Db } from '../db/recipes';
 import { C, F, FS, M, R } from '../theme';
@@ -7,6 +7,7 @@ import { ms, Press } from './motion';
 import Button from './Button';
 import { showConfirm, showMenu, showSnack } from './dialogs';
 import Icon from './Icon';
+import MultilineInput from './MultilineInput';
 
 export const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(5 - stars);
 
@@ -23,12 +24,38 @@ function Star({ on, delay }: { on: boolean; delay: number }) {
   }, [on, delay, fill]);
   return (
     <View>
-      <Text style={styles.big}>☆</Text>
+      <Text style={[styles.big, styles.emptyStar]}>★</Text>
       <Animated.Text
         style={[styles.big, styles.fillStar, { opacity: fill, transform: [{ scale: fill.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}
       >
         ★
       </Animated.Text>
+    </View>
+  );
+}
+
+/** 별 다섯 개 고르기. 후기 화면과 요리 끝 화면이 함께 쓴다. */
+export function StarPicker({ stars, onPick }: { stars: number; onPick: (stars: number) => void }) {
+  // 새로 칠해지는 별만 차례를 주려고, 바로 전에 칠해져 있던 개수를 기억해 둔다.
+  const before = useRef(0);
+  const from = before.current;
+  useEffect(() => {
+    before.current = stars;
+  }, [stars]);
+  return (
+    <View style={styles.picker}>
+      {[1, 2, 3, 4, 5].map(n => (
+        <Press scaleTo={0.8}
+          key={n}
+          accessibilityRole="button"
+          accessibilityLabel={`별 ${n}개`}
+          accessibilityState={{ selected: n <= stars }}
+          hitSlop={6}
+          onPress={() => onPick(n)}
+        >
+          <Star on={n <= stars} delay={Math.max(0, n - 1 - from) * M.starStep} />
+        </Press>
+      ))}
     </View>
   );
 }
@@ -39,13 +66,6 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<Review | null>(null);
-  // 새로 칠해지는 별만 차례를 주려고, 바로 전에 칠해져 있던 개수를 기억해 둔다.
-  const before = useRef(0);
-  const from = before.current;
-  useEffect(() => {
-    before.current = stars;
-  }, [stars]);
-
   const reset = () => {
     setStars(0);
     setText('');
@@ -57,14 +77,14 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
     const edited = !!editing;
     reset();
     onChange();
-    showSnack(edited ? '후기를 고쳤어요' : '후기를 남겼어요');
+    showSnack(edited ? '후기를 수정했어요' : '후기를 남겼어요');
   };
   const edit = (review: Review) => {
     setEditing(review);
     setStars(review.stars);
     setText(review.text);
   };
-  // 쓰던 것을 지우면 입력칸도 비운다.
+  // 쓰던 것을 삭제하면 입력칸도 비운다.
   const menu = (review: Review) =>
     showMenu({
       title: '후기',
@@ -76,9 +96,8 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
     });
   const remove = (review: Review) =>
     showConfirm({
-      icon: 'trash',
-      title: '후기 삭제',
-      message: '이 후기를 지울까요?',
+      title: '이 후기를 삭제할까요?',
+      message: '삭제한 후기는 되돌릴 수 없어요.',
       confirmLabel: '삭제',
       danger: true,
       onConfirm: () =>
@@ -91,29 +110,15 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
 
   return (
     <View style={styles.box}>
-      <View style={styles.picker}>
-        {[1, 2, 3, 4, 5].map(n => (
-          <Press scaleTo={0.8}
-            key={n}
-            accessibilityRole="button"
-            accessibilityLabel={`별 ${n}개`}
-            accessibilityState={{ selected: n <= stars }}
-            hitSlop={6}
-            onPress={() => setStars(n)}
-          >
-            <Star on={n <= stars} delay={Math.max(0, n - 1 - from) * M.starStep} />
-          </Press>
-        ))}
-      </View>
-      <TextInput
+      <StarPicker stars={stars} onPick={setStars} />
+      <MultilineInput
         style={styles.input}
         placeholder="다음엔 어떻게 만들지 적어 두세요"
         placeholderTextColor={C.sub}
         value={text}
         onChangeText={setText}
-        multiline
       />
-      <Button title={editing ? '수정 저장' : '후기 남기기'} disabled={stars === 0} onPress={save} />
+      <Button kind="accent" title={editing ? '수정 저장' : '후기 남기기'} disabled={stars === 0} onPress={save} />
       {editing && <Button title="수정 취소" kind="sub" onPress={reset} />}
       {reviews.map(review => (
         <View key={review.id} style={[styles.item, editing?.id === review.id && styles.editingItem]}>
@@ -138,7 +143,8 @@ const styles = StyleSheet.create({
   picker: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
   big: { fontSize: FS.hero, color: C.star },
   fillStar: { position: 'absolute', left: 0, top: 0 },
-  input: { minHeight: 80, textAlignVertical: 'top', fontSize: FS.body, fontFamily: F.r, color: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, padding: 10 },
+  emptyStar: { color: C.line },
+  input: { minHeight: 80, textAlignVertical: 'top', fontSize: FS.body, fontFamily: F.r, color: C.ink, backgroundColor: C.soft, borderRadius: R.md, padding: 12 },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line },
   editingItem: { opacity: 0.5 },
   flex: { flex: 1, gap: 4 },

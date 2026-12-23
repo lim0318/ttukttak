@@ -1,34 +1,55 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Button from '../../components/Button';
 import Chip from '../../components/Chip';
-import Card from '../../components/Card';
-import { useTabSpace } from '../../components/TabBar';
-import TopBar from '../../components/TopBar';
-import { listRecipes } from '../../db/recipes';
-import { clearPantry, listPantry, setPantry } from '../../db/shopping';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
+import { FadeImage } from '../../components/motion';
+import Sheet from '../../components/Sheet';
+import { useTabSpace } from '../../components/TabBar';
+import TopBar from '../../components/TopBar';
+import { useShop } from '../../components/useShop';
+import { listStates, type RecipeState } from '../../db/meta';
+import { listRecipes } from '../../db/recipes';
+import { clearPantry, listPantry, setPantry } from '../../db/shopping';
 import { DICT } from '../../shared/ingredientDict';
-import { BASICS, canMake, COMMON, findIngredients, flat, has, key, missingOne, recipeIngredients } from '../../shared/pantry';
-import { displayName } from '../../shared/title';
+import { igaOf } from '../../shared/josa';
+import { BASICS, canMake, COMMON, findIngredients, flat, has, key, missingOf, recipeIngredients } from '../../shared/pantry';
 import type { Recipe } from '../../shared/recipe';
-import { C, F, thumb, R, S, FS, field } from '../../theme';
-import { Bump, FadeImage } from '../../components/motion';
+import { displayName } from '../../shared/title';
+import { C, F, field, FS, R, S, thumb } from '../../theme';
+
+/** 한 번에 보여주는 요리와 가진 재료의 수 */
+const MAX_DISHES = 5;
+const MAX_OWNED = 9;
+
+const groupTitle = (missing: number) => (missing === 0 ? '바로 만들 수 있어요' : missing === 1 ? '1개만 사면 돼요' : `${missing}개를 사면 돼요`);
 
 export default function Fridge() {
   const db = useSQLiteContext();
   const router = useRouter();
   const space = useTabSpace();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const shop = useShop(db);
   const [pantry, setNames] = useState<string[]>([]);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [states, setStates] = useState<Record<string, RecipeState>>({});
+  const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState('');
-  const input = useRef<TextInputInstance>(null);
+  const [editing, setEditing] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const reload = useCallback(() => {
-    listPantry(db).then(setNames);
-    listRecipes(db).then(setRecipes);
+    Promise.all([listPantry(db), listRecipes(db), listStates(db)]).then(([names, list, kept]) => {
+      setNames(names);
+      setRecipes(list);
+      setStates(kept);
+      setLoaded(true);
+    });
   }, [db]);
   useFocusEffect(reload);
 
@@ -38,10 +59,9 @@ export default function Fridge() {
     setName('');
   };
   const missingBasics = BASICS.filter(item => !has(pantry, item));
+  const putBasics = () => missingBasics.reduce((p, item) => p.then(() => setPantry(db, item, true)), Promise.resolve()).then(reload);
   const menuItems = [
-    ...(missingBasics.length > 0
-      ? [{ label: '기본 양념 모두 넣기', icon: 'check-square' as const, onPress: () => missingBasics.reduce((p, item) => p.then(() => setPantry(db, item, true)), Promise.resolve()).then(reload) }]
-      : []),
+    ...(missingBasics.length > 0 ? [{ label: '기본 양념 모두 넣기', icon: 'check-square' as const, onPress: putBasics }] : []),
     ...(pantry.length > 0
       ? [{
           label: '가진 재료 모두 비우기',
@@ -49,9 +69,8 @@ export default function Fridge() {
           danger: true,
           onPress: () =>
             showConfirm({
-              icon: 'trash',
-              title: '가진 재료 모두 비우기',
-              message: `냉장고의 재료 ${pantry.length}개를 모두 뺄까요?`,
+              title: '가진 재료를 모두 비울까요?',
+              message: `냉장고의 재료 ${pantry.length}개를 모두 빼요.`,
               confirmLabel: '비우기',
               danger: true,
               onConfirm: () => clearPantry(db).then(reload).then(() => showSnack('재료를 모두 비웠어요')),
@@ -59,9 +78,16 @@ export default function Fridge() {
         }]
       : []),
   ];
-  const makeable = recipes.filter(r => canMake(r, pantry));
-  const count = makeable.length;
-  const almost = missingOne(recipes, pantry).slice(0, 5);
+  const count = recipes.filter(r => canMake(r, pantry)).length;
+  // 모자란 재료가 적은 요리부터, 모자란 수가 같은 것끼리 묶는다.
+  const dishes = recipes
+    .flatMap(recipe => {
+      const missing = missingOf(recipe, pantry);
+      return missing ? [{ recipe, missing }] : [];
+    })
+    .sort((a, b) => a.missing.length - b.missing.length)
+    .slice(0, MAX_DISHES);
+  const groups = [...new Set(dishes.map(d => d.missing.length))];
   const basics = pantry.filter(p => has(BASICS, p)).length;
   const fromRecipes = recipeIngredients(recipes, pantry);
   const query = name.trim();
@@ -74,18 +100,64 @@ export default function Fridge() {
   const owned = query ? pantry.find(p => key(p) === key(query)) : undefined;
   const exact = !query || !!owned || found.some(i => flat(i.name) === flat(query));
 
-  const chips = (items: string[], owned: boolean, chipStyle?: object) => (
+  const chips = (items: string[], have: boolean) => (
     <View style={styles.chips}>
       {items.map(item => (
         <Chip
           key={item}
-          label={owned ? `${item} ✕` : `＋ ${item}`}
-          accessibilityLabel={`${item} ${owned ? '빼기' : '넣기'}`}
-          on={owned}
-          style={chipStyle}
-          onPress={() => put(item, !owned)}
+          label={have ? `${item} ✕` : `＋ ${item}`}
+          accessibilityLabel={`${item} ${have ? '빼기' : '넣기'}`}
+          variant="tag"
+          on={have}
+          style={styles.chip}
+          onPress={() => put(item, !have)}
         />
       ))}
+    </View>
+  );
+
+  const dishRow = ({ recipe, missing }: (typeof dishes)[number]) => {
+    const dish = displayName(recipe);
+    return (
+      <View key={recipe.videoId} style={styles.dish}>
+        <Pressable accessibilityRole="button" accessibilityLabel={dish} style={styles.dishMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
+          <FadeImage style={styles.dishPhoto} source={{ uri: thumb(recipe.videoId) }} />
+          <View style={styles.flex}>
+            <Text style={styles.dishName} numberOfLines={1}>{dish}</Text>
+            <Text style={styles.note} numberOfLines={1}>{missing.length === 0 ? '가진 재료로 충분해요' : missing.join(', ')}</Text>
+          </View>
+        </Pressable>
+        {missing.length === 0 ? (
+          <Button size="sm" kind="accent" title="요리 시작" accessibilityLabel={`${dish} 요리 시작`} onPress={() => router.push(`/cook/${recipe.videoId}`)} />
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${dish} 모자란 재료 담기`} hitSlop={12} onPress={() => shop(recipe, states[recipe.videoId])}>
+            <Text style={styles.link}>담기</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
+  const ownedSection = (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <Text style={[styles.head, styles.flex]}>가진 재료</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="편집" hitSlop={12} onPress={() => setEditing(true)}>
+          <Text style={styles.link}>편집</Text>
+        </Pressable>
+      </View>
+      <View style={styles.chips}>
+        {(showAll ? pantry : pantry.slice(0, MAX_OWNED)).map(item => (
+          <View key={item} style={styles.have}>
+            <Text style={styles.haveText}>{item}</Text>
+          </View>
+        ))}
+      </View>
+      {!showAll && pantry.length > MAX_OWNED && (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${pantry.length - MAX_OWNED}개 더 보기`} hitSlop={8} style={styles.more} onPress={() => setShowAll(true)}>
+          <Text style={styles.moreText}>{`${pantry.length - MAX_OWNED}개 더 보기`}</Text>
+        </Pressable>
+      )}
     </View>
   );
 
@@ -93,6 +165,9 @@ export default function Fridge() {
     <View style={styles.screen}>
       <TopBar
         title="냉장고"
+        sub={`재료 ${pantry.length}개 | 지금 만들 수 있는 요리 ${count}개`}
+        subLabel={`만들 수 있는 요리 ${count}개 보기`}
+        onSubPress={count > 0 ? () => router.navigate(`/?cookable=${Date.now()}`) : undefined}
         right={
           menuItems.length > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={() => showMenu({ title: '냉장고', items: menuItems })}>
@@ -101,11 +176,10 @@ export default function Fridge() {
           ) : undefined
         }
       />
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingTop: 2, paddingBottom: space }} keyboardShouldPersistTaps="handled">
         <View style={styles.search}>
           <Icon name="search" size={19} color={C.ink} />
           <TextInput
-            ref={input}
             style={styles.input}
             placeholder="재료 검색"
             placeholderTextColor={C.sub}
@@ -115,28 +189,8 @@ export default function Fridge() {
             submitBehavior="submit"
           />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`만들 수 있는 요리 ${count}개 보기`}
-          disabled={count === 0}
-          style={[styles.cta, count === 0 && styles.ctaOff]}
-          onPress={() => router.navigate(`/?cookable=${Date.now()}`)}
-        >
-          <View style={styles.flex}>
-            <Text style={styles.ctaSub}>지금 만들 수 있는 요리</Text>
-            <Bump value={count} style={styles.bump}>
-              <Text style={styles.ctaCount}>{`${count}개`}</Text>
-            </Bump>
-          </View>
-          <View style={styles.stack}>
-            {makeable.slice(0, 3).map((r, n) => (
-              <FadeImage key={r.videoId} style={[styles.stackPhoto, n > 0 && styles.overlap]} source={{ uri: thumb(r.videoId) }} />
-            ))}
-          </View>
-          <Icon name="next" size={20} color={C.onAcc} />
-        </Pressable>
         {query ? (
-          <Card>
+          <View style={styles.found}>
             {found.map(item => (
               <Pressable
                 key={item.name}
@@ -161,87 +215,79 @@ export default function Fridge() {
                 <Text style={styles.put}>＋ 넣기</Text>
               </Pressable>
             )}
-            {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'이 이미 있어요.`}</Text>}
-          </Card>
+            {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
+          </View>
+        ) : !loaded ? null : pantry.length === 0 ? (
+          <View style={styles.found}>
+            <Text style={styles.empty}>{'집에 있는 재료를 넣으면\n만들 수 있는 요리를 알려 드려요.'}</Text>
+            <Text style={[styles.head, styles.emptyHead]}>기본 양념</Text>
+            {chips(BASICS, false)}
+            <Button kind="sub" title="한 번에 모두 넣기" style={styles.all} onPress={putBasics} />
+          </View>
         ) : (
           <>
-        <Card title="가지고 있는 재료" note={String(pantry.length)} style={styles.mine}>
-          {pantry.length === 0 ? <Text style={styles.note}>집에 있는 재료를 눌러 주세요.</Text> : chips(pantry, true)}
-          <Pressable accessibilityRole="button" accessibilityLabel="재료 추가" style={styles.addChip} onPress={() => input.current?.focus()}>
-            <Text style={styles.addChipText}>＋ 추가</Text>
-          </Pressable>
-        </Card>
-        {almost.length > 0 && (
-          <Card title="하나만 더 있으면" note="만들 수 있어요" style={styles.almostCard}>
-            {almost.map(({ recipe, missing }) => (
-              <View key={recipe.videoId} style={styles.almost}>
-                <Pressable accessibilityRole="button" accessibilityLabel={displayName(recipe)} style={styles.almostMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
-                  <FadeImage style={styles.almostPhoto} source={{ uri: thumb(recipe.videoId) }} />
-                  <View style={styles.flex}>
-                    <Text style={styles.resultName} numberOfLines={1}>{displayName(recipe)}</Text>
-                    <Text style={styles.note} numberOfLines={1}>{`${missing}만 있으면 돼요`}</Text>
-                  </View>
-                </Pressable>
-                <Chip
-                  variant="line"
-                  style={styles.almostBtn}
-                  label={`＋ ${missing}`}
-                  accessibilityLabel={`${displayName(recipe)}에 필요한 ${missing} 넣기`}
-                  onPress={() => put(missing, true)}
-                />
+            {recipes.length === 0 && <Text style={[styles.empty, styles.found]}>{'레시피를 담으면 지금 만들 수 있는\n요리를 알려 드려요.'}</Text>}
+            {groups.map(missing => (
+              <View key={missing} style={styles.group}>
+                <View style={styles.groupHead}>
+                  <View style={[styles.dot, missing === 0 && styles.dotOn]} />
+                  <Text style={styles.groupTitle}>{groupTitle(missing)}</Text>
+                </View>
+                {dishes.filter(d => d.missing.length === missing).map(dishRow)}
               </View>
             ))}
-          </Card>
-        )}
-        <Card title="기본 양념" note={`${basics}/${BASICS.length}`} style={styles.spice}>
-          {chips(BASICS.filter(item => !has(pantry, item)), false, styles.spiceChip)}
-        </Card>
-        <Card title={fromRecipes.length > 0 ? '레시피에 나온 재료' : '자주 쓰는 재료'} style={styles.pool}>
-          {chips(
-            fromRecipes.length > 0 ? fromRecipes.map(i => i.name).filter(n => !has(BASICS, n)) : COMMON.filter(item => !has(pantry, item)),
-            false,
-            styles.poolChip,
-          )}
-        </Card>
-        <Text style={[styles.note, styles.pad]}>물은 따로 넣지 않아도 돼요.</Text>
+            {ownedSection}
           </>
         )}
       </ScrollView>
+      <Sheet visible={editing} onClose={() => setEditing(false)} bottomInset={insets.bottom} title="재료 편집" subtitle="누르면 바로 넣고 빼요" scrolls>
+        <ScrollView style={{ maxHeight: height * 0.6 }}>
+          <Text style={styles.editHead}>{`가진 재료 ${pantry.length}`}</Text>
+          {chips(pantry, true)}
+          <Text style={styles.editHead}>{`기본 양념 ${basics}/${BASICS.length}`}</Text>
+          {chips(missingBasics, false)}
+          <Text style={styles.editHead}>{fromRecipes.length > 0 ? '레시피에 나온 재료' : '자주 쓰는 재료'}</Text>
+          {chips(fromRecipes.length > 0 ? fromRecipes.map(i => i.name).filter(n => !has(BASICS, n)) : COMMON.filter(item => !has(pantry, item)), false)}
+          <Text style={[styles.note, styles.water]}>물은 따로 넣지 않아도 돼요.</Text>
+        </ScrollView>
+      </Sheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: S.page, marginBottom: 10, paddingVertical: 14, paddingHorizontal: 16, borderRadius: R.lg, backgroundColor: C.acc },
-  ctaOff: { opacity: 0.4 },
-  ctaSub: { fontSize: FS.small, fontFamily: F.r, color: 'rgba(255,255,255,0.7)' },
-  ctaCount: { fontSize: FS.title, fontFamily: F.b, color: C.onAcc },
-  stack: { flexDirection: 'row' },
-  stackPhoto: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: C.acc, backgroundColor: C.band },
-  overlap: { marginLeft: -10 },
-  addChip: { alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 13, paddingVertical: 8, borderRadius: R.pill, borderWidth: 1, borderStyle: 'dashed', borderColor: C.sub },
-  addChipText: { fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  // 세 박스가 한눈에 구분되게: 내 재료는 검정 테두리, 양념은 연한 주황, 레시피에서 나온 재료는 연회색.
-  mine: { borderWidth: 2, borderColor: C.ink, elevation: 0, shadowOpacity: 0 },
-  spice: { backgroundColor: C.warm, elevation: 0, shadowOpacity: 0 },
-  spiceChip: { backgroundColor: C.bg, borderWidth: 1, borderColor: C.warmLine },
-  pool: { backgroundColor: C.soft, elevation: 0, shadowOpacity: 0 },
-  poolChip: { backgroundColor: C.bg },
-  almostCard: { borderWidth: 2, borderColor: C.ink, borderStyle: 'dashed', elevation: 0, shadowOpacity: 0 },
-  almostBtn: { borderWidth: 2, borderColor: C.ink, backgroundColor: C.bg },
-  almost: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
-  almostMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  almostPhoto: { width: 36, height: 36, borderRadius: R.sm, backgroundColor: C.band },
-  pad: { paddingHorizontal: 16 },
-  bump: { alignSelf: 'flex-start' },
-  search: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: S.page, marginBottom: 10, paddingHorizontal: 13, ...field },
-  input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  head: { marginTop: 10, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   flex: { flex: 1 },
+  search: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: S.page, marginBottom: 6, paddingHorizontal: 13, ...field },
+  input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  found: { marginHorizontal: S.page },
   result: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
   resultName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   put: { fontSize: FS.body, fontFamily: F.b, color: C.acc },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  // 요리 묶음은 상자 없이 아래의 가는 선으로만 나눈다.
+  group: { marginHorizontal: S.page, paddingTop: 10, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: C.line },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.grip },
+  dotOn: { backgroundColor: C.accent },
+  groupTitle: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
+  dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dishPhoto: { width: 72, height: 52, borderRadius: 9, backgroundColor: C.band },
+  dishName: { fontSize: FS.lead - 1, fontFamily: F.b, color: C.ink },
+  link: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  section: { marginHorizontal: S.page, paddingVertical: 12 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  head: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { paddingHorizontal: 11, paddingVertical: 7 },
+  have: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 8, backgroundColor: C.band },
+  haveText: { fontSize: FS.body - 1, fontFamily: F.r, color: C.ink },
+  more: { alignSelf: 'flex-start', marginTop: 10 },
+  moreText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
+  empty: { marginTop: 36, marginBottom: 16, textAlign: 'center', fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
+  emptyHead: { marginBottom: 10 },
+  all: { marginTop: 14 },
+  editHead: { marginTop: 12, marginBottom: 8, fontSize: FS.caption, fontFamily: F.b, color: C.ink },
+  water: { marginTop: 14 },
 });

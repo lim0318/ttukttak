@@ -1,0 +1,200 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>뚝딱 움직임 시안 2026-12-22</title>
+<style>
+@font-face{font-family:P;src:url('../../app/assets/fonts/Pretendard-Regular.otf');font-weight:400}
+@font-face{font-family:P;src:url('../../app/assets/fonts/Pretendard-SemiBold.otf');font-weight:600}
+@font-face{font-family:P;src:url('../../app/assets/fonts/Pretendard-Bold.otf');font-weight:700}
+:root{--ink:#18181b;--sub:#71717a;--line:#e4e4e7;--band:#f4f4f5;--acc:#f59e0b;--red:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:P,sans-serif;color:var(--ink);background:#fff;font-size:15px;line-height:1.5;word-break:keep-all}
+main{max-width:792px;margin:0 auto;padding:0 24px 120px}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);margin:0 -24px;padding:10px 24px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.top label{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600}
+.top input{width:18px;height:18px;accent-color:var(--ink)}
+h1{font-size:26px;letter-spacing:-.3px;margin-top:32px}
+.meta{color:var(--sub);margin-top:6px}
+h2{font-size:20px;margin-top:64px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+.why{margin-top:12px;color:var(--sub)}
+.why b{color:var(--ink);font-weight:600}
+.pair{display:grid;grid-template-columns:360px 360px;gap:24px;margin-top:18px;align-items:start}
+figcaption{font-size:13px;color:var(--sub);margin-bottom:6px}
+figcaption.next{color:var(--ink);font-weight:700}
+.ph{position:relative;width:360px;height:560px;border:1px solid var(--line);overflow:hidden;background:#fff;user-select:none;-webkit-user-select:none}
+.tile{position:absolute;background:#ececee}
+.tb{position:absolute;left:12px;right:12px;bottom:16px;height:64px;border:1px solid var(--line);border-radius:32px;display:flex;align-items:center;justify-content:space-around;background:#fff}
+.tb svg{width:24px;height:24px;stroke:#52525b;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.snack{position:absolute;left:12px;right:12px;bottom:92px;height:56px;border-radius:14px;background:#18181b;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:15px}
+.snack b{color:var(--acc);font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:14px;background:var(--ink);color:#fff;font:700 15px P,sans-serif;border:0;cursor:pointer}
+.btn.sub{background:var(--band);color:var(--ink)}
+.bar{margin-top:14px;display:flex;gap:10px;align-items:center}
+.hint{color:var(--sub);font-size:13px;margin-top:8px;min-height:20px}
+.hint b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--sub);font-weight:400}
+td.n{font-variant-numeric:tabular-nums}
+.tabs{position:relative;width:332px;height:64px;border:1px solid var(--line);border-radius:32px;display:flex;background:#fff;margin-top:6px}
+.tabs .sl{position:absolute;top:4px;bottom:4px;left:4px;width:58px;border-radius:28px;background:var(--band)}
+.tabs button{position:relative;flex:1;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.tabs svg{width:24px;height:24px;stroke:#52525b;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bd{position:absolute;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:330px;background:#fff;border-radius:22px 22px 0 0;padding:10px 16px;transform:translateY(330px);touch-action:none}
+.grip{width:40px;height:4px;border-radius:2px;background:#d4d4d8;margin:0 auto 12px}
+.sh{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sh i{width:44px;height:44px;border-radius:10px;background:var(--band);flex:none}
+.sh b{font-size:18px;display:block}.sh span{font-size:13px;color:var(--sub)}
+.r{height:56px;display:flex;align-items:center;gap:14px;font-size:16px;font-weight:700}
+.r s{width:30px;height:20px;border-radius:5px;background:var(--band);display:block;text-decoration:none}
+.r.d{color:var(--red)}
+.note{margin-top:28px;padding:16px 18px;background:var(--band);border-radius:14px;font-size:14px}
+.note b{font-weight:700}
+.note li{margin-left:18px;margin-top:4px}
+svg.sp{width:230px;height:62px;display:block}
+</style>
+<main>
+<div class="top"><span>뚝딱 움직임 시안</span><label><input type="checkbox" id="slow">느리게 보기 (4배)</label></div>
+<h1>뚝딱 움직임 시안</h1>
+<p class="meta">apple-design 스킬 기준 · 눌러 보고 끌어 볼 수 있어요. 오른쪽 위 '느리게 보기'를 켜면 움직임이 4배 느려져서 차이가 잘 보여요.</p>
+
+<h2>1. 스낵바가 나타나고 사라지는 움직임</h2>
+<p class="why">지금은 그냥 <b>툭 나타났다 툭 사라져요</b>. 제안은 아래에서 살짝 올라오며 나타나고, 같은 쪽으로 내려가며 사라져요. 튕김은 없어요. 연달아 누르면 사라졌다 다시 뜨지 않고 그 자리에서 글만 바뀌어요.</p>
+<div class="pair">
+<figure><figcaption>지금</figcaption><div class="ph">
+<div class="tile" style="left:0;top:0;width:119px;height:150px"></div><div class="tile" style="left:121px;top:0;width:119px;height:150px"></div><div class="tile" style="left:242px;top:0;width:118px;height:150px"></div>
+<div class="tb" id="tbA"></div>
+<div class="snack" id="snackA" style="display:none"><span id="msgA">메뉴에 넣었어요</span><b>보기</b></div></div></figure>
+<figure><figcaption class="next">제안</figcaption><div class="ph">
+<div class="tile" style="left:0;top:0;width:119px;height:150px"></div><div class="tile" style="left:121px;top:0;width:119px;height:150px"></div><div class="tile" style="left:242px;top:0;width:118px;height:150px"></div>
+<div class="tb" id="tbB"></div>
+<div class="snack" id="snackB" style="opacity:0;visibility:hidden"><span id="msgB">메뉴에 넣었어요</span><b>보기</b></div></div></figure>
+</div>
+<div class="bar"><button class="btn" id="goSnack">스낵바 띄우기</button><span class="hint" style="margin:0">두 번 연달아 눌러 보세요. 3.5초 뒤 사라져요.</span></div>
+
+<h2>2. 튕김 — 숫자로 보면</h2>
+<p class="why">앱이 쓰는 값(RN <code>Animated.spring</code>의 튕김·속도)을 같은 식으로 계산해서 그렸어요. 회색이 지금, 주황이 제안이에요(튕김 없음). 점선은 도착 지점이에요. <b>탭바는 3% 정도만 넘쳐서, 바꿔도 거의 안 보여요.</b></p>
+<table id="curves" style="margin-top:14px"><tr><th style="width:150px">어디</th><th style="width:250px">움직임 곡선</th><th>지금 넘침</th><th>제안</th></tr></table>
+<p class="why" style="margin-top:14px">직접 비교해 보세요. 멀리 있는 칸(1번 → 5번)을 눌러야 차이가 보이고, 느리게 보기를 켜면 더 잘 보여요.</p>
+<div class="pair">
+<figure><figcaption>지금 (탭바)</figcaption><div class="tabs" id="tabsA"><div class="sl" id="slA"></div></div></figure>
+<figure><figcaption class="next">제안 (튕김 없음)</figcaption><div class="tabs" id="tabsB"><div class="sl" id="slB"></div></div></figure>
+</div>
+
+<h2>3. 시트를 끌어서 닫기</h2>
+<p class="why">지금은 <b>닫기 버튼이나 바깥을 눌러야만</b> 닫혀요. 제안은 손가락을 그대로 따라 내려가고, 놓는 순간의 속도를 이어받아요. 세게 던지면 닫히고, 조금만 내리고 놓으면 되돌아와요. 위로 끌면 고무줄처럼 저항하고, 움직이는 중에도 다시 잡을 수 있어요.</p>
+<div class="pair">
+<figure><figcaption>지금</figcaption><div class="ph" id="phA">
+<div class="tile" style="left:0;top:0;width:119px;height:150px"></div><div class="tile" style="left:121px;top:0;width:119px;height:150px"></div><div class="tile" style="left:242px;top:0;width:118px;height:150px"></div>
+<div class="bd" id="bdA" style="transition:opacity .3s"></div>
+<div class="sheet" id="shA" style="touch-action:auto"><div class="grip"></div><div class="sh"><i></i><div><b>두부조림</b><span>정호영의 오늘도 요리</span></div></div><div class="r"><s></s>메뉴에 넣기</div><div class="r"><s></s>관심 빼기</div><div class="r d"><s></s>삭제</div></div></div></figure>
+<figure><figcaption class="next">제안</figcaption><div class="ph" id="phB">
+<div class="tile" style="left:0;top:0;width:119px;height:150px"></div><div class="tile" style="left:121px;top:0;width:119px;height:150px"></div><div class="tile" style="left:242px;top:0;width:118px;height:150px"></div>
+<div class="bd" id="bdB"></div>
+<div class="sheet" id="shB"><div class="grip"></div><div class="sh"><i></i><div><b>두부조림</b><span>정호영의 오늘도 요리</span></div></div><div class="r"><s></s>메뉴에 넣기</div><div class="r"><s></s>관심 빼기</div><div class="r d"><s></s>삭제</div></div></div></figure>
+</div>
+<div class="bar"><button class="btn" id="openBoth">시트 열기</button><button class="btn sub" id="closeBoth">닫기</button></div>
+<p class="hint" id="readA">왼쪽: 시트를 끌어 보세요. 안 움직여요. 바깥(어두운 곳)을 눌러야 닫혀요.</p>
+<p class="hint" id="readB">오른쪽: 시트를 끌어 내렸다가 놓아 보세요. 세게 던질 때와 천천히 놓을 때가 달라요.</p>
+
+<div class="note"><b>적용하면 달라지는 곳</b>
+<ul>
+<li><b>1번 스낵바:</b> <code>dialogs.tsx</code> 한 곳. 지금 쓰는 <code>Animated</code>로 되고, 라이브러리 추가는 없어요.</li>
+<li><b>2번 튕김:</b> 탭바, 밑줄 탭, 눌림 복귀의 숫자 몇 개. 효과가 작아서 선택이에요.</li>
+<li><b>3번 시트:</b> <code>Sheet.tsx</code> 한 곳을 고치면 필터, 신고, 메뉴, 레시피 추가, 요일 고르기가 모두 바뀌어요. 라이브러리는 추가하지 않고 지금 쓰는 <code>PanResponder</code>와 <code>Animated</code>로 만들 수 있어요. 폰에서 보려면 새로 빌드는 해야 해요. 안에 스크롤 목록이 있는 시트(레시피 고르기, 재료 편집)는 머리 부분을 잡아야 끌려요.</li>
+<li>기기에서 '동작 줄이기'를 켜면 세 가지 모두 움직임 없이 바로 나타나고 사라져요(지금 앱 규칙 그대로).</li>
+</ul></div>
+</main>
+<script>
+var SLOW=1;
+document.getElementById('slow').addEventListener('change',function(e){SLOW=e.target.checked?4:1;});
+function $(id){return document.getElementById(id);}
+var ICONS=['<path d="M4 11l8-7 8 7v9H4z"/>','<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 11h12M9 7v2M9 14v2"/>','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>','<path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'];
+function icon(i){return '<svg viewBox="0 0 24 24">'+ICONS[i]+'</svg>';}
+var tb='';for(var i=0;i<5;i++)tb+=icon(i);
+$('tbA').innerHTML=tb;$('tbB').innerHTML=tb;
+
+// 스프링: 지금 값에서 출발하고 속도를 이어받는다. response(초)+damping(비율) 또는 k,c(RN 환산값).
+function SV(x){this.x=x;this.v=0;this.t=x;this.cfg={response:.35,damping:1};this.fn=function(){};this.raf=0;}
+SV.prototype.on=function(fn){this.fn=fn;fn(this.x);return this;};
+SV.prototype.stop=function(){cancelAnimationFrame(this.raf);this.raf=0;};
+SV.prototype.set=function(x){this.stop();this.x=x;this.v=0;this.t=x;this.fn(x);};
+SV.prototype.to=function(t,cfg,v){
+  var s=this;s.t=t;if(cfg)s.cfg=cfg;if(v!==undefined)s.v=v;if(s.raf)return;
+  var last=null;
+  function step(now){
+    if(last===null){last=now;s.raf=requestAnimationFrame(step);return;}
+    var dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;var k,c,cf=s.cfg;
+    if(cf.k){k=cf.k/(SLOW*SLOW);c=cf.c/SLOW;}else{var w=2*Math.PI/(cf.response*SLOW);k=w*w;c=2*cf.damping*w;}
+    var n=Math.max(1,Math.ceil(dt/.004)),h=dt/n;
+    for(var i=0;i<n;i++){var a=-k*(s.x-s.t)-c*s.v;s.v+=a*h;s.x+=s.v*h;}
+    s.fn(s.x);
+    if(Math.abs(s.x-s.t)<.02&&Math.abs(s.v)<.3){s.x=s.t;s.v=0;s.fn(s.x);s.raf=0;return;}
+    s.raf=requestAnimationFrame(step);
+  }
+  s.raf=requestAnimationFrame(step);
+};
+
+// ---- 1. 스낵바
+var MSGS=['메뉴에 넣었어요','장보기에 담았어요','월요일 메뉴에서 뺐어요'],mi=0,tA,tB;
+var spB=new SV(0).on(function(p){var e=$('snackB');e.style.opacity=Math.max(0,Math.min(1,p));e.style.transform='translateY('+((1-p)*16)+'px)';e.style.visibility=p<.01?'hidden':'visible';});
+$('goSnack').addEventListener('click',function(){
+  var m=MSGS[mi++%MSGS.length];$('msgA').textContent=m;$('msgB').textContent=m;
+  $('snackA').style.display='flex';clearTimeout(tA);tA=setTimeout(function(){$('snackA').style.display='none';},3500*SLOW);
+  spB.to(1,{response:.35,damping:1});clearTimeout(tB);tB=setTimeout(function(){spB.to(0,{response:.25,damping:1});},3500*SLOW);
+});
+
+// ---- 2. 튕김: RN Animated.spring(bounciness, speed) -> 스프링 상수
+function rn(bounciness,speed){
+  var norm=function(v,a,b){return (v-a)/(b-a);},proj=function(n,a,b){return a+n*(b-a);},lin=function(t,a,b){return t*b+(1-t)*a;},quad=function(t,a,b){return lin(2*t-t*t,a,b);};
+  var f1=function(x){return 0.0007*x*x*x-0.031*x*x+0.64*x+1.28;},f2=function(x){return 0.000044*x*x*x-0.006*x*x+0.36*x+2;},f3=function(x){return 0.00000045*x*x*x-0.000332*x*x+0.1078*x+5.84;};
+  var nb=function(t){return t<=18?f1(t):(t<=44?f2(t):f3(t));};
+  var b=proj(norm(bounciness/1.7,0,20),0,.8),s=norm(speed/1.7,0,20),bt=proj(s,.5,200),bf=quad(b,nb(bt),.01);
+  return {k:(bt-30)*3.62+194,c:(bf-8)*3+25};
+}
+function apple(response,damping){var w=2*Math.PI/response;return {k:w*w,c:2*damping*w};}
+function curve(p,T){var x=0,v=0,pts=[],h=.001,max=0;for(var i=0;i<=T/h;i++){var a=-p.k*(x-1)-p.c*v;v+=a*h;x+=v*h;if(x>max)max=x;if(i%6===0)pts.push([i*h,x]);}return {pts:pts,over:Math.max(0,max-1)};}
+function path(pts,T){var d='';for(var i=0;i<pts.length;i++){var X=pts[i][0]/T*226+2,Y=54-pts[i][1]*40;d+=(i?'L':'M')+X.toFixed(1)+' '+Y.toFixed(1);}return d;}
+var ROWS=[['탭바 이동',rn(6,18),apple(.3,1),'튕김 없이'],['밑줄 탭 이동',rn(4,20),apple(.3,1),'튕김 없이'],['눌렀다 뗄 때 복귀',rn(6,40),apple(.25,1),'튕김 없이'],['하트 톡',rn(10,12),null,'그대로 두기(기쁜 순간)']];
+var T=.8,html='';
+for(var r=0;r<ROWS.length;r++){
+  var cu=curve(ROWS[r][1],T),pr=ROWS[r][2]?curve(ROWS[r][2],T):null;
+  var svg='<svg class="sp" viewBox="0 0 230 62"><line x1="0" x2="230" y1="14" y2="14" stroke="#d4d4d8" stroke-dasharray="3 3"/><path d="'+path(cu.pts,T)+'" fill="none" stroke="#71717a" stroke-width="2.5"/>'+(pr?'<path d="'+path(pr.pts,T)+'" fill="none" stroke="#f59e0b" stroke-width="2.5"/>':'')+'</svg>';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td>'+ROWS[r][0]+'</td><td>'+svg+'</td><td class="n">'+(cu.over*100).toFixed(1)+'%</td><td>'+ROWS[r][3]+'</td>';
+  $('curves').appendChild(tr);
+}
+function tabs(id,slId,cfg){
+  var el=$(id),sl=$(slId),sv=new SV(0).on(function(x){sl.style.transform='translateX('+x+'px)';});
+  for(var i=0;i<5;i++){(function(i){var b=document.createElement('button');b.innerHTML=icon(i);b.addEventListener('click',function(){sv.to(i*66,cfg);});el.appendChild(b);})(i);}
+}
+tabs('tabsA','slA',rn(6,18));tabs('tabsB','slB',apple(.3,1));
+
+// ---- 3. 시트
+var H=330;
+var shA=$('shA'),bdA=$('bdA'),openA=false;
+function setA(open){openA=open;var d=(.3*SLOW)+'s';shA.style.transition='transform '+d+' cubic-bezier(.2,.8,.2,1)';bdA.style.transition='opacity '+d;shA.style.transform=open?'translateY(0)':'translateY(330px)';bdA.style.opacity=open?1:0;bdA.style.pointerEvents=open?'auto':'none';}
+bdA.addEventListener('click',function(){setA(false);});
+var shB=$('shB'),bdB=$('bdB');
+var y=new SV(H).on(function(v){shB.style.transform='translateY('+v+'px)';bdB.style.opacity=Math.max(0,Math.min(1,1-v/H));bdB.style.pointerEvents=v<H-1?'auto':'none';});
+function openB(){y.to(0,{response:.4,damping:1});}
+function closeB(){y.to(H,{response:.35,damping:1});}
+bdB.addEventListener('click',closeB);
+$('openBoth').addEventListener('click',function(){setA(true);openB();});
+$('closeBoth').addEventListener('click',function(){setA(false);closeB();});
+function rubber(o,dim){var c=.55;return (o*dim*c)/(dim+c*Math.abs(o));}
+var drag=null;
+shB.addEventListener('pointerdown',function(e){shB.setPointerCapture(e.pointerId);y.stop();drag={y0:e.clientY,p0:y.x,s:[{t:performance.now(),y:y.x}]};});
+shB.addEventListener('pointermove',function(e){
+  if(!drag)return;var raw=drag.p0+(e.clientY-drag.y0);var pos=raw<0?-rubber(-raw,300):raw;
+  y.x=pos;y.v=0;y.fn(pos);drag.s.push({t:performance.now(),y:pos});if(drag.s.length>8)drag.s.shift();
+});
+function release(){
+  if(!drag)return;var s=drag.s,now=performance.now(),f=s[0];
+  for(var i=0;i<s.length;i++){if(now-s[i].t<=120){f=s[i];break;}}
+  var l=s[s.length-1],dt=(l.t-f.t)/1000,v=dt>0.005?(l.y-f.y)/dt:0;if(now-l.t>100)v=0;
+  var pos=y.x,proj=pos+(v/1000)*.998/(1-.998),close=proj>H*.5;
+  $('readB').innerHTML='오른쪽: 놓은 속도 <b>'+Math.round(v)+'px/초</b> → 이대로 가면 <b>'+Math.round(proj)+'px</b> 지점에 서요 → <b>'+(close?'닫혀요':'제자리로 돌아와요')+'</b>';
+  y.to(close?H:0,close?{response:.35,damping:1}:{response:.3,damping:.85},v);drag=null;
+}
+shB.addEventListener('pointerup',release);shB.addEventListener('pointercancel',release);
+setTimeout(function(){setA(true);openB();},250);
+</script></html>

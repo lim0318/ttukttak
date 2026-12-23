@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', paddingVertical: 12 },
   label: { fontSize: FS.body, fontFamily: F.b, color: C.sub },
   onLabel: { color: C.ink },
-  count: { color: C.accent },
+  count: { color: C.ink },
   countOff: { color: C.sub },
   line: { position: 'absolute', left: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: C.ink },
 });

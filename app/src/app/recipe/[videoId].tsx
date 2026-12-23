@@ -1,6 +1,6 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
@@ -8,7 +8,6 @@ import { channelLabel } from '../../shared/channel';
 import IconButton from '../../components/IconButton';
 import Chips from '../../components/Chips';
 import Icon from '../../components/Icon';
-import Segmented from '../../components/Segmented';
 import { confirmDelete } from '../../components/confirmDelete';
 import { scaleAmount } from '../../shared/amount';
 import { starText } from '../../components/Reviews';
@@ -17,17 +16,19 @@ import { getState, setState, type RecipeState } from '../../db/meta';
 import { deleteRecipe, getRecipe, saveRecipe } from '../../db/recipes';
 import { averageStars, listReviews, scoreText, type Review } from '../../db/reviews';
 import { listPantry, setPantry } from '../../db/shopping';
-import { has, isWater, substituteFor } from '../../shared/pantry';
+import { covers, has, isWater, substituteFor } from '../../shared/pantry';
+import { eul } from '../../shared/josa';
 import { baseServings, scaleText, servingFactor } from '../../shared/amount';
 import { CATEGORIES, categoryOf, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
 import { NO_EMBED_NOTICE } from '../../shared/notice';
 import { displayName } from '../../shared/title';
 import { C, F, thumb, R, S, FS } from '../../theme';
-import { FadeImage, Pop } from '../../components/motion';
+import { FadeImage, Pop, Skeleton } from '../../components/motion';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Notice from '../../components/Notice';
+import { keepWords } from '../../components/keepWords';
 import { openAddToPlan } from '../../components/addToPlan';
 import ReportSheet from '../../components/ReportSheet';
 import { sendReport } from '../../api/search';
@@ -36,9 +37,13 @@ import { markSaved } from '../../api/community';
 import type { Stats } from '../../api/call';
 import { confirmRemove } from '../../components/confirmRemove';
 import { rememberPreview } from '../../flow/previewCache';
+import { STRIP_SPACE } from '../../flow/bottomSpace';
+import { getTimers, subscribeTimers } from '../../flow/timers';
 import { editableOf, isEdited, markEdited, revert } from '../../shared/edits';
-import type { Editable } from '../../shared/recipe';
+import MultilineInput from '../../components/MultilineInput';
 
+// 불러오는 동안의 글자 자리. 화면의 제목, 채널, 재료 줄 길이를 흉내 낸다.
+const BONES = ['60%', '35%', '80%', '100%', '100%', '100%'] as const;
 const MULTIPLES = [0.5, 1, 1.5, 2, 3];
 const MULTIPLE_LABELS: Record<number, string> = { 0.5: '½배', 1: '1배', 1.5: '1.5배', 2: '2배', 3: '3배' };
 
@@ -55,26 +60,31 @@ export default function RecipeScreen() {
   const router = useRouter();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [state, setLocal] = useState<RecipeState>({ favorite: false, have: [] });
-  const [editing, setEditing] = useState(false);
+  // 고치기 전의 모습. 고치는 중이 아니면 null 이다. 저장을 누르기 전에는 폰에 아무것도 쓰지 않는다.
+  const [draftFrom, setDraftFrom] = useState<Recipe | null>(null);
+  const editing = !!draftFrom;
+  const editingRef = useRef(false);
+  useEffect(() => {
+    editingRef.current = editing;
+  }, [editing]);
   const [reporting, setReporting] = useState(false);
   // 내 폰에 없는 레시피는 서버에서 읽어 와 미리보기로 보여 준다.
   const [preview, setPreview] = useState(false);
   const [missing, setMissing] = useState(false);
   const [stats, setStats] = useState<Stats | undefined>();
-  const [before, setBefore] = useState<Editable | null>(null);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('재료');
   const [pantry, setNames] = useState<string[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const shop = useShop(db);
+  const timers = useSyncExternalStore(subscribeTimers, getTimers);
 
   const loadReviews = useCallback(() => {
     listReviews(db, videoId).then(setReviews);
   }, [db, videoId]);
 
-  useFocusEffect(
-    useCallback(() => {
-      listPantry(db).then(setNames);
+  const load = useCallback(() => {
+      setMissing(false);
       getRecipe(db, videoId).then(async stored => {
         if (stored) {
           setRecipe(stored);
@@ -93,10 +103,55 @@ export default function RecipeScreen() {
         setStats(p.stats);
         setPreview(true);
       });
-    }, [db, videoId, loadReviews]),
+  }, [db, videoId, loadReviews]);
+
+  useFocusEffect(
+    useCallback(() => {
+      listPantry(db).then(setNames);
+      // 고치는 중에 다른 화면에 다녀와도 쓰던 글을 저장된 것으로 덮지 않는다.
+      if (!editingRef.current) load();
+    }, [db, load]),
   );
 
-  if (!recipe) return missing ? <Text style={styles.missing}>레시피를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</Text> : null;
+  const stopEditing = (next: Recipe) => {
+    setRecipe(next);
+    setDraftFrom(null);
+  };
+  const cancelEdit = () => {
+    if (!recipe || !draftFrom) return;
+    if (JSON.stringify(editableOf(recipe)) === JSON.stringify(editableOf(draftFrom))) return stopEditing(draftFrom);
+    showConfirm({
+      title: '저장하지 않고 나갈까요?',
+      message: '수정한 내용이 사라져요.',
+      confirmLabel: '나가기',
+      danger: true,
+      onConfirm: () => stopEditing(draftFrom),
+    });
+  };
+  // 고치는 중의 뒤로 가기는 ✕와 같다.
+  usePreventRemove(editing, cancelEdit);
+
+  if (!recipe)
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ title: '' }} />
+        {missing ? (
+          <View style={styles.missing}>
+            <Text style={styles.missingText}>{'레시피를 불러오지 못했어요.\n인터넷 연결을 확인해 주세요.'}</Text>
+            <Button title="다시 시도" kind="sub" onPress={load} />
+          </View>
+        ) : (
+          <>
+            <Skeleton style={styles.photo} />
+            <View style={styles.bones}>
+              {BONES.map((width, n) => (
+                <Skeleton key={n} style={[styles.bone, { width }]} />
+              ))}
+            </View>
+          </>
+        )}
+      </View>
+    );
 
   const update = (patch: Partial<RecipeState>) => {
     setLocal(current => ({ ...current, ...patch }));
@@ -118,14 +173,24 @@ export default function RecipeScreen() {
       return;
     }
     if (recipe.source === 'heart' && state.favorite) {
-      await confirmRemove(db, recipe, () => {
-        const { source: _s, ...plain } = revert(recipe);
-        markSaved(videoId, false);
-        setRecipe(plain);
-        setReviews([]);
-        setLocal({ favorite: false, have: [] });
-        setPreview(true);
-      });
+      await confirmRemove(
+        db,
+        recipe,
+        () => {
+          const { source: _s, ...plain } = revert(recipe);
+          markSaved(videoId, false);
+          setRecipe(plain);
+          setReviews([]);
+          setLocal({ favorite: false, have: [] });
+          setPreview(true);
+        },
+        () => {
+          markSaved(videoId, true);
+          setRecipe(recipe);
+          setLocal(state);
+          setPreview(false);
+        },
+      );
       return;
     }
     update({ favorite: !state.favorite });
@@ -141,10 +206,20 @@ export default function RecipeScreen() {
   };
   const change = (delta: number) => (base ? step(delta) : nextMultiple(delta));
 
-  const toggleHave = (name: string) =>
-    setPantry(db, name, !has(pantry, name))
+  // 냉장고에 넣고 빼면 줄이 다른 묶음으로 옮겨 가므로 무엇이 바뀌었는지 알리고 되돌릴 수 있게 한다.
+  const keep = (name: string, on: boolean) =>
+    setPantry(db, name, on)
       .then(() => listPantry(db))
       .then(setNames);
+  const toggleHave = async (name: string) => {
+    const on = !has(pantry, name);
+    await keep(name, on);
+    showSnack(`${eul(name)} 냉장고${on ? '에 넣었어요' : '에서 뺐어요'}`, { label: '되돌리기', onPress: () => void keep(name, !on) });
+  };
+  // 물은 늘 있는 것으로 친다.
+  const rows = recipe.ingredients.map((ingredient, n) => ({ ingredient, n }));
+  const toBuy = rows.filter(({ ingredient }) => !isWater(ingredient.name) && !covers(pantry, ingredient.name));
+  const owned = rows.filter(r => !toBuy.includes(r));
 
   const setIngredient = (index: number, patch: Partial<Recipe['ingredients'][number]>) =>
     setRecipe({ ...recipe, ingredients: recipe.ingredients.map((i, n) => (n === index ? { ...i, ...patch } : i)) });
@@ -152,23 +227,18 @@ export default function RecipeScreen() {
   const setStepText = (index: number, text: string) =>
     setRecipe({ ...recipe, steps: recipe.steps.map((s, n) => (n === index ? { ...s, text } : s)) });
 
-  const toggleEdit = async () => {
-    if (editing) {
-      const saved = markEdited(recipe, recipe.original ?? before ?? editableOf(recipe));
-      setRecipe(saved);
-      await saveRecipe(db, saved);
-    } else setBefore(editableOf(recipe));
-    setEditing(!editing);
+  const saveEdit = async () => {
+    const saved = markEdited(recipe, recipe.original ?? editableOf(draftFrom!));
+    stopEditing(saved);
+    await saveRecipe(db, saved);
   };
 
-  const remove = () =>
-    confirmDelete(displayName(recipe), () => deleteRecipe(db, videoId).then(() => router.back()), isEdited(recipe));
+  const remove = () => void confirmDelete(db, recipe, () => deleteRecipe(db, videoId).then(() => router.back()));
 
   const undo = () =>
     showConfirm({
-      icon: 'undo',
       title: '원본으로 되돌릴까요?',
-      message: '고친 제목, 분류, 재료, 순서가 모두 처음 상태로 돌아가요.',
+      message: '수정 내용이 처음 상태로 돌아가요.',
       confirmLabel: '되돌리기',
       onConfirm: () => {
         const next = revert(recipe);
@@ -177,17 +247,49 @@ export default function RecipeScreen() {
       },
     });
 
-  const setKind = (patch: Partial<Recipe>) => {
-    const next = markEdited({ ...recipe, ...patch }, recipe.original ?? before ?? editableOf(recipe));
-    setRecipe(next);
-    saveRecipe(db, next);
+  const setKind = (patch: Partial<Recipe>) => setRecipe({ ...recipe, ...patch });
+
+  const row = ({ ingredient: i, n }: (typeof rows)[number]) => {
+    const name = `${i.dish ? `[${i.dish}] ` : ''}${i.name}`;
+    const amount = i.amount ? scaleAmount(i.amount, factor) : '분량 안 나옴';
+    const water = isWater(i.name);
+    const covered = water || covers(pantry, i.name);
+    const instead = water || has(pantry, i.name) ? null : substituteFor(pantry, i.name);
+    const inside = (
+      <>
+        <Pop on={covered}>
+          <View style={styles.mark}>
+            <Icon name={covered ? 'check' : 'plus'} size={18} weight="bold" color={covered ? C.sub : C.ink} />
+          </View>
+        </Pop>
+        <View style={styles.flex}>
+          <Text style={styles.name}>{name}</Text>
+          {instead ? <Text style={styles.instead}>{`${ro(instead)} 대체 가능`}</Text> : null}
+        </View>
+        <Text style={styles.amount} numberOfLines={2}>{amount}</Text>
+      </>
+    );
+    // 물은 체크하지 않는다.
+    if (water) return <View key={n} style={styles.ingredient}>{inside}</View>;
+    return (
+      <Pressable
+        key={n}
+        accessibilityRole="checkbox"
+        accessibilityLabel={name}
+        accessibilityState={{ checked: has(pantry, i.name) }}
+        style={styles.ingredient}
+        onPress={() => toggleHave(i.name)}
+      >
+        {inside}
+      </Pressable>
+    );
   };
 
   const items = [
     ...(preview ? [] : [{ label: '메뉴에 넣기', icon: 'calendar' as const, onPress: () => openAddToPlan(db, recipe) }]),
-    ...(preview ? [] : [{ label: '내용 고치기', icon: 'pencil' as const, onPress: toggleEdit }]),
+    ...(preview ? [] : [{ label: '내용 수정', icon: 'pencil' as const, onPress: () => setDraftFrom(recipe) }]),
     ...(!preview && isEdited(recipe) ? [{ label: '원본으로 되돌리기', icon: 'undo' as const, onPress: undo }] : []),
-    { label: '이상해요', icon: 'flag' as const, onPress: () => setReporting(true) },
+    { label: '틀린 곳 알리기', icon: 'flag' as const, onPress: () => setReporting(true) },
     ...(preview ? [] : [{ label: '삭제', icon: 'trash' as const, onPress: remove, danger: true }]),
   ];
   const more = () => showMenu({ title: displayName(recipe), subtitle: recipe.channel, photo: thumb(videoId), items });
@@ -197,15 +299,35 @@ export default function RecipeScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
-              <Icon name="more" size={28} weight="bold" color={C.ink} />
-            </Pressable>
-          ),
-        }}
+        options={
+          editing
+            ? {
+                title: '수정',
+                headerBackVisible: false,
+                headerLeft: () => (
+                  <Pressable accessibilityRole="button" accessibilityLabel="수정 취소" hitSlop={10} onPress={cancelEdit}>
+                    <Icon name="x" size={24} color={C.ink} />
+                  </Pressable>
+                ),
+                headerRight: () => (
+                  <Pressable accessibilityRole="button" accessibilityLabel="저장" hitSlop={10} onPress={saveEdit}>
+                    <Text style={styles.headerSave}>저장</Text>
+                  </Pressable>
+                ),
+              }
+            : {
+                title: '',
+                headerBackVisible: true,
+                headerLeft: undefined,
+                headerRight: () => (
+                  <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
+                    <Icon name="more" size={28} weight="bold" color={C.ink} />
+                  </Pressable>
+                ),
+              }
+        }
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, timers.length > 0 && { paddingBottom: 24 + STRIP_SPACE }]}>
         <FadeImage style={styles.photo} source={{ uri: thumb(videoId) }} />
         <View style={styles.head}>
           {editing ? (
@@ -215,31 +337,27 @@ export default function RecipeScreen() {
               onChangeText={dishName => setRecipe({ ...recipe, dishName })}
             />
           ) : (
-            <View style={styles.titleRow}>
-              <Text style={[styles.title, styles.flex]}>
+            <View>
+              <Text style={styles.title}>
                 {displayName(recipe)}
                 {isEdited(recipe) ? <Text style={styles.edited}>{'  수정됨'}</Text> : null}
               </Text>
-              <Text style={styles.kind}>{`${cuisineOf(recipe)} · ${categoryOf(recipe)}`}</Text>
+              <Text style={styles.sub}>{`${cuisineOf(recipe)} · ${categoryOf(recipe)}`}</Text>
             </View>
           )}
-          {stats?.verified && !isEdited(recipe) ? <VerifiedBadge /> : null}
-          {recipe.dishName && recipe.dishName !== recipe.title ? <Text style={styles.sub} numberOfLines={1} ellipsizeMode="tail">{recipe.title}</Text> : null}
           <View style={styles.who}>
-            <FadeImage style={styles.avatar} source={{ uri: thumb(videoId) }} />
-            <View style={styles.flex}>
-              <Text style={styles.channel} numberOfLines={1} ellipsizeMode="tail">
-                {channelLabel(recipe.channel)}
-              </Text>
-            </View>
+            <Text style={styles.channel} numberOfLines={1} ellipsizeMode="tail">
+              {channelLabel(recipe.channel)}
+            </Text>
             <Pressable
               accessibilityRole="link"
               accessibilityLabel="원본 영상 보기"
+              hitSlop={8}
               style={styles.origin}
               onPress={() => Linking.openURL(`https://youtu.be/${videoId}`)}
             >
               <Text style={styles.originText}>원본 영상</Text>
-              <Icon name="next" size={14} color={C.ink} />
+              <Icon name="next" size={13} color={C.ink} />
             </Pressable>
           </View>
           {preview && (
@@ -254,120 +372,112 @@ export default function RecipeScreen() {
                   '아직 평가가 없어요'
                 )}
               </Text>
-              <Notice>관심을 누르면 내 레시피에 저장돼요</Notice>
+              <Notice plain>관심을 누르면 내 레시피에 저장돼요</Notice>
             </>
           )}
-          {!preview && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="후기 보기"
-            style={styles.rate}
-            onPress={() => router.push(`/review/${videoId}`)}
-          >
-            {reviews.length > 0 ? (
-              <Text style={styles.sub}>
-                <Text style={styles.stars}>{starText(Math.round(averageStars(reviews)))}</Text>
-                {` ${scoreText(averageStars(reviews))} · 후기 ${reviews.length}개`}
-              </Text>
-            ) : (
-              <Text style={styles.sub}>후기 남기기</Text>
-            )}
-            <Icon name="next" size={18} color={C.sub} />
-          </Pressable>
+          {!preview && !editing && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="후기 보기"
+              hitSlop={6}
+              style={styles.rate}
+              onPress={() => router.push(`/review/${videoId}`)}
+            >
+              {reviews.length > 0 ? (
+                <Text style={styles.sub}>
+                  <Text style={styles.stars}>{starText(Math.round(averageStars(reviews))).slice(0, 5)}</Text>
+                  {` ${scoreText(averageStars(reviews))} · 후기 ${reviews.length}개`}
+                </Text>
+              ) : (
+                <Text style={styles.sub}>후기 남기기</Text>
+              )}
+              <Icon name="next" size={13} color={C.sub} />
+            </Pressable>
           )}
-          {!preview && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
+          {!preview && !editing && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
+          {stats?.verified && !isEdited(recipe) ? <VerifiedBadge /> : null}
           {recipe.noEmbed && (
-            <Notice tone="warn">{NO_EMBED_NOTICE} 요리할 때 단계마다 유튜브에서 그 장면부터 열 수 있어요.</Notice>
+            <Notice tone="warn" plain>{`${NO_EMBED_NOTICE}\n단계마다 그 장면을 열 수 있어요.`}</Notice>
           )}
           {editing && (
             <>
-              <Chips options={CUISINES} selected={cuisineOf(recipe)} onSelect={cuisine => setKind({ cuisine })} />
-              <Chips options={CATEGORIES} selected={categoryOf(recipe)} onSelect={category => setKind({ category })} />
+              <Text style={styles.kindLabel}>나라</Text>
+              <Chips wrap options={CUISINES} selected={cuisineOf(recipe)} onSelect={cuisine => setKind({ cuisine })} />
+              <Text style={styles.kindLabel}>종류</Text>
+              <Chips wrap options={CATEGORIES} selected={categoryOf(recipe)} onSelect={category => setKind({ category })} />
             </>
           )}
-          <View style={styles.acts}>
-            <Button title="요리 시작" icon={<Icon name="play" size={16} weight="fill" color={C.onAcc} />} style={styles.cook} onPress={() => router.push(`/cook/${videoId}`)} />
-            <IconButton burst icon="heart" label="관심" outline={state.favorite ? C.heart : C.heartLine} selected={state.favorite} filled={state.favorite} color={C.heart} onPress={pressHeart} />
-            <IconButton icon="bag" label="장보기에 담기" outline={C.line} onPress={() => shop(recipe, state)} />
+        </View>
+
+        {!editing && (
+          <View style={styles.status}>
+            <View style={[styles.dot, toBuy.length === 0 && styles.dotOn]} />
+            <Text style={styles.statusText}>{toBuy.length === 0 ? '재료가 다 있어요' : `재료 ${toBuy.length}개가 모자라요`}</Text>
+            {toBuy.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="모자란 재료 장보기에 담기" hitSlop={10} onPress={() => shop(recipe, state)}>
+                <Text style={styles.link}>장보기에 담기</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        <View style={styles.tabs}>
+          {['재료', '순서'].map(name => {
+            const on = (name === '순서') === showSteps;
+            return (
+              <Pressable
+                key={name}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: on }}
+                style={[styles.tab, on && styles.tabOn]}
+                onPress={() => setTab(name)}
+              >
+                <Text style={[styles.tabText, on && styles.tabTextOn]}>{name === '순서' ? `순서 ${recipe.steps.length}` : name}</Text>
+              </Pressable>
+            );
+          })}
+          <View style={styles.flex} />
+          <View style={styles.serving}>
+            <Pressable accessibilityRole="button" accessibilityLabel="줄이기" hitSlop={6} style={styles.stepper} onPress={() => change(-1)}>
+              <Icon name="minus" size={15} weight="bold" color={C.icon} />
+            </Pressable>
+            <Text style={styles.people}>{base ? `${people}인분` : MULTIPLE_LABELS[factor]}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="늘리기" hitSlop={6} style={styles.stepper} onPress={() => change(1)}>
+              <Icon name="plus" size={15} weight="bold" color={C.icon} />
+            </Pressable>
           </View>
         </View>
 
-        <Segmented options={['재료', '순서']} selected={showSteps ? '순서' : '재료'} onSelect={setTab} />
         <View style={styles.list}>
-          <View style={styles.top}>
-            {!showSteps && !editing ? <Text style={[styles.note, styles.flex]}>재료를 눌러 냉장고에 저장해요.</Text> : <View style={styles.flex} />}
-            <View style={styles.serving}>
-              <Pressable accessibilityRole="button" accessibilityLabel="줄이기" hitSlop={6} style={styles.stepper} onPress={() => change(-1)}>
-                <Icon name="minus" size={16} weight="bold" color={C.icon} />
-              </Pressable>
-              <Text style={styles.people}>{base ? `${people}인분` : MULTIPLE_LABELS[factor]}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="늘리기" hitSlop={6} style={styles.stepper} onPress={() => change(1)}>
-                <Icon name="plus" size={16} weight="bold" color={C.icon} />
-              </Pressable>
-            </View>
-          </View>
-          {!showSteps && (
-            <>
-              {recipe.ingredients.map((i, n) => {
-                if (editing) {
-                  return (
-                    <View key={n} style={styles.ingredientEdit}>
-                      <TextInput style={[styles.input, styles.nameInput]} multiline value={i.name} onChangeText={name => setIngredient(n, { name })} />
-                      <TextInput style={[styles.input, styles.flex]} multiline value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
-                    </View>
-                  );
-                }
-                const name = `${i.dish ? `[${i.dish}] ` : ''}${i.name}`;
-                const amount = i.amount ? scaleAmount(i.amount, factor) : '분량 안 나옴';
-                // 물은 늘 있는 것이라 체크하지 않는다.
-                if (isWater(i.name)) {
-                  return (
-                    <View key={n} style={styles.ingredient}>
-                      <View style={[styles.mark, styles.markOn]}>
-                        <Icon name="check" size={14} weight="bold" color={C.onAcc} />
-                      </View>
-                      <Text style={[styles.name, styles.flex]}>{name}</Text>
-                      <Text style={styles.amount} numberOfLines={2}>{amount}</Text>
-                    </View>
-                  );
-                }
-                const have = has(pantry, i.name);
-                const instead = have ? null : substituteFor(pantry, i.name);
-                return (
-                  <Pressable
-                    key={n}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: have }}
-                    style={styles.ingredient}
-                    onPress={() => toggleHave(i.name)}
-                  >
-                    <Pop on={have}>
-                      <View style={[styles.mark, have ? styles.markOn : styles.markOff]}>
-                        <Icon name={have ? 'check' : 'x'} size={14} weight="bold" color={have ? C.onAcc : C.danger} />
-                      </View>
-                    </Pop>
-                    <View style={styles.flex}>
-                      <Text style={styles.name}>{name}</Text>
-                      {instead ? <Text style={styles.instead}>{`${ro(instead)} 대체 가능`}</Text> : null}
-                    </View>
-                    <Text style={styles.amount} numberOfLines={2}>{amount}</Text>
-                  </Pressable>
-                );
-              })}
-            </>
-          )}
+          {!showSteps &&
+            (editing ? (
+              recipe.ingredients.map((i, n) => (
+                <View key={n} style={styles.ingredientEdit}>
+                  <MultilineInput style={[styles.input, styles.nameInput]} value={i.name} onChangeText={name => setIngredient(n, { name })} />
+                  <MultilineInput style={[styles.input, styles.flex]} value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
+                </View>
+              ))
+            ) : (
+              <>
+                {toBuy.length > 0 && <Text style={styles.group}>{`사야 해요 ${toBuy.length}`}</Text>}
+                {toBuy.map(row)}
+                {owned.length > 0 && <Text style={styles.group}>{`있어요 ${owned.length}`}</Text>}
+                {owned.map(row)}
+              </>
+            ))}
           {showSteps && (
             <>
-              {factor !== 1 && <Text style={styles.note}>설명 속 계량은 바꿨어요. 개수와 시간은 원래 그대로예요.</Text>}
+              {factor !== 1 && <Text style={[styles.note, styles.stepNote]}>설명 속 계량은 바꿨어요. 개수와 시간은 원래 그대로예요.</Text>}
               {recipe.steps.map((s, n) =>
                 editing ? (
-                  <TextInput key={n} style={styles.input} value={s.text} onChangeText={text => setStepText(n, text)} multiline />
+                  <MultilineInput key={n} style={[styles.input, styles.stepInput]} value={s.text} onChangeText={text => setStepText(n, text)} />
                 ) : (
                   <View key={n} style={styles.stepRow}>
                     <View style={styles.num}>
                       <Text style={styles.numText}>{n + 1}</Text>
                     </View>
-                    <Text style={styles.stepText}>{scaleText(s.text, factor)}</Text>
+                    <Text style={styles.stepText}>{keepWords(scaleText(s.text, factor))}</Text>
                   </View>
                 ),
               )}
@@ -375,13 +485,29 @@ export default function RecipeScreen() {
           )}
         </View>
         <Text style={[styles.note, styles.foot]}>영상을 보고 정리한 거라 틀린 곳이 있을 수 있어요.</Text>
-        {editing && <Button title="저장" onPress={toggleEdit} style={styles.save} />}
       </ScrollView>
+      {!editing && (
+        <View style={styles.bar}>
+          <Button
+            kind="accent"
+            title="요리 시작"
+            icon={<Icon name="play" size={16} weight="fill" color={C.ink} />}
+            style={styles.flex}
+            onPress={() => router.push(`/cook/${videoId}`)}
+          />
+          <IconButton burst icon="heart" label="관심" bare selected={state.favorite} filled={state.favorite} color={state.favorite ? C.heart : C.ink} onPress={pressHeart} />
+          <IconButton icon="bag" label="장보기에 담기" bare onPress={() => shop(recipe, state)} />
+        </View>
+      )}
       <ReportSheet
         visible={reporting}
         bottomInset={insets.bottom}
         onClose={() => setReporting(false)}
-        onSend={reason => sendReport(videoId, reason)}
+        onSend={async reason => {
+          const sent = await sendReport(videoId, reason);
+          if (sent) showSnack('보냈어요. 확인해 볼게요.');
+          return sent;
+        }}
       />
     </SafeAreaView>
   );
@@ -389,46 +515,57 @@ export default function RecipeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingBottom: 32 },
+  content: { paddingBottom: 24 },
   flex: { flex: 1 },
-  photo: { width: '100%', aspectRatio: 4 / 3, backgroundColor: C.band },
-  head: { marginHorizontal: S.page, marginTop: -24, marginBottom: 10, padding: 14, gap: 10, borderRadius: R.lg, backgroundColor: C.bg },
+  photo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.band },
+  head: { paddingHorizontal: S.page, paddingTop: 12, gap: 6 },
   title: { fontSize: FS.title, fontFamily: F.b, color: C.ink },
   sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.band },
-  channel: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
-  origin: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 12, paddingRight: 8, height: 32, borderRadius: 16, backgroundColor: C.band },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  channel: { flex: 1, fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  origin: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   originText: { fontSize: FS.caption, fontFamily: F.sb, color: C.ink },
-  rate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4 },
   stars: { color: C.star },
-  acts: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cook: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  serving: { flexDirection: 'row', alignItems: 'center', gap: 0, padding: 2, borderRadius: R.pill, borderWidth: 2, borderColor: C.line, backgroundColor: C.bg },
-  stepper: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
-  people: { minWidth: 56, textAlign: 'center', fontSize: FS.body, fontFamily: F.b, color: C.ink },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  kind: { paddingVertical: 5, paddingHorizontal: 11, borderRadius: R.pill, overflow: 'hidden', backgroundColor: C.band, fontSize: FS.small, fontFamily: F.b, color: C.ink },
-  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  amount: { maxWidth: '45%', textAlign: 'right', fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  mark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  markOn: { backgroundColor: C.acc },
-  markOff: { borderWidth: 2, borderColor: C.line },
-  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderTopColor: C.band },
-  body: { flexShrink: 1, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
+  // 모자란 재료를 한 줄로 알려 주는 띠. 위아래 가는 선으로만 나눈다.
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginHorizontal: S.page, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.grip },
+  dotOn: { backgroundColor: C.accent },
+  statusText: { flex: 1, fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  link: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 22, marginTop: 8, paddingHorizontal: S.page, borderBottomWidth: 1, borderBottomColor: C.line },
+  tab: { paddingVertical: 10, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  tabOn: { borderBottomColor: C.ink },
+  tabText: { fontSize: FS.body, fontFamily: F.b, color: C.sub },
+  tabTextOn: { color: C.ink },
+  serving: { flexDirection: 'row', alignItems: 'center', padding: 2, borderRadius: R.sm, backgroundColor: C.soft },
+  stepper: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  people: { minWidth: 48, textAlign: 'center', fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
   list: { marginHorizontal: S.page, marginBottom: 10 },
-  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.band },
+  kindLabel: { marginTop: 6, fontSize: FS.caption, fontFamily: F.b, color: C.sub },
+  group: { marginTop: 10, marginBottom: 2, fontSize: FS.caption, fontFamily: F.b, color: C.sub },
+  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.band },
+  mark: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  instead: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
+  amount: { maxWidth: '45%', textAlign: 'right', fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  stepNote: { paddingTop: 10, paddingBottom: 4 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.band },
+  stepInput: { marginTop: 8 },
   num: { width: 22 },
   numText: { fontSize: FS.title, lineHeight: 25, fontFamily: F.b, color: C.ink },
   stepText: { flex: 1, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
-  missing: { padding: 24, fontSize: FS.body, fontFamily: F.r, color: C.sub },
+  missing: { alignItems: 'center', gap: 16, paddingVertical: 48, paddingHorizontal: 20 },
+  missingText: { textAlign: 'center', fontSize: FS.body, lineHeight: 24, fontFamily: F.r, color: C.sub },
+  bones: { gap: 12, paddingHorizontal: S.page, paddingTop: 16 },
+  bone: { height: 14, borderRadius: 7 },
   edited: { fontSize: FS.caption, fontFamily: F.b, color: C.edited },
   ingredientEdit: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
   nameInput: { width: 130 },
-  instead: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  foot: { paddingHorizontal: 16 },
-  save: { marginHorizontal: S.page, marginTop: 10 },
-  input: { fontSize: FS.lead, fontFamily: F.r, color: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: R.sm, padding: 10 },
+  foot: { paddingHorizontal: S.page },
+  headerSave: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
+  input: { fontSize: FS.lead, fontFamily: F.r, color: C.ink, backgroundColor: C.soft, borderRadius: R.md, padding: 12 },
+  // "요리 시작"은 스크롤해도 늘 아래에 있다.
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: S.page, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
 });

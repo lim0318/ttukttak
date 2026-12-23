@@ -19,7 +19,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('../src/db/shopping', () => ({ listPantry: jest.fn(async () => []) }));
-jest.mock('../src/db/reviews', () => ({ averageRatings: jest.fn(async () => ({})) }));
+jest.mock('../src/db/reviews', () => ({ reviewStats: jest.fn(async () => ({})) }));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
 jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn() }));
 jest.mock('../src/db/recipes', () => ({

@@ -1,14 +1,18 @@
 import { reduced } from './motion';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSettings } from '../db/meta';
+import { STRIP_SPACE } from '../flow/bottomSpace';
 import { publishProfile, useProfile } from '../flow/profile';
+import { getTimers, subscribeTimers } from '../flow/timers';
 import { C } from '../theme';
 import Icon, { type IconName } from './Icon';
+import { useKeyboardShown } from './useKeyboardShown';
 
 const PAD = 6;
+const BORDER = 1;
 
 const TABS: Record<string, [string, IconName]> = {
   index: ['홈', 'home'],
@@ -32,15 +36,7 @@ export default function TabBar({ state, emitter, navigateToTab }: Props) {
   const { bottom } = useSafeAreaInsets();
   const db = useSQLiteContext();
   // 키보드가 올라오면 막대가 입력칸과 버튼을 가리지 않게 숨긴다.
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const typing = useKeyboardShown();
   // 고른 칸의 회색 바탕이 칸 사이를 미끄러지듯 옮겨 간다.
   const [barWidth, setBarWidth] = useState(0);
   const slide = useRef(new Animated.Value(state.index)).current;
@@ -48,7 +44,7 @@ export default function TabBar({ state, emitter, navigateToTab }: Props) {
     if (reduced()) slide.setValue(state.index);
     else Animated.spring(slide, { toValue: state.index, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
   }, [state.index, slide]);
-  const tabWidth = (barWidth - PAD * 2) / state.routes.length;
+  const tabWidth = (barWidth - (PAD + BORDER) * 2) / state.routes.length;
   const { photo } = useProfile();
   useEffect(() => {
     getSettings(db).then(s => publishProfile({ name: s.name, photo: s.photo }));
@@ -89,17 +85,20 @@ export default function TabBar({ state, emitter, navigateToTab }: Props) {
   );
 }
 
-/** 아래 막대(높이 54 + 띄움 12)와 휴대폰 아래 영역에 가리지 않게 목록 아래에 두는 여백 */
-export const useTabSpace = (): number => useSafeAreaInsets().bottom + 54 + 12 + 24;
+/** 아래 막대(높이 54 + 띄움 12), 타이머 줄, 휴대폰 아래 영역에 가리지 않게 목록 아래에 두는 여백 */
+export function useTabSpace(): number {
+  const { bottom } = useSafeAreaInsets();
+  const timers = useSyncExternalStore(subscribeTimers, getTimers);
+  return bottom + 54 + 12 + 24 + (timers.length ? STRIP_SPACE : 0);
+}
 
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute', left: 14, right: 14, height: 54, borderRadius: 27, paddingHorizontal: PAD,
-    flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, elevation: 10,
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 2 },
+    flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderWidth: BORDER, borderColor: C.line,
   },
   tab: { flex: 1, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  slider: { position: 'absolute', left: 0, top: 6, height: 42, borderRadius: 21, backgroundColor: C.band },
+  slider: { position: 'absolute', left: 0, top: 6 - BORDER, height: 42, borderRadius: 21, backgroundColor: C.band },
   photo: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.band },
   photoOn: { borderWidth: 2, borderColor: C.ink },
 });

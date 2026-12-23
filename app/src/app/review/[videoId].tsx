@@ -3,15 +3,13 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import TopBar from '../../components/TopBar';
-import Card from '../../components/Card';
 import Reviews from '../../components/Reviews';
 import { getRecipe } from '../../db/recipes';
 import { averageStars, listReviews, type Review } from '../../db/reviews';
 import { sendRating } from '../../api/community';
 import { channelLabel } from '../../shared/channel';
 import { displayName } from '../../shared/title';
-import { C, F, FS } from '../../theme';
+import { C, F, FS, S } from '../../theme';
 
 export default function ReviewScreen() {
   const { videoId } = useLocalSearchParams<{ videoId: string }>();
@@ -42,17 +40,14 @@ export default function ReviewScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <TopBar back title="후기" />
       {/* 키보드가 올라오면 쓰는 칸이 가려지지 않게 화면을 줄인다. */}
       <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Card>
-            <View style={styles.recipe}>
-              <Text style={styles.name} numberOfLines={2}>{name}</Text>
-              <Text style={styles.channel} numberOfLines={1}>{channel}</Text>
-            </View>
-            <Reviews db={db} videoId={videoId} reviews={reviews} onChange={changed} />
-          </Card>
+          <View style={styles.recipe}>
+            <Text style={styles.name} numberOfLines={2}>{name}</Text>
+            <Text style={styles.channel} numberOfLines={1}>{channel}</Text>
+          </View>
+          <Reviews db={db} videoId={videoId} reviews={reviews} onChange={changed} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -61,9 +56,8 @@ export default function ReviewScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingTop: 8, paddingBottom: 32 },
+  content: { paddingTop: 8, paddingBottom: 32, paddingHorizontal: S.page },
   recipe: { marginBottom: 14, gap: 2, alignItems: 'center' },
   name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink, textAlign: 'center' },
   channel: { fontSize: FS.caption, fontFamily: F.r, color: C.sub, textAlign: 'center' },
-  title: { paddingHorizontal: 16, marginBottom: 10, fontSize: FS.title, fontFamily: F.b, color: C.ink },
 });

@@ -5,7 +5,7 @@ import { displayName } from '../shared/title';
 import { thumb } from '../theme';
 import { confirmDelete } from './confirmDelete';
 import { openAddToPlan } from './addToPlan';
-import { showMenu } from './dialogs';
+import { showMenu, showSnack } from './dialogs';
 
 // 카드를 길게 눌렀을 때 나오는 메뉴
 export function recipeMenu(db: Db, recipe: Recipe, favorite: boolean, reload: () => void) {
@@ -18,13 +18,17 @@ export function recipeMenu(db: Db, recipe: Recipe, favorite: boolean, reload: ()
       {
         label: favorite ? '관심 빼기' : '관심 넣기',
         icon: 'heart',
-        onPress: () => setState(db, recipe.videoId, { favorite: !favorite }).then(reload),
+        onPress: () =>
+          setState(db, recipe.videoId, { favorite: !favorite }).then(() => {
+            showSnack(favorite ? '관심에서 뺐어요' : '관심에 넣었어요');
+            reload();
+          }),
       },
       {
         label: '삭제',
         icon: 'trash',
         danger: true,
-        onPress: () => confirmDelete(displayName(recipe), () => deleteRecipe(db, recipe.videoId).then(reload)),
+        onPress: () => void confirmDelete(db, recipe, () => deleteRecipe(db, recipe.videoId).then(reload)),
       },
     ],
   });

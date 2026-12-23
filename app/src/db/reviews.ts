@@ -40,10 +40,15 @@ export const scoreText = (n: number): string => {
   return s.includes('.') ? s : `${s}.0`;
 };
 
-/** 영상마다 후기 별점의 평균 */
-export async function averageRatings(db: Db): Promise<Record<string, number>> {
+/** 영상마다 내 후기의 별점 평균과 개수 */
+export async function reviewStats(db: Db): Promise<Record<string, { avg: number; count: number }>> {
   const rows = await db.getAllAsync<Review>('SELECT * FROM reviews');
   const by: Record<string, Review[]> = {};
   for (const r of rows) (by[r.videoId] ??= []).push(r);
-  return Object.fromEntries(Object.entries(by).map(([id, list]) => [id, averageStars(list)]));
+  return Object.fromEntries(Object.entries(by).map(([id, list]) => [id, { avg: averageStars(list), count: list.length }]));
+}
+
+/** 영상마다 후기 별점의 평균 */
+export async function averageRatings(db: Db): Promise<Record<string, number>> {
+  return Object.fromEntries(Object.entries(await reviewStats(db)).map(([id, s]) => [id, s.avg]));
 }

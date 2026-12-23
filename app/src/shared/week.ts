@@ -19,7 +19,7 @@ export function planDays(today: Date): string[] {
 /** '12/22 (화)' */
 export function dayLabel(day: string): string {
   const d = fromDay(day);
-  return `${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]})`;
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;
 }
 
 export const isPast = (day: string, today: Date): boolean => day < toDay(today);

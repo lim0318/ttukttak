@@ -8,8 +8,8 @@ type Props = {
   onPress: () => void;
   /** 골라진 상태(검정 바탕) */
   on?: boolean;
-  /** fill: 회색 바탕, line: 테두리만 */
-  variant?: 'fill' | 'line';
+  /** fill: 회색 바탕, line: 테두리만, tag: 덜 둥글고 고른 것은 회색 바탕, 아닌 것은 테두리 */
+  variant?: 'fill' | 'line' | 'tag';
   /** 글자 앞에 붙는 작은 그림 */
   icon?: ReactNode;
   accessibilityLabel?: string;
@@ -25,10 +25,10 @@ export default function Chip({ label, onPress, on, variant = 'fill', icon, acces
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected: !!on }}
       onPress={onPress}
-      style={[styles.base, variant === 'fill' ? styles.fill : styles.line, on && styles.on, style]}
+      style={[styles.base, variant === 'fill' ? styles.fill : styles.line, variant === 'tag' ? [styles.tag, on && styles.tagOn] : on && styles.on, style]}
     >
       {icon}
-      <Text style={[styles.label, on && styles.onLabel]}>{label}</Text>
+      <Text style={[styles.label, on && variant !== 'tag' && styles.onLabel]}>{label}</Text>
     </Press>
   );
 }
@@ -38,6 +38,8 @@ const styles = StyleSheet.create({
   fill: { backgroundColor: C.band },
   line: { borderWidth: 1, borderColor: C.line },
   on: { backgroundColor: C.acc, borderColor: C.acc },
+  tag: { borderRadius: 8 },
+  tagOn: { backgroundColor: C.band, borderColor: C.band },
   label: { fontSize: FS.body, fontFamily: F.r, color: C.ink },
   onLabel: { fontFamily: F.b, color: C.onAcc },
 });

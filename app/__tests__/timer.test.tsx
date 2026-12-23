@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { Vibration } from 'react-native';
-import CookView from '../src/components/CookView';
-import { cancelTimer, getTimers } from '../src/flow/timers';
+import CookView, { forgetCooking } from '../src/components/CookView';
+import { cancelTimer, getTimers, startTimer } from '../src/flow/timers';
 import type { Recipe } from '../src/shared/recipe';
 import { clock, findTimes } from '../src/shared/time';
 
@@ -35,7 +35,11 @@ const recipe: Recipe = {
   ],
 };
 
-beforeEach(() => jest.useFakeTimers());
+// 같은 레시피를 다시 열면 보던 단계부터라, 테스트마다 처음으로 돌린다.
+beforeEach(() => {
+  forgetCooking('a');
+  jest.useFakeTimers();
+});
 afterEach(() => {
   getTimers().forEach(t => cancelTimer(t.id));
   jest.useRealTimers();
@@ -47,7 +51,7 @@ test('타이머는 다음 단계에서도 가고, 끝나면 울리고 지울 수
   await fireEvent.press(screen.getByRole('button', { name: '5분 타이머' }));
   expect(Notifications.scheduleNotificationAsync).toHaveBeenCalled();
   screen.getByText('5:00');
-  await fireEvent.press(screen.getByRole('button', { name: '다음' }));
+  await fireEvent.press(screen.getByRole('button', { name: '다음 단계' }));
   await act(() => jest.advanceTimersByTimeAsync(61_000));
   screen.getByText('3:59');
   await act(() => jest.advanceTimersByTimeAsync(240_000));
@@ -68,5 +72,14 @@ test('넣은 재료는 눌러서 체크해 둔다', async () => {
   await fireEvent.press(box);
   expect(screen.getByRole('checkbox', { name: '두부 1모' }).props.accessibilityState.checked).toBe(true);
   await fireEvent.press(screen.getByRole('button', { name: '재료 전체 보기' }));
-  expect(screen.getAllByRole('checkbox', { name: '두부 1모', checked: true })).toHaveLength(2);
+  // 전체 보기는 목록을 바꿔 보여주므로 한 번만 나오고, 체크는 그대로다.
+  expect(screen.getAllByRole('checkbox', { name: '두부 1모', checked: true })).toHaveLength(1);
+});
+
+test('앱 밖의 알림에는 요리 이름과 단계가 함께 나온다', async () => {
+  jest.spyOn(Notifications, 'requestPermissionsAsync').mockResolvedValue({ granted: true } as never);
+  const scheduled = jest.spyOn(Notifications, 'scheduleNotificationAsync').mockResolvedValue('n1');
+  startTimer('5단계', 180, { videoId: 'a', dish: '김치볶음밥' });
+  await getTimers()[0].notice;
+  expect(scheduled.mock.calls[scheduled.mock.calls.length - 1][0].content.body).toBe('김치볶음밥 5단계');
 });

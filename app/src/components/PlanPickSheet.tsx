@@ -4,7 +4,7 @@ import { homeList } from '../flow/homeList';
 import { canMake } from '../shared/pantry';
 import type { Recipe } from '../shared/recipe';
 import { displayName } from '../shared/title';
-import { fromDay, WEEKDAYS } from '../shared/week';
+import { dayLabel } from '../shared/week';
 import { C, F, FS, field, thumb } from '../theme';
 import Icon from './Icon';
 import { FadeImage } from './motion';
@@ -28,8 +28,7 @@ export default function PlanPickSheet({ visible, bottomInset, day, recipes, pant
   const last = useRef(day);
   if (day) last.current = day;
   const shownDay = day ?? last.current;
-  const date = shownDay ? fromDay(shownDay) : null;
-  const title = date ? `${WEEKDAYS[date.getDay()]}요일 ${date.getMonth() + 1}/${date.getDate()} 요리 추가` : '요리 추가';
+  const title = shownDay ? `${dayLabel(shownDay)} 요리 추가` : '요리 추가';
   const found = homeList(recipes, query, '전체');
   const ready = found.filter(r => canMake(r, pantry));
 
@@ -56,6 +55,7 @@ export default function PlanPickSheet({ visible, bottomInset, day, recipes, pant
       bottomInset={bottomInset}
       title={title}
       subtitle="내 레시피에서 골라요"
+      scrolls
     >
       {recipes.length === 0 ? (
         <Text style={styles.empty}>아직 레시피가 없어요</Text>

@@ -2,11 +2,14 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { fetchPopular, type PopularItem } from '../api/community';
 import { heartPopular } from '../flow/popularHeart';
 import { listRecipes } from '../db/recipes';
 import { listStates } from '../db/meta';
-import PopularGrid from '../components/PopularRow';
+import GridCell from '../components/GridCell';
+import { GridSkeleton, PopularFailed } from '../components/PopularState';
+import { usePopular } from '../components/usePopular';
+import { reviewStats } from '../db/reviews';
+import { cardStat, type CardStat } from '../flow/cardStat';
 import Icon from '../components/Icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { searchYoutube, type SearchItem } from '../api/search';
@@ -15,7 +18,8 @@ import YoutubeMark from '../components/YoutubeMark';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { errorMessage } from '../flow/messages';
 import { youtubeSearchUrl } from '../shared/youtube';
-import { C, F, FS, R, S, field, lift } from '../theme';
+import { keepWords } from '../components/keepWords';
+import { C, F, FS, R, S, field } from '../theme';
 
 // 유튜브에서 요리 영상을 찾는 화면. 서버에 이미 있는 영상은 "바로 열림", 아니면 "가져오기".
 export default function Search() {
@@ -24,13 +28,15 @@ export default function Search() {
   const db = useSQLiteContext();
   const [text, setText] = useState(q ?? '');
   const [query, setQuery] = useState((q ?? '').trim());
-  const [popular, setPopular] = useState<PopularItem[]>([]);
+  const { items: popular, load: loadPopular, retry: retryPopular } = usePopular();
   const [mine, setMine] = useState<string[]>([]);
+  const [stars, setStars] = useState<Record<string, CardStat>>({});
   const loadMine = () =>
-    Promise.all([listRecipes(db), listStates(db)]).then(([rs, st]) => setMine(rs.filter(r => r.source === 'heart' || st[r.videoId]?.favorite).map(r => r.videoId)));
+    Promise.all([listRecipes(db), listStates(db)]).then(([rs, st]) => setMine(rs.filter(r => st[r.videoId]?.favorite).map(r => r.videoId)));
   useEffect(() => {
-    fetchPopular().then(setPopular);
+    loadPopular();
     loadMine();
+    reviewStats(db).then(setStars);
   }, []);
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -52,12 +58,12 @@ export default function Search() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: '인기 요리', headerTitleAlign: 'center' }} />
+      <Stack.Screen options={{ title: '유튜브에서 찾기', headerTitleAlign: 'center' }} />
       <View style={styles.searchBox}>
         <Icon name="search" size={19} color={C.ink} />
         <TextInput
           style={styles.input}
-          placeholder="유튜브에서 찾기"
+          placeholder="요리 이름"
           placeholderTextColor={C.sub}
           value={text}
           onChangeText={t => {
@@ -69,20 +75,31 @@ export default function Search() {
         />
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {!query && (
-          <PopularGrid
-            title={null}
-            items={popular}
-            saved={mine}
-            onOpen={item => router.push(`/recipe/${item.videoId}`)}
-            onHeart={item => heartPopular(db, item, loadMine)}
-          />
+        {!query && popular === null && <PopularFailed onRetry={retryPopular} />}
+        {!query && popular !== null && (
+          <View style={styles.grid}>
+            {popular === undefined && <GridSkeleton />}
+            {popular?.map((item, n) => (
+              <GridCell
+                key={item.videoId}
+                index={n}
+                videoId={item.videoId}
+                name={item.title}
+                label={`인기 요리 ${item.title}`}
+                channel={item.channel}
+                verified={item.verified}
+                stat={cardStat(stars[item.videoId], item)}
+                heart={{ on: mine.includes(item.videoId), onPress: () => heartPopular(db, item, loadMine) }}
+                onPress={() => router.push(`/recipe/${item.videoId}`)}
+              />
+            ))}
+          </View>
         )}
         {!!query && !items && !code && <ActivityIndicator style={styles.wait} color={C.ink} />}
         {!!query && code && (
           <View style={styles.box}>
             <Text style={styles.boxTitle}>{code === 'search_limit' ? '오늘은 검색을 더 할 수 없어요' : '검색하지 못했어요'}</Text>
-            <Text style={styles.boxText}>{errorMessage(code)}</Text>
+            <Text style={styles.boxText}>{keepWords(errorMessage(code))}</Text>
             <Button
               title="유튜브 열기"
               icon={<YoutubeMark />}
@@ -126,7 +143,9 @@ const styles = StyleSheet.create({
   sub: { marginTop: 4, marginBottom: 8, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   wait: { marginTop: 40 },
   empty: { marginTop: 40, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
-  box: { marginTop: 12, padding: 16, borderRadius: R.lg, backgroundColor: C.bg, ...lift },
+  // 격자는 홈처럼 화면 끝까지 닿는다.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -(S.page + 1), marginTop: 12 },
+  box: { marginTop: 12, padding: 16, borderRadius: R.lg, borderWidth: 1, borderColor: C.line },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   boxText: { marginTop: 6, fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
   open: { marginTop: 14, marginBottom: 6 },

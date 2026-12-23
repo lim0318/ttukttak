@@ -6,7 +6,7 @@ export type ShoppingLine = { name: string; amount: string; dishes: string[]; ids
 
 export type DishGroup = { videoId: string | null; dish: string; lines: ShoppingLine[] };
 
-type Row = { id: number; name: string; amount: string | null; videoId: string | null; dish: string | null; checked: number };
+export type Row = { id: number; name: string; amount: string | null; videoId: string | null; dish: string | null; checked: number };
 
 async function insert(db: Db, name: string, amount?: string, videoId?: string, dish?: string): Promise<void> {
   const trimmed = name.trim();
@@ -88,6 +88,28 @@ export async function listByDish(db: Db): Promise<DishGroup[]> {
 export async function removeDish(db: Db, videoId: string | null): Promise<void> {
   if (videoId) await db.runAsync('DELETE FROM shopping WHERE videoId = ?', videoId);
   else await db.runAsync('DELETE FROM shopping WHERE videoId IS NULL');
+}
+
+/** 고른 줄만 지운다. 되돌릴 수 있게 지운 줄을 돌려준다. */
+export async function removeLines(db: Db, ids: number[]): Promise<Row[]> {
+  const rows = (await select(db)).filter(r => ids.includes(r.id));
+  for (const r of rows) await db.runAsync('DELETE FROM shopping WHERE id = ?', r.id);
+  return rows;
+}
+
+/** 지운 줄을 번호까지 그대로 되살려 원래 자리에 놓는다. */
+export async function restoreLines(db: Db, rows: Row[]): Promise<void> {
+  for (const r of rows) {
+    await db.runAsync(
+      'INSERT OR REPLACE INTO shopping (id, name, amount, videoId, dish, checked) VALUES (?, ?, ?, ?, ?, ?)',
+      r.id,
+      r.name,
+      r.amount,
+      r.videoId,
+      r.dish,
+      r.checked,
+    );
+  }
 }
 
 export async function clearAll(db: Db): Promise<void> {

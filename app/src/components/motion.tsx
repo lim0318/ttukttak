@@ -38,7 +38,8 @@ export function Press({ scaleTo = M.press, style, onPressIn, onPressOut, ...rest
         go(1);
         onPressOut?.(e);
       }}
-      style={[style, { opacity: fade, transform: [{ scale }] }]}
+      // 꺼진 버튼은 눌림 효과의 투명도가 흐린 모양을 덮지 않게 한다.
+      style={[style, { transform: [{ scale }] }, !rest.disabled && { opacity: fade }]}
     />
   );
 }
@@ -186,7 +187,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
     loop.start();
     return () => loop.stop();
   }, [t]);
-  return <Animated.View style={[style, { backgroundColor: C.band, opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }]} />;
+  return <Animated.View testID="skeleton" style={[style, { backgroundColor: C.band, opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }]} />;
 }
 
 export { Image };

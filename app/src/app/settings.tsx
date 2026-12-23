@@ -6,15 +6,13 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { useRouter } from 'expo-router';
 import { resetAdmin, useIsAdmin } from '../api/admin';
 import { signOutAll } from '../api/auth';
-import TopBar from '../components/TopBar';
-import Card from '../components/Card';
 import Chips from '../components/Chips';
 import { showConfirm } from '../components/dialogs';
 import Icon, { type IconName } from '../components/Icon';
 import { getSettings, setSetting, type Settings } from '../db/meta';
-import { C, F, FS } from '../theme';
+import { C, F, FS, S } from '../theme';
 
-const SIZES = { '아주 작게': 0.8, 작게: 0.9, 보통: 1, 크게: 1.15, '아주 크게': 1.3 } as const;
+const SIZES = { 최소: 0.8, 작게: 0.9, 보통: 1, 크게: 1.15, 최대: 1.3 } as const;
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
@@ -52,9 +50,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar back title="설정" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Card>
         {isAdmin && (
           <Pressable accessibilityRole="button" accessibilityLabel="운영" style={styles.row} onPress={() => router.push('/admin')}>
             <Icon name="gear" size={22} color={C.icon} />
@@ -84,14 +80,12 @@ export default function SettingsScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="로그아웃"
-          style={styles.row}
+          style={[styles.row, styles.last]}
           onPress={() =>
             showConfirm({
-              icon: 'signout',
               title: '로그아웃할까요?',
               message: '레시피와 냉장고는 이 폰에 그대로 남아요.',
               confirmLabel: '로그아웃',
-              danger: true,
               onConfirm: () => {
                 resetAdmin();
                 signOutAll();
@@ -102,7 +96,6 @@ export default function SettingsScreen() {
           <Icon name="signout" size={22} color={C.danger} />
           <Text style={[styles.label, styles.logout]}>로그아웃</Text>
         </Pressable>
-        </Card>
       </ScrollView>
     </View>
   );
@@ -110,11 +103,12 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingTop: 12, paddingBottom: 32 },
+  content: { paddingTop: 4, paddingBottom: 32, paddingHorizontal: S.page },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: C.line },
   block: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
   label: { flex: 1, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   logout: { color: C.danger },
+  last: { borderBottomWidth: 0 },
   value: { fontSize: FS.lead, fontFamily: F.r, color: C.sub },
 });

@@ -22,7 +22,6 @@ export default function DayPickerSheet({ title, subtitle, marked, today = new Da
   const [picked, setPicked] = useState<string[]>([]);
   const days = planDays(today);
   const toggle = (day: string) => setPicked(p => (p.includes(day) ? p.filter(d => d !== day) : [...p, day].sort()));
-  const names = picked.map(d => WEEKDAYS[fromDay(d).getDay()]).join(', ');
 
   const week = (label: string, list: string[]) => (
     <>
@@ -58,12 +57,12 @@ export default function DayPickerSheet({ title, subtitle, marked, today = new Da
       {week('이번 주', days.slice(0, 7))}
       {week('다음 주', days.slice(7))}
       <Button
-        title={picked.length > 0 ? `${names}에 넣기` : '넣기'}
+        title={picked.length > 0 ? `${picked.length}일에 넣기` : '넣기'}
         disabled={picked.length === 0}
         onPress={() => onConfirm(picked)}
         style={styles.confirm}
       />
-      <Text style={styles.hint}>점은 이 요리가 이미 든 날이에요. 같은 요리를 여러 날 고를 수 있어요.</Text>
+      {marked.length > 0 && <Text style={styles.hint}>점은 이미 넣은 날이에요.</Text>}
     </Sheet>
   );
 }

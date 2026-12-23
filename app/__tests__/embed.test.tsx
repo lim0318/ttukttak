@@ -22,9 +22,9 @@ test('요리 화면은 반복이 안 되는 이유를 알리고 그 장면을 �
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   const recipe: Recipe = { ...JSON.parse(output), videoId: 'aaaaaaaaaaa', title: '마라로제 파스타', channel: '', createdAt: 1, noEmbed: true };
   await render(<CookView recipe={recipe} onChange={() => {}} />);
-  screen.getByText(/구간 반복이 안 돼요/);
+  screen.getByText('이 영상은 유튜브에서만 재생돼요.');
   await fireEvent.press(screen.getByRole('button', { name: '이 장면 유튜브에서 보기' }));
   expect(open).toHaveBeenCalledWith('https://youtu.be/aaaaaaaaaaa?t=12');
-  expect(screen.queryByRole('button', { name: '1배속' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /재생 속도/ })).toBeNull();
   expect(screen.queryByRole('button', { name: '시작 +2초' })).toBeNull();
 });
