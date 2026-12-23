@@ -18,6 +18,7 @@ import { averageStars, listReviews, scoreText, type Review } from '../../db/revi
 import { listPantry, setPantry } from '../../db/shopping';
 import { covers, has, isWater, substituteFor } from '../../shared/pantry';
 import { eul } from '../../shared/josa';
+import { clock } from '../../shared/time';
 import { baseServings, scaleText, servingFactor } from '../../shared/amount';
 import { CATEGORIES, categoryOf, CUISINES, cuisineOf } from '../../shared/category';
 import type { Recipe } from '../../shared/recipe';
@@ -29,6 +30,7 @@ import VerifiedBadge from '../../components/VerifiedBadge';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Notice from '../../components/Notice';
 import { keepWords } from '../../components/keepWords';
+import ChannelAvatar from '../../components/ChannelAvatar';
 import { openAddToPlan } from '../../components/addToPlan';
 import ReportSheet from '../../components/ReportSheet';
 import { sendReport } from '../../api/search';
@@ -346,6 +348,7 @@ export default function RecipeScreen() {
             </View>
           )}
           <View style={styles.who}>
+            <ChannelAvatar channel={channelLabel(recipe.channel)} image={recipe.channelImage} />
             <Text style={styles.channel} numberOfLines={1} ellipsizeMode="tail">
               {channelLabel(recipe.channel)}
             </Text>
@@ -357,21 +360,23 @@ export default function RecipeScreen() {
               onPress={() => Linking.openURL(`https://youtu.be/${videoId}`)}
             >
               <Text style={styles.originText}>원본 영상</Text>
-              <Icon name="next" size={13} color={C.ink} />
+              <Icon name="next" size={13} color={C.icon} />
             </Pressable>
           </View>
           {preview && (
             <>
-              <Text style={styles.sub}>
-                {publicAvg ? (
-                  <>
-                    <Text style={styles.stars}>{starText(Math.round(publicAvg)).slice(0, 5)}</Text>
-                    {` ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}
-                  </>
-                ) : (
-                  '아직 평가가 없어요'
-                )}
-              </Text>
+              <View style={styles.rate}>
+                <Text style={styles.rateText}>
+                  {publicAvg ? (
+                    <>
+                      <Text style={styles.stars}>{starText(Math.round(publicAvg)).slice(0, 5)}</Text>
+                      {` ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}
+                    </>
+                  ) : (
+                    '아직 평가가 없어요'
+                  )}
+                </Text>
+              </View>
               <Notice plain>관심을 누르면 내 레시피에 저장돼요</Notice>
             </>
           )}
@@ -379,19 +384,23 @@ export default function RecipeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="후기 보기"
-              hitSlop={6}
               style={styles.rate}
               onPress={() => router.push(`/review/${videoId}`)}
             >
               {reviews.length > 0 ? (
-                <Text style={styles.sub}>
+                <Text style={styles.rateText}>
                   <Text style={styles.stars}>{starText(Math.round(averageStars(reviews))).slice(0, 5)}</Text>
                   {` ${scoreText(averageStars(reviews))} · 후기 ${reviews.length}개`}
                 </Text>
               ) : (
-                <Text style={styles.sub}>후기 남기기</Text>
+                <>
+                  <Text style={styles.rateText}><Text style={styles.stars}>★</Text>{' 아직 후기가 없어요'}</Text>
+                  <Text style={styles.rateAction}>후기 남기기</Text>
+                </>
               )}
-              <Icon name="next" size={13} color={C.sub} />
+              <View style={styles.rateEnd}>
+                <Icon name="next" size={13} color={C.icon} />
+              </View>
             </Pressable>
           )}
           {!preview && !editing && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
@@ -409,18 +418,7 @@ export default function RecipeScreen() {
           )}
         </View>
 
-        {!editing && (
-          <View style={styles.status}>
-            <View style={[styles.dot, toBuy.length === 0 && styles.dotOn]} />
-            <Text style={styles.statusText}>{toBuy.length === 0 ? '재료가 다 있어요' : `재료 ${toBuy.length}개가 모자라요`}</Text>
-            {toBuy.length > 0 && (
-              <Pressable accessibilityRole="button" accessibilityLabel="모자란 재료 장보기에 담기" hitSlop={10} onPress={() => shop(recipe, state)}>
-                <Text style={styles.link}>장보기에 담기</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
-
+        <View style={styles.thick} />
         <View style={styles.tabs}>
           {['재료', '순서'].map(name => {
             const on = (name === '순서') === showSteps;
@@ -433,7 +431,7 @@ export default function RecipeScreen() {
                 style={[styles.tab, on && styles.tabOn]}
                 onPress={() => setTab(name)}
               >
-                <Text style={[styles.tabText, on && styles.tabTextOn]}>{name === '순서' ? `순서 ${recipe.steps.length}` : name}</Text>
+                <Text style={[styles.tabText, on && styles.tabTextOn]}>{`${name} ${name === '순서' ? recipe.steps.length : recipe.ingredients.length}`}</Text>
               </Pressable>
             );
           })}
@@ -448,6 +446,17 @@ export default function RecipeScreen() {
             </Pressable>
           </View>
         </View>
+
+        {!editing && (
+          <View style={styles.status}>
+            <Text style={styles.statusText}>{toBuy.length === 0 ? '재료가 다 있어요' : `재료 ${toBuy.length}개가 모자라요`}</Text>
+            {toBuy.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="모자란 재료 장보기에 담기" hitSlop={10} style={styles.statusButton} onPress={() => shop(recipe, state)}>
+                <Text style={styles.link}>장보기에 담기</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         <View style={styles.list}>
           {!showSteps &&
@@ -477,7 +486,14 @@ export default function RecipeScreen() {
                     <View style={styles.num}>
                       <Text style={styles.numText}>{n + 1}</Text>
                     </View>
-                    <Text style={styles.stepText}>{keepWords(scaleText(s.text, factor))}</Text>
+                    <View style={styles.flex}>
+                      <Text style={styles.stepText}>{keepWords(scaleText(s.text, factor))}</Text>
+                      {!editing && (
+                        <Pressable accessibilityRole="link" accessibilityLabel={`${n + 1}단계 장면 보기`} hitSlop={6} onPress={() => Linking.openURL(`https://youtu.be/${videoId}?t=${Math.floor(s.startSec)}`)}>
+                          <Text style={styles.time}>{`▶ ${clock(s.startSec)}`}</Text>
+                        </Pressable>
+                      )}
+                    </View>
                   </View>
                 ),
               )}
@@ -488,15 +504,20 @@ export default function RecipeScreen() {
       </ScrollView>
       {!editing && (
         <View style={styles.bar}>
+          <View style={styles.square}>
+            <IconButton burst icon="heart" label="관심" bare selected={state.favorite} filled={state.favorite} color={state.favorite ? C.heart : C.ink} onPress={pressHeart} />
+          </View>
+          <View style={styles.square}>
+            <IconButton icon="cart" label="장보기에 담기" bare onPress={() => shop(recipe, state)} />
+          </View>
           <Button
             kind="accent"
+            size="xl"
             title="요리 시작"
             icon={<Icon name="play" size={16} weight="fill" color={C.ink} />}
             style={styles.flex}
             onPress={() => router.push(`/cook/${videoId}`)}
           />
-          <IconButton burst icon="heart" label="관심" bare selected={state.favorite} filled={state.favorite} color={state.favorite ? C.heart : C.ink} onPress={pressHeart} />
-          <IconButton icon="bag" label="장보기에 담기" bare onPress={() => shop(recipe, state)} />
         </View>
       )}
       <ReportSheet
@@ -518,43 +539,41 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 24 },
   flex: { flex: 1 },
   photo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.band },
-  head: { paddingHorizontal: S.page, paddingTop: 12, gap: 6 },
-  title: { fontSize: FS.title, fontFamily: F.b, color: C.ink },
-  sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  head: { paddingHorizontal: 20, paddingTop: 14, gap: 8 },
+  title: { fontSize: FS.head + 2, letterSpacing: -0.4, fontFamily: F.b, color: C.ink },
+  sub: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
-  channel: { flex: 1, fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  channel: { flex: 1, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   origin: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  originText: { fontSize: FS.caption, fontFamily: F.sb, color: C.ink },
-  rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4 },
+  originText: { fontSize: FS.body - 1, fontFamily: F.sb, color: C.icon },
+  rate: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 13, borderRadius: R.md, backgroundColor: C.soft },
   stars: { color: C.star },
-  // 모자란 재료를 한 줄로 알려 주는 띠. 위아래 가는 선으로만 나눈다.
-  status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginHorizontal: S.page, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.grip },
-  dotOn: { backgroundColor: C.accent },
-  statusText: { flex: 1, fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
-  link: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
-  tabs: { flexDirection: 'row', alignItems: 'center', gap: 22, marginTop: 8, paddingHorizontal: S.page, borderBottomWidth: 1, borderBottomColor: C.line },
-  tab: { paddingVertical: 10, borderBottomWidth: 3, borderBottomColor: 'transparent' },
+  // 모자란 재료를 한 줄로 알려 주는 연한 주황 상자.
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginHorizontal: 20, paddingHorizontal: 12, paddingVertical: 10, borderRadius: R.md, backgroundColor: C.warm },
+  statusText: { flex: 1, paddingVertical: 6, fontSize: FS.body - 1, fontFamily: F.sb, color: C.ink },
+  link: { fontSize: FS.caption, fontFamily: F.sb, color: C.ink },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: C.line },
+  tab: { paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: C.ink },
-  tabText: { fontSize: FS.body, fontFamily: F.b, color: C.sub },
+  tabText: { fontSize: FS.lead + 1, fontFamily: F.b, color: C.idle },
   tabTextOn: { color: C.ink },
   serving: { flexDirection: 'row', alignItems: 'center', padding: 2, borderRadius: R.sm, backgroundColor: C.soft },
   stepper: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   people: { minWidth: 48, textAlign: 'center', fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
-  list: { marginHorizontal: S.page, marginBottom: 10 },
+  list: { marginHorizontal: 20, marginBottom: 10 },
   kindLabel: { marginTop: 6, fontSize: FS.caption, fontFamily: F.b, color: C.sub },
   group: { marginTop: 10, marginBottom: 2, fontSize: FS.caption, fontFamily: F.b, color: C.sub },
-  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.band },
+  ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.band },
   mark: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  name: { fontSize: FS.lead, fontFamily: F.r, color: C.ink },
   instead: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  amount: { maxWidth: '45%', textAlign: 'right', fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  amount: { maxWidth: '45%', textAlign: 'right', fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   stepNote: { paddingTop: 10, paddingBottom: 4 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.band },
   stepInput: { marginTop: 8 },
   num: { width: 22 },
-  numText: { fontSize: FS.title, lineHeight: 25, fontFamily: F.b, color: C.ink },
-  stepText: { flex: 1, fontSize: FS.lead, lineHeight: 25, fontFamily: F.r, color: C.ink },
+  numText: { fontSize: FS.large, lineHeight: 26, fontFamily: F.b, color: C.ink },
+  stepText: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.ink },
   missing: { alignItems: 'center', gap: 16, paddingVertical: 48, paddingHorizontal: 20 },
   missingText: { textAlign: 'center', fontSize: FS.body, lineHeight: 24, fontFamily: F.r, color: C.sub },
   bones: { gap: 12, paddingHorizontal: S.page, paddingTop: 16 },
@@ -563,9 +582,16 @@ const styles = StyleSheet.create({
   ingredientEdit: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
   nameInput: { width: 130 },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  foot: { paddingHorizontal: S.page },
+  foot: { paddingHorizontal: 20 },
   headerSave: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
   input: { fontSize: FS.lead, fontFamily: F.r, color: C.ink, backgroundColor: C.soft, borderRadius: R.md, padding: 12 },
+  rateText: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
+  rateAction: { marginLeft: 'auto', fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  rateEnd: { marginLeft: 'auto' },
+  thick: { height: 10, marginTop: 14, backgroundColor: C.soft },
+  statusButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.bg },
+  time: { marginTop: 4, fontSize: FS.caption, fontFamily: F.b, color: '#b45309' },
+  square: { width: 54, height: 54, borderRadius: R.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft },
   // "요리 시작"은 스크롤해도 늘 아래에 있다.
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: S.page, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
 });

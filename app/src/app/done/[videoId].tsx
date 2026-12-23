@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sendRating } from '../../api/community';
 import Button from '../../components/Button';
 import { showSnack } from '../../components/dialogs';
+import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import Icon from '../../components/Icon';
 import { FadeImage } from '../../components/motion';
 import { StarPicker } from '../../components/Reviews';
@@ -56,6 +57,7 @@ export default function Done() {
       {recipe && (
         <KeyboardAvoidingView style={styles.screen} behavior="padding">
           <ScrollView contentContainerStyle={[styles.content, mine && styles.contentTop]} keyboardShouldPersistTaps="handled">
+            <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['밥']} style={styles.icon} />
             <Text style={styles.title}>다 만들었어요</Text>
             <Text style={styles.sub}>{`${displayName(recipe)}, 맛있게 드세요`}</Text>
             <FadeImage style={styles.photo} source={{ uri: thumb(videoId) }} />
@@ -89,12 +91,13 @@ export default function Done() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
+  icon: { width: 84, height: 84, alignSelf: 'center' },
   close: { alignSelf: 'flex-start', paddingHorizontal: S.page, paddingVertical: 12 },
-  content: { paddingHorizontal: S.page, paddingBottom: 16, gap: 10 },
-  contentTop: { paddingTop: 48 },
+  content: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
+  contentTop: { paddingTop: 28 },
   title: { fontSize: FS.display, fontFamily: F.b, color: C.ink, textAlign: 'center' },
   sub: { fontSize: FS.body, fontFamily: F.r, color: C.sub, textAlign: 'center' },
-  photo: { width: '100%', aspectRatio: 16 / 9, marginTop: 6, borderRadius: R.md, backgroundColor: C.band },
+  photo: { width: '100%', aspectRatio: 16 / 9, marginTop: 6, borderRadius: 18, backgroundColor: C.band },
   ask: { marginTop: 16, fontSize: FS.lead, fontFamily: F.b, color: C.ink, textAlign: 'center' },
   input: { minHeight: 90, padding: 12, textAlignVertical: 'top', ...field, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   foot: { paddingHorizontal: S.page, paddingTop: 8, paddingBottom: 8, gap: 4 },

@@ -11,6 +11,9 @@ export type VideoDoc = {
   title: string;
   channel: string;
   noEmbed?: boolean;
+  /** 채널의 동그란 그림 주소(없으면 '')와 받은 시각. 30일이 지나면 새로 받는다. */
+  channelImage?: string;
+  imageAt?: number;
   promptVersion: string;
   model: string;
   createdAt: number;
@@ -56,6 +59,17 @@ export const getVideo = (store: Store, videoId: string) => store.get<VideoDoc>(v
 export const updateVideo = (store: Store, videoId: string, fn: (cur: VideoDoc) => VideoDoc) =>
   store.update<VideoDoc>(videoPath(videoId), cur => fn(cur as VideoDoc));
 export const putVideo = (store: Store, doc: VideoDoc) => store.set(videoPath(doc.videoId), doc);
+
+const IMAGE_TTL_MS = 30 * 86_400_000;
+export type ChannelImageFetch = (videoId: string) => Promise<string | undefined>;
+
+/** 채널 그림이 없거나 오래됐으면 받아서 저장한다. 못 받으면 가진 그대로 돌려준다. */
+export async function withChannelImage(store: Store, video: VideoDoc, fetchImage: ChannelImageFetch, now: number): Promise<VideoDoc> {
+  if (video.status !== 'ok' || (video.imageAt !== undefined && now - video.imageAt < IMAGE_TTL_MS)) return video;
+  const channelImage = await fetchImage(video.videoId);
+  if (channelImage === undefined) return video;
+  return updateVideo(store, video.videoId, cur => ({ ...cur, channelImage, imageAt: now }));
+}
 
 type Lock = { owner: string; expiresAt: number; failed?: { code: string; at: number } };
 

@@ -2,13 +2,15 @@ export const C = {
   bg: '#ffffff',
   /** 홈 밖의 화면 바탕. 그 위에 흰 카드를 올린다 */
   page: '#ffffff',
-  ink: '#18181b',
-  sub: '#71717a',
-  soft: '#f4f4f5',
-  line: '#e4e4e7',
-  band: '#f4f4f5',
-  accSoft: '#f4f4f5',
-  acc: '#18181b',
+  /** 냉장고, 메뉴, 장보기, 설정의 연회색 바탕. 그 위에 흰 묶음을 올린다 */
+  gray: '#f2f4f6',
+  ink: '#191f28',
+  sub: '#6b7684',
+  soft: '#f2f4f6',
+  line: '#e5e8eb',
+  band: '#f2f4f6',
+  accSoft: '#f2f4f6',
+  acc: '#191f28',
   onAcc: '#ffffff',
   /** 별점, 즐겨찾기 하트, 바로 가능 표시 */
   accent: '#f59e0b',
@@ -21,10 +23,12 @@ export const C = {
   /** 어두운 바탕 위의 오류 글자 */
   dangerOnDark: '#fca5a5',
   dangerSoft: '#fdecea',
+  /** 아래 막대에서 고르지 않은 칸 */
+  idle: '#8b95a1',
   /** 아이콘의 기본 회색 */
-  icon: '#52525b',
+  icon: '#4e5968',
   /** 아래 시트 위쪽 손잡이 */
-  grip: '#d4d4d8',
+  grip: '#d1d6db',
   /** 고친 레시피 표시 */
   edited: '#9a6a00',
   /** 확인됨 표시(흰 바탕, 어두운 바탕) */
@@ -39,13 +43,13 @@ export const C = {
 };
 
 /** 요리 화면의 어두운 바탕과 그 위의 색 */
-export const DARK = { bg: '#18181b', ink: '#ffffff', sub: '#a1a1aa', button: '#2f2f33', rest: '#3f3f46', box: '#71717a' };
+export const DARK = { bg: '#17171c', ink: '#ffffff', sub: '#b0b0ba', card: '#24242b', button: '#2c2c34', rest: '#383840', box: '#71717a' };
 
 /** 글자 크기 단계. 화면에서 숫자를 직접 쓰지 않고 이 이름으로 고른다. */
 export const FS = { micro: 11, small: 12, caption: 13, body: 15, lead: 16, large: 18, title: 20, head: 22, display: 26, hero: 36 } as const;
 
 /** 모서리 둥글기 단계 */
-export const R = { sm: 10, md: 14, lg: 16, sheet: 22, pill: 999 } as const;
+export const R = { sm: 10, md: 14, lg: 16, sheet: 26, pill: 999 } as const;
 
 /** 간격. page 는 화면 양옆 여백이라 제목, 카드, 입력칸의 왼쪽 선이 모두 같다. */
 export const S = { page: 16, card: 14, gap: 8, section: 10 } as const;

@@ -47,10 +47,10 @@ test('요리 화면을 나갔다 오면 보던 단계부터 하고, 처음부터
   await press('다음 단계');
   await first.unmount();
   await render(cook());
-  screen.getByText('2 / 3단계');
+  screen.getByText('3단계 중 2단계');
   screen.getByText('2단계부터 이어서 해요');
   await press('처음부터');
-  screen.getByText('1 / 3단계');
+  screen.getByText('3단계 중 1단계');
 });
 
 test('다 만들고 나면 다음에는 처음부터 한다', async () => {
@@ -60,7 +60,7 @@ test('다 만들고 나면 다음에는 처음부터 한다', async () => {
   await press('다 만들었어요');
   await first.unmount();
   await render(cook());
-  screen.getByText('1 / 3단계');
+  screen.getByText('3단계 중 1단계');
   expect(screen.queryByText(/이어서 해요/)).toBeNull();
 });
 
@@ -94,9 +94,9 @@ test('타이머 줄이 뜨면 목록 아래 여백이 그만큼 늘어난다', a
     return <Text>{useTabSpace()}</Text>;
   }
   await render(<Space />);
-  screen.getByText('90');
+  screen.getByText('84');
   await act(async () => startTimer('1단계', 30));
-  screen.getByText('146');
+  screen.getByText('140');
 });
 
 test('요리 화면에서 건 타이머에는 그 요리 이름이 붙는다', async () => {

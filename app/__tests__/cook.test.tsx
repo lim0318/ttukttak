@@ -17,13 +17,13 @@ const recipe: Recipe = {
 test('walks through the steps and shows details', async () => {
   const onFinish = jest.fn();
   await render(<CookView recipe={recipe} onChange={() => {}} onFinish={onFinish} />);
-  screen.getByText('1 / 3단계');
+  screen.getByText('3단계 중 1단계');
   screen.getByText('두부를 썬다');
   screen.getByText('• 1cm 두께');
   screen.getByRole('checkbox', { name: '두부 1모' });
   expect(screen.getByRole('button', { name: '이전' })).toBeDisabled();
   await fireEvent.press(screen.getByRole('button', { name: '다음 단계' }));
-  screen.getByText('2 / 3단계');
+  screen.getByText('3단계 중 2단계');
   screen.getByRole('checkbox', { name: '쪽파 (분량 안 나옴)' });
   await fireEvent.press(screen.getByRole('button', { name: '다음 단계' }));
   // 마지막 단계에서는 "다음" 대신 끝내는 버튼이 나온다.

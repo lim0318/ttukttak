@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   fill: { backgroundColor: C.band },
   line: { borderWidth: 1, borderColor: C.line },
   on: { backgroundColor: C.acc, borderColor: C.acc },
-  tag: { borderRadius: 8 },
+  tag: { borderRadius: R.pill },
   tagOn: { backgroundColor: C.band, borderColor: C.band },
   label: { fontSize: FS.body, fontFamily: F.r, color: C.ink },
   onLabel: { fontFamily: F.b, color: C.onAcc },

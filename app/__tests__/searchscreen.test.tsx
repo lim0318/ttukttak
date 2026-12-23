@@ -29,7 +29,7 @@ test('제목은 "유튜브에서 찾기"이고, 검색 전에는 홈과 같은 �
   await render(<Search />);
   expect(mockTitle.current).toBe('유튜브에서 찾기');
   await screen.findByRole('button', { name: '인기 요리 마라파스타' });
-  screen.getByText('후기 2');
+  screen.getByText('(2)');
   screen.getByRole('button', { name: '내 레시피에 담기' });
 });
 

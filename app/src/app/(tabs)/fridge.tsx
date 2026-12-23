@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
 import Chip from '../../components/Chip';
@@ -20,7 +20,7 @@ import { igaOf } from '../../shared/josa';
 import { BASICS, canMake, COMMON, findIngredients, flat, has, key, missingOf, recipeIngredients } from '../../shared/pantry';
 import type { Recipe } from '../../shared/recipe';
 import { displayName } from '../../shared/title';
-import { C, F, field, FS, R, S, thumb } from '../../theme';
+import { C, F, FS, R, thumb } from '../../theme';
 
 /** 한 번에 보여주는 요리와 가진 재료의 수 */
 const MAX_DISHES = 5;
@@ -139,9 +139,9 @@ export default function Fridge() {
   };
 
   const ownedSection = (
-    <View style={styles.section}>
+    <View style={styles.box}>
       <View style={styles.sectionHead}>
-        <Text style={[styles.head, styles.flex]}>가진 재료</Text>
+        <Text style={[styles.head, styles.flex]}>{`가진 재료 ${pantry.length}`}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="편집" hitSlop={12} onPress={() => setEditing(true)}>
           <Text style={styles.link}>편집</Text>
         </Pressable>
@@ -165,9 +165,6 @@ export default function Fridge() {
     <View style={styles.screen}>
       <TopBar
         title="냉장고"
-        sub={`재료 ${pantry.length}개 | 지금 만들 수 있는 요리 ${count}개`}
-        subLabel={`만들 수 있는 요리 ${count}개 보기`}
-        onSubPress={count > 0 ? () => router.navigate(`/?cookable=${Date.now()}`) : undefined}
         right={
           menuItems.length > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={() => showMenu({ title: '냉장고', items: menuItems })}>
@@ -182,7 +179,7 @@ export default function Fridge() {
           <TextInput
             style={styles.input}
             placeholder="재료 검색"
-            placeholderTextColor={C.sub}
+            placeholderTextColor={C.idle}
             value={name}
             onChangeText={setName}
             onSubmitEditing={add}
@@ -218,21 +215,41 @@ export default function Fridge() {
             {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
           </View>
         ) : !loaded ? null : pantry.length === 0 ? (
-          <View style={styles.found}>
+          <>
+          <View style={styles.box}>
+            <Image accessibilityIgnoresInvertColors source={require('../../../assets/icons/fridge.png')} style={styles.emptyArt} />
             <Text style={styles.empty}>{'집에 있는 재료를 넣으면\n만들 수 있는 요리를 알려 드려요.'}</Text>
+          </View>
+          <View style={styles.box}>
             <Text style={[styles.head, styles.emptyHead]}>기본 양념</Text>
             {chips(BASICS, false)}
             <Button kind="sub" title="한 번에 모두 넣기" style={styles.all} onPress={putBasics} />
           </View>
+          </>
         ) : (
           <>
-            {recipes.length === 0 && <Text style={[styles.empty, styles.found]}>{'레시피를 담으면 지금 만들 수 있는\n요리를 알려 드려요.'}</Text>}
-            {groups.map(missing => (
-              <View key={missing} style={styles.group}>
-                <View style={styles.groupHead}>
-                  <View style={[styles.dot, missing === 0 && styles.dotOn]} />
-                  <Text style={styles.groupTitle}>{groupTitle(missing)}</Text>
-                </View>
+            {recipes.length === 0 && <View style={styles.box}><Text style={styles.empty}>{'레시피를 담으면 지금 만들 수 있는\n요리를 알려 드려요.'}</Text></View>}
+            {recipes.length > 0 && (
+              <View style={styles.box}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`만들 수 있는 요리 ${count}개 보기`}
+                  disabled={count === 0}
+                  style={styles.summary}
+                  onPress={() => router.navigate(`/?cookable=${Date.now()}`)}
+                >
+                  <View style={styles.flex}>
+                    <Text style={styles.summaryLabel}>지금 만들 수 있는 요리</Text>
+                    <Text style={styles.summaryCount}>{`${count}개`}</Text>
+                  </View>
+                  <Image accessibilityIgnoresInvertColors source={require('../../../assets/icons/fridge.png')} style={styles.art} />
+                </Pressable>
+                {dishes.filter(d => d.missing.length === 0).map(dishRow)}
+              </View>
+            )}
+            {groups.filter(missing => missing > 0).map(missing => (
+              <View key={missing} style={styles.box}>
+                <Text style={styles.groupTitle}>{groupTitle(missing)}</Text>
                 {dishes.filter(d => d.missing.length === missing).map(dishRow)}
               </View>
             ))}
@@ -256,36 +273,37 @@ export default function Fridge() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.page },
+  screen: { flex: 1, backgroundColor: C.gray },
   flex: { flex: 1 },
-  search: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: S.page, marginBottom: 6, paddingHorizontal: 13, ...field },
+  search: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 15, borderRadius: R.md, backgroundColor: C.bg },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  found: { marginHorizontal: S.page },
+  found: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg },
   result: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
   resultName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   put: { fontSize: FS.body, fontFamily: F.b, color: C.acc },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  // 요리 묶음은 상자 없이 아래의 가는 선으로만 나눈다.
-  group: { marginHorizontal: S.page, paddingTop: 10, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: C.line },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.grip },
-  dotOn: { backgroundColor: C.accent },
-  groupTitle: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
-  dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  // 연회색 바탕 위에 흰 상자로 묶는다.
+  box: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  summaryLabel: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
+  summaryCount: { fontSize: FS.head + 2, fontFamily: F.b, color: C.ink },
+  art: { width: 72, height: 72 },
+  emptyArt: { width: 120, height: 120, alignSelf: 'center' },
+  groupTitle: { marginBottom: 4, fontSize: FS.large, fontFamily: F.b, color: C.ink },
+  dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dishPhoto: { width: 72, height: 52, borderRadius: 9, backgroundColor: C.band },
+  dishPhoto: { width: 72, height: 41, borderRadius: 9, backgroundColor: C.band },
   dishName: { fontSize: FS.lead - 1, fontFamily: F.b, color: C.ink },
-  link: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
-  section: { marginHorizontal: S.page, paddingVertical: 12 },
+  link: { fontSize: FS.body - 1, fontFamily: F.sb, color: C.icon },
   sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  head: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
+  head: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 11, paddingVertical: 7 },
-  have: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 8, backgroundColor: C.band },
+  have: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.pill, backgroundColor: C.band },
   haveText: { fontSize: FS.body - 1, fontFamily: F.r, color: C.ink },
   more: { alignSelf: 'flex-start', marginTop: 10 },
   moreText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
-  empty: { marginTop: 36, marginBottom: 16, textAlign: 'center', fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
+  empty: { marginVertical: 12, textAlign: 'center', fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
   emptyHead: { marginBottom: 10 },
   all: { marginTop: 14 },
   editHead: { marginTop: 12, marginBottom: 8, fontSize: FS.caption, fontFamily: F.b, color: C.ink },

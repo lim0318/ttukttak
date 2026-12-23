@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Home from '../src/app/(tabs)/index';
 import { ApiError } from '../src/api/analyze';
 import { fetchPopular, fetchRatings } from '../src/api/community';
-import { listRecipes } from '../src/db/recipes';
+import { listRecipes, saveRecipe } from '../src/db/recipes';
 import { resetJobs, startJob } from '../src/flow/jobs';
 import { cardStat } from '../src/flow/cardStat';
 
@@ -52,36 +52,36 @@ test('후기 수는 서버에 있으면 전체, 없으면 내가 남긴 것이�
 
 test('내 레시피 카드에는 이름, 채널, 별점, 후기 수가 나온다', async () => {
   await render(<Home />);
-  await screen.findByText('후기 2');
+  await screen.findByText('(2)');
   screen.getByText('부침채널');
   screen.getByText('4.0');
   screen.getByText('4.5');
-  screen.getByText('후기 3');
-  screen.getByText('후기 없음');
+  screen.getByText('(3)');
+  expect(screen.queryByText('후기 없음')).toBeNull();
 });
 
-test('지금 만들 수 있는 요리에만 흰 체크가 붙고, 내 카드에는 하트가 없다', async () => {
+test('지금 만들 수 있는 요리에만 알약가 붙고, 내 카드에는 하트가 없다', async () => {
   await render(<Home />);
-  await screen.findByText('후기 2');
+  await screen.findByText('(2)');
   expect(screen.getAllByLabelText('지금 만들 수 있어요')).toHaveLength(1);
   expect(screen.queryByRole('button', { name: /관심 (넣기|빼기)/ })).toBeNull();
 });
 
-test('종류는 글자 탭이고, 관심을 누르면 담은 것만 남는다', async () => {
+test('종류는 그림 탭이고, 관심을 누르면 담은 것만 남는다', async () => {
   await render(<Home />);
-  await screen.findByText('후기 2');
+  await screen.findByText('(2)');
   expect(screen.getByRole('button', { name: '전체' })).toBeSelected();
   await fireEvent.press(screen.getByRole('button', { name: '관심' }));
   expect(screen.queryByRole('button', { name: '두부부침' })).toBeNull();
   screen.getByRole('button', { name: '목살덮밥' });
 });
 
-test('인기 요리도 같은 격자이고, 하트로 담고 뺀다', async () => {
+test('인기 요리도 같은 카드이고, 하트로 담고 뺀다', async () => {
   await render(<Home />);
-  await screen.findByText('후기 2');
+  await screen.findByText('(2)');
   await fireEvent.press(screen.getByRole('button', { name: '인기 요리' }));
   screen.getByRole('button', { name: '인기 요리 마라파스타' });
-  screen.getByText('후기 3');
+  screen.getByText('(3)');
   screen.getByRole('button', { name: '내 레시피에 담기' });
   screen.getByRole('button', { name: '내 레시피에서 빼기' });
   expect(screen.queryByLabelText('지금 만들 수 있어요')).toBeNull();
@@ -89,7 +89,7 @@ test('인기 요리도 같은 격자이고, 하트로 담고 뺀다', async () =
 
 const hot = async () => {
   await render(<Home />);
-  await screen.findByText('후기 2');
+  await screen.findByText('(2)');
   await fireEvent.press(screen.getByRole('button', { name: '인기 요리' }));
 };
 
@@ -118,12 +118,12 @@ const withRecipes = async (list: unknown[], run: () => Promise<void>) => {
   }
 };
 
-test('레시피가 없는 처음 화면의 인기 요리도 같은 세 칸 격자다', async () => {
+test('레시피가 없는 처음 화면의 인기 요리도 같은 큰 카드다', async () => {
   await withRecipes([], async () => {
     await render(<Home />);
     await screen.findByText('아직 레시피가 없어요');
     await screen.findByRole('button', { name: '인기 요리 마라파스타' });
-    screen.getByText('후기 3');
+    screen.getByText('(3)');
     expect(screen.getAllByRole('button', { name: '내 레시피에 담기' })).toHaveLength(2);
   });
 });
@@ -184,7 +184,14 @@ describe('가져오기 카드', () => {
 test('인기 목록에 없는 요리도 서버의 전체 후기 수를 쓴다', async () => {
   (fetchRatings as jest.Mock).mockResolvedValueOnce({ c: { ratingAvg: 3.5, ratingCount: 9 } });
   await render(<Home />);
-  await screen.findByText('후기 9');
+  await screen.findByText('(9)');
   screen.getByText('3.5');
   expect(fetchRatings).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+});
+
+test('서버에서 받은 채널 그림을 카드에 보이고 레시피에 저장한다', async () => {
+  (fetchRatings as jest.Mock).mockResolvedValueOnce({ a: { ratingAvg: 0, ratingCount: 0, channelImage: 'https://i/img' } });
+  await render(<Home />);
+  expect((await screen.findByTestId('channel-image')).props.source).toEqual({ uri: 'https://i/img' });
+  expect(saveRecipe).toHaveBeenCalledWith(mockDb, expect.objectContaining({ videoId: 'a', channelImage: 'https://i/img' }));
 });

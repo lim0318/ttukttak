@@ -21,7 +21,7 @@ export default function Segmented({ options, selected, onSelect, counts }: Props
     else Animated.spring(slide, { toValue: index, useNativeDriver: true, speed: 20, bounciness: 4 }).start();
   }, [index, slide]);
   const tab = width / options.length;
-  const line = tab * 0.6;
+  const line = tab;
   return (
     <View style={styles.bar} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       {options.map(option => {
@@ -44,18 +44,18 @@ export default function Segmented({ options, selected, onSelect, counts }: Props
         );
       })}
       {width > 0 && (
-        <Animated.View style={[styles.line, { width: line, transform: [{ translateX: Animated.add(tab * 0.2, Animated.multiply(slide, tab)) }] }]} />
+        <Animated.View style={[styles.line, { width: line, transform: [{ translateX: Animated.multiply(slide, tab) }] }]} />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', marginHorizontal: S.page, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: C.line },
+  bar: { flexDirection: 'row', marginHorizontal: 20, marginBottom: 14, borderBottomWidth: 1, borderBottomColor: C.line },
   item: { flex: 1, alignItems: 'center', paddingVertical: 12 },
   label: { fontSize: FS.body, fontFamily: F.b, color: C.sub },
   onLabel: { color: C.ink },
   count: { color: C.ink },
   countOff: { color: C.sub },
-  line: { position: 'absolute', left: 0, bottom: -1, height: 3, borderRadius: 2, backgroundColor: C.ink },
+  line: { position: 'absolute', left: 0, bottom: -1, height: 2, backgroundColor: C.ink },
 });

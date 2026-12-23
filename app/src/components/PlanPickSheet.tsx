@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   list: { maxHeight: 360 },
   label: { marginTop: 14, marginBottom: 2, fontSize: FS.caption, fontFamily: F.b, color: C.sub },
-  photo: { width: 44, height: 44, borderRadius: 10, backgroundColor: C.band },
+  photo: { width: 64, height: 36, borderRadius: 8, backgroundColor: C.band },
   empty: { paddingVertical: 28, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
 });

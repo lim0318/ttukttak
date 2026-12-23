@@ -1,25 +1,21 @@
-import { reduced } from './motion';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Image, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useSyncExternalStore } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSettings } from '../db/meta';
-import { STRIP_SPACE } from '../flow/bottomSpace';
+import { STRIP_SPACE, TAB_HEIGHT } from '../flow/bottomSpace';
 import { publishProfile, useProfile } from '../flow/profile';
 import { getTimers, subscribeTimers } from '../flow/timers';
-import { C } from '../theme';
+import { C, F, FS } from '../theme';
 import Icon, { type IconName } from './Icon';
 import { useKeyboardShown } from './useKeyboardShown';
-
-const PAD = 6;
-const BORDER = 1;
 
 const TABS: Record<string, [string, IconName]> = {
   index: ['홈', 'home'],
   fridge: ['냉장고', 'fridge'],
   menu: ['메뉴', 'calendar'],
   shopping: ['장보기', 'bag'],
-  profile: ['프로필', 'user'],
+  profile: ['내 정보', 'user'],
 };
 
 type Props = {
@@ -30,75 +26,60 @@ type Props = {
   navigateToTab: (routeKey: string) => void;
 };
 
-// 인스타처럼 화면 위에 떠 있는 흰 알약 막대. 글자 없는 가는 아이콘이고, 고른 칸은 연한 회색 바탕이 깔린다.
-// 레시피 추가는 탭이 아니라 홈의 + 버튼에서 연다.
+// 화면 폭을 다 쓰는 납작한 막대. 그림 아래에 이름을 적고, 고른 칸만 진하다.
+// 레시피 추가는 탭이 아니라 홈의 "레시피 추가" 버튼에서 연다.
 export default function TabBar({ state, emitter, navigateToTab }: Props) {
   const { bottom } = useSafeAreaInsets();
   const db = useSQLiteContext();
   // 키보드가 올라오면 막대가 입력칸과 버튼을 가리지 않게 숨긴다.
   const typing = useKeyboardShown();
-  // 고른 칸의 회색 바탕이 칸 사이를 미끄러지듯 옮겨 간다.
-  const [barWidth, setBarWidth] = useState(0);
-  const slide = useRef(new Animated.Value(state.index)).current;
-  useEffect(() => {
-    if (reduced()) slide.setValue(state.index);
-    else Animated.spring(slide, { toValue: state.index, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
-  }, [state.index, slide]);
-  const tabWidth = (barWidth - (PAD + BORDER) * 2) / state.routes.length;
   const { photo } = useProfile();
   useEffect(() => {
     getSettings(db).then(s => publishProfile({ name: s.name, photo: s.photo }));
   }, [db]);
-  const items = state.routes.map((route, n) => {
-    const [label, icon] = TABS[route.name];
-    const on = state.index === n;
-    return (
-      <Pressable
-        key={route.key}
-        accessibilityRole="tab"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: on }}
-        style={styles.tab}
-        onPress={() => {
-          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!on && !event.defaultPrevented) navigateToTab(route.key);
-        }}
-      >
-        {route.name === 'profile' && photo ? (
-          <Image accessibilityLabel="내 사진" style={[styles.photo, on && styles.photoOn]} source={{ uri: photo }} />
-        ) : (
-          <Icon name={icon} size={27} weight="regular" color={C.ink} />
-        )}
-      </Pressable>
-    );
-  });
   if (typing) return null;
   return (
-    <View style={[styles.bar, { bottom: bottom + 12 }]} onLayout={e => setBarWidth(e.nativeEvent.layout.width)}>
-      {barWidth > 0 && (
-        <Animated.View
-          style={[styles.slider, { width: tabWidth, transform: [{ translateX: Animated.add(PAD, Animated.multiply(slide, tabWidth)) }] }]}
-        />
-      )}
-      {items}
+    <View style={[styles.bar, { height: TAB_HEIGHT + bottom, paddingBottom: bottom }]}>
+      {state.routes.map((route, n) => {
+        const [label, icon] = TABS[route.name];
+        const on = state.index === n;
+        const color = on ? C.ink : C.idle;
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: on }}
+            style={styles.tab}
+            onPress={() => {
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!on && !event.defaultPrevented) navigateToTab(route.key);
+            }}
+          >
+            {route.name === 'profile' && photo ? (
+              <Image accessibilityLabel="내 사진" style={[styles.photo, on && styles.photoOn]} source={{ uri: photo }} />
+            ) : (
+              <Icon name={icon} size={25} weight={on && route.name === 'index' ? 'fill' : 'regular'} color={color} />
+            )}
+            <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-/** 아래 막대(높이 54 + 띄움 12), 타이머 줄, 휴대폰 아래 영역에 가리지 않게 목록 아래에 두는 여백 */
+/** 아래 막대, 타이머 줄, 휴대폰 아래 영역에 가리지 않게 목록 아래에 두는 여백 */
 export function useTabSpace(): number {
   const { bottom } = useSafeAreaInsets();
   const timers = useSyncExternalStore(subscribeTimers, getTimers);
-  return bottom + 54 + 12 + 24 + (timers.length ? STRIP_SPACE : 0);
+  return bottom + TAB_HEIGHT + 24 + (timers.length ? STRIP_SPACE : 0);
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    position: 'absolute', left: 14, right: 14, height: 54, borderRadius: 27, paddingHorizontal: PAD,
-    flexDirection: 'row', alignItems: 'center', backgroundColor: C.bg, borderWidth: BORDER, borderColor: C.line,
-  },
-  tab: { flex: 1, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  slider: { position: 'absolute', left: 0, top: 6 - BORDER, height: 42, borderRadius: 21, backgroundColor: C.band },
-  photo: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.band },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  photo: { width: 25, height: 25, borderRadius: 13, backgroundColor: C.band },
   photoOn: { borderWidth: 2, borderColor: C.ink },
+  label: { fontSize: FS.micro, fontFamily: F.sb },
 });

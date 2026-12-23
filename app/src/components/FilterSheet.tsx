@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 18 },
   flex: { flex: 1 },
   switchTitle: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
-  done: { marginTop: 18 },
+  done: { marginTop: 18, minHeight: 52 },
 });

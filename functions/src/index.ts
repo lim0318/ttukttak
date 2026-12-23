@@ -7,13 +7,14 @@ import { geminiRest } from './adapters/gemini';
 import { oembedFetch } from './adapters/oembed';
 import { analyzeVideo } from './analyze';
 import { config } from './config';
-import { youtubeDuration, youtubeSearch } from './adapters/youtube';
+import { youtubeChannelImage, youtubeDuration, youtubeSearch } from './adapters/youtube';
 import { adminCorrections, adminDetail, adminEdit, adminImport, adminQueue, adminRemove, adminStats, adminVerify } from './admin';
 import { IMPORT_PROMPT } from './importPrompt';
-import { popularVideos, rateVideo, setSaved, videoRatings } from './community';
+import { channelImages, popularVideos, rateVideo, setSaved, videoRatings } from './community';
 import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleRatings, handleReport, handleSaved, handleSearch } from './handlers';
 import { reportRecipe } from './report';
 import { searchVideos } from './search';
+import { withChannelImage } from './videos';
 
 initializeApp();
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
@@ -32,8 +33,8 @@ export const analyze = onCall(
   },
   request =>
     handleAnalyze(
-      input =>
-        analyzeVideo(
+      async input => {
+        const result = await analyzeVideo(
           {
             store: firestoreStore(getFirestore()),
             now: Date.now,
@@ -43,7 +44,11 @@ export const analyze = onCall(
             gemini: geminiRest({ apiKey: GEMINI_API_KEY.value(), model: config.model }),
           },
           { ...input, admin: isAdmin(input.uid) },
-        ),
+        );
+        if (!result.ok) return result;
+        const video = await withChannelImage(firestoreStore(getFirestore()), result.video, channelImage(), Date.now());
+        return { ...result, video };
+      },
       request.auth?.uid,
       request.data,
     ),
@@ -81,12 +86,20 @@ export const rate = onCall(light, request =>
   handleRate(input => rateVideo(firestoreStore(getFirestore()), input), request.auth?.uid, request.data),
 );
 
-export const ratings = onCall(light, request =>
-  handleRatings(ids => videoRatings(firestoreStore(getFirestore()), ids), request.auth?.uid, request.data),
+const channelImage = () => youtubeChannelImage(YOUTUBE_API_KEY.value());
+const pictured = { ...light, secrets: [YOUTUBE_API_KEY] };
+
+export const ratings = onCall(pictured, request =>
+  handleRatings(
+    ids => videoRatings(firestoreStore(getFirestore()), ids),
+    request.auth?.uid,
+    request.data,
+    ids => channelImages(firestoreStore(getFirestore()), ids, channelImage(), Date.now()),
+  ),
 );
 
-export const popular = onCall(light, request =>
-  handlePopular(() => popularVideos(firestoreStore(getFirestore()), Date.now()), request.auth?.uid),
+export const popular = onCall(pictured, request =>
+  handlePopular(() => popularVideos(firestoreStore(getFirestore()), Date.now(), channelImage()), request.auth?.uid),
 );
 
 // 운영자 계정 번호(쉼표로 구분). functions/.env 에 적는다. 비밀은 아니지만 저장소에는 올리지 않는다.

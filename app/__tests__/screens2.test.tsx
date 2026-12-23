@@ -76,7 +76,7 @@ afterAll(() => hideSnack());
 
 test('홈은 별점과 바로 가능을 보여주고 즐겨찾기 탭으로 거른다', async () => {
   await render(<Home />);
-  await screen.findByText('후기 1');
+  await screen.findByText('(1)');
   screen.getByText('4.0');
   expect(screen.getAllByLabelText('지금 만들 수 있어요')).toHaveLength(1);
   expect(screen.getByRole('button', { name: '전체' })).toBeSelected();
@@ -88,18 +88,20 @@ test('홈은 별점과 바로 가능을 보여주고 즐겨찾기 탭으로 거�
   screen.getByRole('button', { name: '두부부침' });
 });
 
-test('만들 수 있는 것만 보고, 다시 전체로 돌아간다', async () => {
+test('만들 수 있는 것만 보면 필터에 표시가 뜨고, 알약은 없다', async () => {
   mockParams = { cookable: '1' };
   await render(<Home />);
   await screen.findByRole('button', { name: '두부부침' });
   expect(screen.queryByRole('button', { name: '목살덮밥' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: '전체 보기' }));
-  expect(mockRouter.setParams).toHaveBeenCalledWith({ cookable: undefined });
+  screen.getByText('1');
+  expect(screen.queryByText('만들 수 있는 요리만')).toBeNull();
 });
 
-test('냉장고는 제목 아래에 재료 수와 지금 만들 수 있는 요리 수를 적고, 숫자 칸은 없다', async () => {
+test('냉장고는 지금 만들 수 있는 요리 수와 가진 재료 수를 상자에 적는다', async () => {
   await render(<Fridge />);
-  await screen.findByText('재료 1개 | 지금 만들 수 있는 요리 1개');
+  await screen.findByText('지금 만들 수 있는 요리');
+  screen.getByText('1개');
+  screen.getByText('가진 재료 1');
   for (const label of ['지금 가능', '하나만 더']) expect(screen.queryByText(label)).toBeNull();
 });
 

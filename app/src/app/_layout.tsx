@@ -50,7 +50,7 @@ export default function Layout() {
   if ((!loaded && !error) || auth === 'loading') return null;
   return (
     <ShareIntentProvider>
-      <StatusBar barStyle={auth === 'in' ? 'dark-content' : 'light-content'} />
+      <StatusBar barStyle="dark-content" />
       {auth === 'out' ? (
         <LoginScreen />
       ) : (

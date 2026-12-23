@@ -7,7 +7,7 @@ import { scaleAmount, scaleText } from '../shared/amount';
 import { clock, findTimes, spoken } from '../shared/time';
 import { adjustStep } from '../db/recipes';
 import type { Ingredient, Recipe } from '../shared/recipe';
-import { C, DARK, F, FS, S } from '../theme';
+import { C, DARK, F, FS, R, S } from '../theme';
 import { NO_EMBED_NOTICE } from '../shared/notice';
 import { keepWords } from './keepWords';
 import { Pop } from './motion';
@@ -165,16 +165,18 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         </View>
       )}
       <ScrollView contentContainerStyle={styles.content}>
+        {!blocked && (
+          <View style={styles.loop}>
+            <Text style={styles.loopText}>{`↻ ${clock(step.startSec)} – ${clock(step.endSec)}${loop ? ' 반복 중' : ''}`}</Text>
+          </View>
+        )}
         <View style={styles.bar}>
           {recipe.steps.map((_, n) => (
             <View key={n} style={[styles.seg, n <= index && styles.done]} />
           ))}
         </View>
-        <View style={styles.countRow}>
-          <Text numberOfLines={1} style={[styles.count, styles.countName]}>{`${index + 1} / ${recipe.steps.length}단계${step.dish ? ` · ${step.dish}` : ''}`}</Text>
-          {!blocked && <Text style={styles.count}>{`${clock(step.startSec)}–${clock(step.endSec)}${loop ? ' 반복' : ''}`}</Text>}
-        </View>
-        <Text style={[styles.title, size(20)]}>{keepWords(scaleText(step.text, factor))}</Text>
+        <Text numberOfLines={1} style={styles.count}>{`${recipe.steps.length}단계 중 ${index + 1}단계${step.dish ? ` · ${step.dish}` : ''}`}</Text>
+        <Text style={[styles.title, size(26)]}>{keepWords(scaleText(step.text, factor))}</Text>
         {(step.details ?? []).map((detail, n) => (
           <Text key={n} style={[styles.body, size(15)]}>{keepWords(`• ${scaleText(detail, factor)}`)}</Text>
         ))}
@@ -208,7 +210,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           </View>
         )}
         {showAll && toggleAll}
-        <View>{lines.map(ingredient)}</View>
+        {lines.length > 0 && <View style={styles.card}>{lines.map(ingredient)}</View>}
         {!showAll && toggleAll}
       </ScrollView>
       {timers.map(timer => (
@@ -267,32 +269,33 @@ const styles = StyleSheet.create({
   why: { flexDirection: 'row', gap: 8 },
   dot: { width: 7, height: 7, marginTop: 7, borderRadius: 4, backgroundColor: C.dangerOnDark },
   whyText: { flex: 1, fontSize: FS.body, lineHeight: 22, fontFamily: F.sb, color: DARK.ink },
-  content: { paddingHorizontal: S.page, paddingTop: 14, paddingBottom: 16, gap: 10 },
-  bar: { flexDirection: 'row', gap: 4 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 12 },
+  bar: { flexDirection: 'row', gap: 5 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: DARK.rest },
   done: { backgroundColor: C.accent },
-  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  countName: { flexShrink: 1 },
-  count: { fontSize: FS.caption, fontFamily: F.sb, color: DARK.sub },
+  count: { fontSize: FS.body - 1, fontFamily: F.r, color: DARK.sub },
   title: { fontFamily: F.b, color: DARK.ink },
   body: { fontFamily: F.r, color: DARK.sub },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  grow: { flex: 1, minHeight: 42, borderRadius: 12 },
-  nudge: { flexBasis: '47%', flexGrow: 1, minHeight: 42, borderRadius: 12 },
-  all: { minHeight: 42, borderRadius: 12 },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderTopWidth: 1, borderTopColor: DARK.button },
-  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: DARK.box, alignItems: 'center', justifyContent: 'center' },
+  grow: { flex: 1, minHeight: 48, borderRadius: R.md },
+  nudge: { flexBasis: '47%', flexGrow: 1, minHeight: 42, borderRadius: R.md },
+  all: { minHeight: 48, borderRadius: R.md },
+  check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: DARK.box, alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderColor: C.accent, backgroundColor: C.accent },
   ingredient: { fontFamily: F.b, color: DARK.ink },
   amount: { maxWidth: '45%', textAlign: 'right', fontFamily: F.r, color: DARK.sub },
   flex: { flex: 1 },
+  loop: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: R.pill, backgroundColor: DARK.button },
+  loopText: { fontSize: FS.caption, fontFamily: F.sb, color: DARK.ink },
+  card: { paddingHorizontal: 16, paddingVertical: 2, borderRadius: R.lg, backgroundColor: DARK.card },
   added: { color: DARK.box, textDecorationLine: 'line-through' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: S.page, marginTop: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: C.bg },
   timerDone: { backgroundColor: C.danger },
   timerLabel: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   timerLeft: { flex: 1, fontSize: FS.head, fontFamily: F.b, color: C.ink },
   onDanger: { color: C.onAcc },
-  nav: { flexDirection: 'row', gap: 8, paddingHorizontal: S.page, paddingVertical: 10 },
-  prev: { flex: 1, minHeight: 52 },
-  next: { flex: 2, minHeight: 52 },
+  nav: { flexDirection: 'row', gap: 10, paddingHorizontal: S.page, paddingVertical: 10 },
+  prev: { width: 104, minHeight: 54, borderRadius: R.lg },
+  next: { flex: 1, minHeight: 54, borderRadius: R.lg },
 });

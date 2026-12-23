@@ -1,10 +1,10 @@
 import type { Store } from './store';
-import { getVideo, updateVideo, type VideoDoc } from './videos';
+import { getVideo, updateVideo, withChannelImage, type ChannelImageFetch, type VideoDoc } from './videos';
 
-export type PopularItem = { videoId: string; title: string; channel: string; ratingAvg: number; ratingCount: number; saves: number; verified: boolean; category?: string; cuisine?: string };
+export type PopularItem = { videoId: string; title: string; channel: string; channelImage?: string; ratingAvg: number; ratingCount: number; saves: number; verified: boolean; category?: string; cuisine?: string };
 const POPULAR_TTL_MS = 3600_000;
 const POPULAR_SIZE = 50;
-const POPULAR_VERSION = 3;
+const POPULAR_VERSION = 4;
 const POPULAR_SCAN = 300;
 
 /** 영상을 내 레시피에 담았거나 뺀 것을 센다. 같은 사람이 여러 번 눌러도 한 번만 센다. */
@@ -54,21 +54,35 @@ export async function videoRatings(store: Store, videoIds: string[]): Promise<Re
   return items;
 }
 
+/** 영상들의 채널 그림. 아직 없는 것은 이때 받는다. */
+export async function channelImages(store: Store, videoIds: string[], fetchImage: ChannelImageFetch, now: number): Promise<Record<string, string>> {
+  const images: Record<string, string> = {};
+  await Promise.all(
+    [...new Set(videoIds)].map(async id => {
+      const video = await getVideo(store, id);
+      const url = video && (await withChannelImage(store, video, fetchImage, now)).channelImage;
+      if (url) images[id] = url;
+    }),
+  );
+  return images;
+}
+
 const score = (v: VideoDoc) => ((v.ratingSum + 4 * 2) / (v.ratingCount + 2)) * 10 + v.saves * 2 + (v.verified ? 5 : 0);
 
 /** 인기 요리. 운영자가 확인한 것만 나온다. 별점(적을 때는 평균 쪽으로 당김)과 담은 수로 매기고 한 시간 동안 같은 결과를 쓴다. */
-export async function popularVideos(store: Store, now: number): Promise<PopularItem[]> {
+export async function popularVideos(store: Store, now: number, fetchImage?: ChannelImageFetch): Promise<PopularItem[]> {
   const cached = await store.get<{ at: number; v?: number; items: PopularItem[] }>('cache/popular');
   if (cached && cached.v === POPULAR_VERSION && now - cached.at < POPULAR_TTL_MS) return cached.items;
   const all = await store.list<VideoDoc>('videos', POPULAR_SCAN);
-  const items = all
+  const top = all
     .filter(v => v.status === 'ok' && v.verified && v.reports < 3)
     .sort((a, b) => score(b) - score(a))
-    .slice(0, POPULAR_SIZE)
-    .map(v => ({
+    .slice(0, POPULAR_SIZE);
+  const items = (fetchImage ? await Promise.all(top.map(v => withChannelImage(store, v, fetchImage, now))) : top).map(v => ({
       videoId: v.videoId,
       title: v.recipe?.dishName || v.title,
       channel: v.channel,
+      ...(v.channelImage && { channelImage: v.channelImage }),
       ratingAvg: v.ratingCount ? Math.round((v.ratingSum / v.ratingCount) * 10) / 10 : 0,
       ratingCount: v.ratingCount,
       saves: v.saves,

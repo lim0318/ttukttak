@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AddFab from '../../components/AddFab';
@@ -19,7 +19,9 @@ import { useRatings } from '../../components/useRatings';
 import { recipeMenu } from '../../components/recipeMenu';
 import { useTabSpace } from '../../components/TabBar';
 import YoutubeMark from '../../components/YoutubeMark';
-import TextTabs from '../../components/TextTabs';
+import CategoryTabs from '../../components/CategoryTabs';
+import { CATEGORY_ICONS } from '../../components/categoryIcon';
+import { FAB_SIZE } from '../../flow/bottomSpace';
 import { listStates, type RecipeState } from '../../db/meta';
 import { listRecipes, saveRecipe } from '../../db/recipes';
 import { reviewStats } from '../../db/reviews';
@@ -35,7 +37,7 @@ import { CATEGORIES, CUISINES, cuisineOf } from '../../shared/category';
 import { canMake } from '../../shared/pantry';
 import { displayName } from '../../shared/title';
 import type { Recipe } from '../../shared/recipe';
-import { C, F, R, FS, S, field, thumb } from '../../theme';
+import { C, F, R, FS, S, thumb } from '../../theme';
 
 const ALL = '전체';
 const FAVORITES = '관심';
@@ -92,6 +94,19 @@ export default function Home() {
   // 서버에 평가가 있으면 모두의 평점과 후기 수를, 없으면 내가 남긴 것을 보여 준다.
   const everyone = useRatings(recipes.map(r => r.videoId));
 
+  // 채널 그림은 받은 것을 레시피에 저장해 두어 다른 화면과 인터넷이 없을 때도 보인다.
+  // 저장이 안 되는 경우에도 되풀이하지 않게 같은 그림은 한 번만 저장한다.
+  const kept = useRef(new Set<string>());
+  useEffect(() => {
+    const fresh = recipes.filter(r => {
+      const image = everyone[r.videoId]?.channelImage;
+      return image && image !== r.channelImage && !kept.current.has(r.videoId + image);
+    });
+    if (!fresh.length) return;
+    fresh.forEach(r => kept.current.add(r.videoId + everyone[r.videoId].channelImage));
+    Promise.all(fresh.map(r => saveRecipe(db, { ...r, channelImage: everyone[r.videoId].channelImage }))).then(reload);
+  }, [recipes, everyone]);
+
   // 화면에 올 때와, 보고 있는 동안 가져오기가 끝났거나 뺀 것을 되돌렸을 때 다시 읽는다.
   const restored = useRecipesVersion();
   useFocusEffect(useCallback(() => reload(), [reload, finished, restored]));
@@ -116,6 +131,8 @@ export default function Home() {
   const hotPicked = hotCuisines.some(c => c === hotCuisine) ? hotCuisine : '전체';
   const hotItems = filterPopular(popularList(popular, query, hotCategory), hotFilters, hotPicked);
   const badge = hot ? hotActiveCount(hotFilters, hotPicked) : filterCount;
+  // 저장한 것이 하나도 없는 처음 화면. 인기 요리를 바로 보여 주므로 고르는 것들은 숨긴다.
+  const firstRun = !hot && loaded && recipes.length === 0 && !searching && popular.length > 0;
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
   const menu = (r: Recipe) => recipeMenu(db, r, !!states[r.videoId]?.favorite, reload);
 
@@ -123,41 +140,43 @@ export default function Home() {
     <View style={[styles.screen, { paddingTop: top + 8 }]}>
       <View style={styles.searchRow}>
         <View style={styles.search}>
-          <Icon name="search" size={19} color={C.ink} />
+          <Icon name="search" size={21} color={C.ink} />
           <TextInput
             style={styles.input}
             placeholder={hot ? '인기 요리 검색' : '요리 이름이나 재료'}
-            placeholderTextColor={C.sub}
+            placeholderTextColor={C.idle}
             value={query}
-            onChangeText={setQuery}          />
+            onChangeText={setQuery}
+          />
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="인기 요리"
-          accessibilityState={{ selected: hot }}
-          style={[styles.hot, hot && styles.hotOn]}
-          onPress={() => setHot(h => !h)}
-        >
-          <Icon name="fire" size={24} weight="fill" color={C.fire} />
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
-          <Icon name="filter" size={22} color={C.ink} />
-          {badge > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{badge}</Text>
-            </View>
-          )}
-        </Pressable>
+        {!firstRun && (
+          <Pressable accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
+            <Icon name="filter" size={21} color={C.ink} />
+            {badge > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{badge}</Text>
+              </View>
+            )}
+          </Pressable>
+        )}
       </View>
-      {(hot || recipes.length > 0) && (
-        <TextTabs
-          underline
+      {!firstRun && (
+        <View style={styles.modes}>
+          {([['내 레시피', false], ['인기 요리', true]] as const).map(([label, value]) => (
+            <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: hot === value }} hitSlop={8} onPress={() => setHot(value)}>
+              <Text style={[styles.mode, hot === value && styles.modeOn]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {!firstRun && (hot || loaded) && (
+        <CategoryTabs
           options={hot ? [ALL, ...CATEGORIES] : [ALL, FAVORITES, ...CATEGORIES]}
           selected={hot ? hotCategory : category}
           onSelect={hot ? setHotCategory : setCategory}
         />
       )}
-      <ScrollView contentContainerStyle={{ paddingBottom: space }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingTop: 16, paddingBottom: space + FAB_SIZE }} keyboardShouldPersistTaps="handled">
         {error === 'not_youtube' && (
           <Notice tone="warn" style={styles.noticeBox} onClose={() => router.setParams({ error: undefined })}>
             유튜브 링크가 아니에요
@@ -178,20 +197,6 @@ export default function Home() {
             </View>
           </View>
         ))}
-        {!hot && filters.cookable && !searching && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="전체 보기"
-            style={styles.cookable}
-            onPress={() => {
-              setFilters(f => ({ ...f, cookable: false }));
-              router.setParams({ cookable: undefined });
-            }}
-          >
-            <Text style={styles.cookableText}>만들 수 있는 요리만</Text>
-            <Icon name="x" size={14} color={C.onAcc} />
-          </Pressable>
-        )}
         {!!query.trim() && (
           <Button
             title={`유튜브에서 '${query.trim()}' 찾기`}
@@ -201,10 +206,10 @@ export default function Home() {
             onPress={() => router.push({ pathname: '/search', params: { q: query.trim() } })}
           />
         )}
-        {!hot && loaded && recipes.length === 0 && !searching && popular.length > 0 && (
+        {firstRun && (
           <>
             <View style={styles.emptyHome}>
-              <Image accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.emptyMark} />
+              <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['전체']} style={styles.emptyMark} />
               <Text style={styles.emptyTitle}>아직 레시피가 없어요</Text>
               <Text style={styles.emptyNote}>{'유튜브 링크를 공유하거나\n아래 인기 요리를 담아 보세요.'}</Text>
               <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => setAdding(true)} />
@@ -219,6 +224,7 @@ export default function Home() {
                   name={item.title}
                   label={`인기 요리 ${item.title}`}
                   channel={item.channel}
+                  channelImage={item.channelImage}
                   verified={item.verified}
                   stat={cardStat(mine[item.videoId], item)}
                   heart={{ on: saved.includes(item.videoId), onPress: () => heartPopular(db, item, reload) }}
@@ -245,6 +251,7 @@ export default function Home() {
                   name={item.title}
                   label={`인기 요리 ${item.title}`}
                   channel={item.channel}
+                  channelImage={item.channelImage}
                   verified={item.verified}
                   stat={cardStat(mine[item.videoId], item)}
                   heart={{ on: saved.includes(item.videoId), onPress: () => heartPopular(db, item, reload) }}
@@ -264,6 +271,7 @@ export default function Home() {
               videoId={r.videoId}
               name={displayName(r)}
               channel={r.channel}
+              channelImage={r.channelImage ?? everyone[r.videoId]?.channelImage}
               stat={cardStat(mine[r.videoId], everyone[r.videoId] ?? server.get(r.videoId))}
               ready={canMake(r, pantry)}
               onPress={() => open(r)}
@@ -271,7 +279,9 @@ export default function Home() {
             />
           ))}
         </View>
-        {!hot && all.length === 0 && !(recipes.length === 0 && !searching && popular.length > 0) && (
+        {!hot && all.length === 0 && !firstRun && (
+          <View style={styles.emptyBox}>
+            <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS[favorites && recipes.length > 0 && !searching ? '관심' : '전체']} style={styles.emptyMark} />
           <Text style={styles.empty}>
             {recipes.length === 0
               ? "유튜브에서 요리 영상을 공유하거나\n+ 를 눌러 링크를 붙여넣어 보세요."
@@ -283,9 +293,10 @@ export default function Home() {
                     ? '조건에 맞는 레시피가 없어요.\n필터를 풀어 보세요.'
                     : '찾는 레시피가 없어요.'}
           </Text>
+          </View>
         )}
       </ScrollView>
-      {!(!hot && loaded && recipes.length === 0 && !searching && popular.length > 0) && <AddFab onPress={() => setAdding(true)} />}
+      {!firstRun && <AddFab onPress={() => setAdding(true)} />}
       <AddSheet visible={adding} bottomInset={bottom} onClose={() => setAdding(false)} />
       <FilterSheet
         visible={sheet}
@@ -314,15 +325,15 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  mine: { paddingHorizontal: S.page, paddingTop: 4, paddingBottom: 2, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: S.page, paddingBottom: 6 },
-  search: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, ...field },
-  input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  hot: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: R.md },
-  hotOn: { backgroundColor: C.acc, borderColor: C.acc },
-  filter: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.acc },
-  badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.onAcc },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
+  search: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: 26, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 3 },
+  input: { flex: 1, paddingVertical: 0, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
+  filter: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, borderWidth: 1, borderColor: C.line },
+  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
+  badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.ink },
+  modes: { flexDirection: 'row', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
+  mode: { fontSize: FS.large, fontFamily: F.b, color: '#b0b8c1' },
+  modeOn: { color: C.ink },
   noticeBox: { marginHorizontal: S.page, marginTop: 12 },
   job: { gap: 12, marginHorizontal: S.page, marginTop: 12, marginBottom: 2, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line },
   jobHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -331,16 +342,14 @@ const styles = StyleSheet.create({
   jobTitle: { fontSize: FS.lead, fontFamily: F.sb, color: C.ink },
   jobSub: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   flex: { flex: 1 },
-  // 사진이 화면 끝까지 닿고 칸 사이만 2 벌어진다.
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -1 },
-  cookable: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginLeft: 16, marginTop: 10, paddingLeft: 12, paddingRight: 10, paddingVertical: 6, borderRadius: R.pill, backgroundColor: C.acc },
-  cookableText: { fontSize: FS.caption, fontFamily: F.sb, color: C.onAcc },
-  sectionTitle: { paddingHorizontal: S.page, paddingVertical: 8, fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  sectionTitle: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, fontSize: FS.large, fontFamily: F.b, color: C.ink },
   emptyHome: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, paddingHorizontal: 20, gap: 6 },
-  emptyMark: { width: 120, height: 120 },
+  emptyMark: { width: 120, height: 120, marginBottom: 8 },
+  emptyBox: { alignItems: 'center', paddingTop: 30 },
   emptyTitle: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink },
   emptyNote: { textAlign: 'center', fontSize: FS.body, lineHeight: 24, fontFamily: F.r, color: C.sub },
   emptyButton: { marginTop: 10, paddingHorizontal: 28 },
-  empty: { paddingVertical: 48, paddingHorizontal: 20, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
+  empty: { paddingTop: 6, paddingBottom: 24, paddingHorizontal: 20, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
   youtube: { marginHorizontal: S.page, marginTop: 12, marginBottom: 6 },
 });

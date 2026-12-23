@@ -45,10 +45,10 @@ export default function TopBar({ title, sub, onSubPress, subLabel, right }: Prop
 const styles = StyleSheet.create({
   bump: { alignSelf: 'flex-start' },
   // 오른쪽 아이콘이 있어도 제목이 늘 같은 높이에 있게 위에 맞춘다.
-  bar: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, paddingBottom: 16 },
+  bar: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 20, paddingBottom: 14 },
   text: { flex: 1 },
   right: { alignSelf: 'flex-start', marginTop: 2 },
-  title: { fontSize: FS.display - 2, letterSpacing: -0.3, fontFamily: F.b, color: C.ink },
+  title: { fontSize: FS.display, letterSpacing: -0.3, fontFamily: F.b, color: C.ink },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 },
-  sub: { flexShrink: 1, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  sub: { flexShrink: 1, fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
 });

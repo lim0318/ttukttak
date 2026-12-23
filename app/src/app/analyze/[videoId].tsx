@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Button from '../../components/Button';
-import Card from '../../components/Card';
+import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { canRetry, errorMessage } from '../../flow/messages';
 import { keepWords } from '../../components/keepWords';
@@ -48,21 +48,25 @@ export default function Analyze() {
 
   return (
     <View style={styles.screen}>
-      <Card style={styles.card}>
+      <View style={styles.main}>
         <FadeImage style={styles.photo} source={{ uri: thumb(videoId) }} />
-        <View style={styles.body}>
-          {failed ? (
-            <Text style={styles.title}>{keepWords(errorMessage(job.error))}</Text>
-          ) : (
-            <>
-              <Image accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.mark} />
-              <Text style={styles.title}>레시피를 정리하고 있어요</Text>
-              <Text style={styles.sub}>몇 분 걸릴 수 있어요. 뒤로 가도 계속돼요.</Text>
-              <Working />
-            </>
-          )}
-        </View>
-      </Card>
+      </View>
+      <View style={styles.body}>
+        <Image
+          accessibilityIgnoresInvertColors
+          source={CATEGORY_ICONS[!failed ? '국·찌개' : job.error === 'daily_limit' ? '간식·디저트' : '기타']}
+          style={styles.mark}
+        />
+        {failed ? (
+          <Text style={styles.title}>{keepWords(errorMessage(job.error))}</Text>
+        ) : (
+          <>
+            <Text style={styles.title}>레시피를 정리하고 있어요</Text>
+            <Text style={styles.sub}>몇 분 걸릴 수 있어요. 뒤로 가도 계속돼요.</Text>
+            <Working />
+          </>
+        )}
+      </View>
       {failed ? (
         canRetry(job.error) ? (
           <>
@@ -94,14 +98,13 @@ export default function Analyze() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', gap: 8, paddingBottom: 40, backgroundColor: C.page },
-  card: { padding: 0, overflow: 'hidden' },
-  photo: { width: '100%', aspectRatio: 16 / 9, backgroundColor: C.band },
-  body: { padding: 16, gap: 6, alignItems: 'center' },
-  mark: { width: 72, height: 72 },
-  title: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink, textAlign: 'center' },
-  sub: { fontSize: FS.caption, fontFamily: F.r, color: C.sub, textAlign: 'center' },
+  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: C.band },
+  body: { paddingHorizontal: 20, paddingVertical: 24, gap: 6, alignItems: 'center' },
+  mark: { width: 120, height: 120, marginBottom: 8 },
+  title: { fontSize: FS.large, lineHeight: 26, fontFamily: F.b, color: C.ink, textAlign: 'center' },
+  sub: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub, textAlign: 'center' },
   track: { alignSelf: 'stretch', height: 6, marginTop: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.band },
-  bar: { width: 120, height: 6, borderRadius: 3, backgroundColor: C.acc },
+  bar: { width: 120, height: 6, borderRadius: 3, backgroundColor: C.accent },
   main: { marginHorizontal: S.page, borderRadius: R.md },
   cancel: { alignItems: 'center', paddingVertical: 12 },
   cancelText: { fontSize: FS.body, fontFamily: F.r, color: C.sub },

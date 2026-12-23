@@ -34,6 +34,25 @@ export const youtubeSearch =
     );
   };
 
+/** 영상을 올린 채널의 동그란 그림 주소. 그림이 없으면 '', 묻지 못했으면 undefined(다음에 다시 묻는다). */
+export const youtubeChannelImage =
+  (apiKey: string, fetchFn: typeof fetch = fetch) =>
+  async (videoId: string): Promise<string | undefined> => {
+    const get = async (path: string, id: string) => {
+      const params = new URLSearchParams({ part: 'snippet', id, key: apiKey });
+      const res = await fetchFn(`https://www.googleapis.com/youtube/v3/${path}?${params}`, { signal: AbortSignal.timeout(5_000) });
+      if (!res.ok) throw new Error(`youtube ${res.status}`);
+      return (await res.json()) as { items?: { snippet?: { channelId?: string; thumbnails?: { medium?: { url?: string } } } }[] };
+    };
+    try {
+      const channelId = (await get('videos', videoId)).items?.[0]?.snippet?.channelId;
+      if (!channelId) return '';
+      return (await get('channels', channelId)).items?.[0]?.snippet?.thumbnails?.medium?.url ?? '';
+    } catch {
+      return undefined;
+    }
+  };
+
 /** "PT1H2M3S" 같은 ISO 8601 길이를 초로 바꾼다. 읽지 못하면 undefined. */
 export function parseIsoDuration(text: string): number | undefined {
   const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(text);

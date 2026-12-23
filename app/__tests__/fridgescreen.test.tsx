@@ -38,7 +38,7 @@ afterAll(() => hideSnack());
 
 test('모자란 재료가 적은 요리부터 묶어서 보여준다', async () => {
   await render(<Fridge />);
-  await screen.findByText('바로 만들 수 있어요');
+  await screen.findByText('지금 만들 수 있는 요리');
   screen.getByText('1개만 사면 돼요');
   screen.getByText('2개를 사면 돼요');
   screen.getByText('가진 재료로 충분해요');
@@ -69,7 +69,7 @@ test('냉장고가 비면 기본 양념을 바로 넣을 수 있다', async () =
   mockPantry = [];
   await render(<Fridge />);
   await screen.findByText(/집에 있는 재료를 넣으면/);
-  expect(screen.queryByText('바로 만들 수 있어요')).toBeNull();
+  expect(screen.queryByText('지금 만들 수 있는 요리')).toBeNull();
   expect(screen.queryByRole('button', { name: '편집' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '소금 넣기' }));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '소금', true);
@@ -82,7 +82,7 @@ test('재료는 있고 레시피가 없으면 안내와 가진 재료만 보인�
   mockRecipes = [];
   await render(<Fridge />);
   await screen.findByText(/레시피를 담으면 지금 만들 수 있는/);
-  screen.getByText('가진 재료');
+  screen.getByText(/^가진 재료 \d+$/);
   screen.getByText('목살');
 });
 

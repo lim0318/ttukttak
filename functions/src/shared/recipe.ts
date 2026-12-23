@@ -22,6 +22,8 @@ export type Recipe = Omit<Analysis, 'isCooking'> & {
   videoId: string;
   title: string;
   channel: string;
+  /** 채널의 동그란 그림 주소. 못 받았거나 예전에 저장한 것에는 없다 */
+  channelImage?: string;
   createdAt: number;
   /** 올린 사람이 퍼가기를 막은 영상. 앱 안에서 재생할 수 없다. */
   noEmbed?: boolean;

@@ -6,11 +6,10 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { useRouter } from 'expo-router';
 import { resetAdmin, useIsAdmin } from '../api/admin';
 import { signOutAll } from '../api/auth';
-import Chips from '../components/Chips';
 import { showConfirm } from '../components/dialogs';
 import Icon, { type IconName } from '../components/Icon';
 import { getSettings, setSetting, type Settings } from '../db/meta';
-import { C, F, FS, S } from '../theme';
+import { C, F, FS, R } from '../theme';
 
 const SIZES = { 최소: 0.8, 작게: 0.9, 보통: 1, 크게: 1.15, 최대: 1.3 } as const;
 
@@ -42,7 +41,7 @@ export default function SettingsScreen() {
         accessibilityLabel={label}
         value={settings[key]}
         onValueChange={value => change(key, value)}
-        trackColor={{ true: C.acc, false: C.line }}
+        trackColor={{ true: C.accent, false: C.grip }}
         thumbColor={C.bg}
       />
     </View>
@@ -51,64 +50,82 @@ export default function SettingsScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        {isAdmin && (
-          <Pressable accessibilityRole="button" accessibilityLabel="운영" style={styles.row} onPress={() => router.push('/admin')}>
-            <Icon name="gear" size={22} color={C.icon} />
-            <Text style={styles.label}>운영</Text>
-            <Icon name="next" size={18} color={C.sub} />
-          </Pressable>
-        )}
-        {toggle('요리 단계 영상 반복', 'autoLoop', 'repeat')}
-        {toggle('요리 중 화면 켜 두기', 'keepAwake', 'sun')}
-        <View style={styles.block}>
+        <View style={styles.box}>
+          {toggle('요리 단계 영상 반복', 'autoLoop', 'repeat')}
+          {toggle('요리 중 화면 켜 두기', 'keepAwake', 'sun')}
+        </View>
+        <View style={styles.box}>
           <View style={styles.titleRow}>
             <Icon name="textsize" size={22} color={C.icon} />
             <Text style={styles.label}>요리 화면 글자 크기</Text>
           </View>
-          <Chips
-            wrap
-            options={Object.keys(SIZES)}
-            selected={size}
-            onSelect={name => change('fontScale', SIZES[name as keyof typeof SIZES])}
-          />
+          <Text style={[styles.preview, { fontSize: 17 * settings.fontScale, lineHeight: 26 * settings.fontScale }]}>두부는 적당한 크기로 썬다.</Text>
+          <View style={styles.sizes}>
+            {Object.keys(SIZES).map(name => (
+              <Pressable
+                key={name}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: name === size }}
+                style={[styles.size, name === size && styles.sizeOn]}
+                onPress={() => change('fontScale', SIZES[name as keyof typeof SIZES])}
+              >
+                <Text style={[styles.sizeText, name === size && styles.sizeTextOn]} maxFontSizeMultiplier={1.2}>{name}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
-        <View style={styles.row}>
-          <Icon name="info" size={22} color={C.icon} />
-          <Text style={styles.label}>버전</Text>
-          <Text style={styles.value}>{Constants.expoConfig?.version}</Text>
+        <View style={styles.box}>
+          {isAdmin && (
+            <Pressable accessibilityRole="button" accessibilityLabel="운영" style={styles.row} onPress={() => router.push('/admin')}>
+              <Icon name="gear" size={22} color={C.icon} />
+              <Text style={styles.label}>운영</Text>
+              <Icon name="next" size={18} color={C.sub} />
+            </Pressable>
+          )}
+          <View style={styles.row}>
+            <Icon name="info" size={22} color={C.icon} />
+            <Text style={styles.label}>버전</Text>
+            <Text style={styles.value}>{Constants.expoConfig?.version}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="로그아웃"
+            style={styles.row}
+            onPress={() =>
+              showConfirm({
+                title: '로그아웃할까요?',
+                message: '레시피와 냉장고는 이 폰에 그대로 남아요.',
+                confirmLabel: '로그아웃',
+                onConfirm: () => {
+                  resetAdmin();
+                  signOutAll();
+                },
+              })
+            }
+          >
+            <Icon name="signout" size={22} color={C.danger} />
+            <Text style={[styles.label, styles.logout]}>로그아웃</Text>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="로그아웃"
-          style={[styles.row, styles.last]}
-          onPress={() =>
-            showConfirm({
-              title: '로그아웃할까요?',
-              message: '레시피와 냉장고는 이 폰에 그대로 남아요.',
-              confirmLabel: '로그아웃',
-              onConfirm: () => {
-                resetAdmin();
-                signOutAll();
-              },
-            })
-          }
-        >
-          <Icon name="signout" size={22} color={C.danger} />
-          <Text style={[styles.label, styles.logout]}>로그아웃</Text>
-        </Pressable>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingTop: 4, paddingBottom: 32, paddingHorizontal: S.page },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, borderBottomWidth: 1, borderBottomColor: C.line },
-  block: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.line },
+  screen: { flex: 1, backgroundColor: C.gray },
+  content: { paddingTop: 12, paddingBottom: 32, paddingHorizontal: 12, gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   label: { flex: 1, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   logout: { color: C.danger },
-  last: { borderBottomWidth: 0 },
+  preview: { marginTop: 10, marginBottom: 14, fontFamily: F.r, color: C.icon },
+  box: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: C.bg },
+  sizes: { flexDirection: 'row', padding: 4, marginBottom: 8, borderRadius: R.md, backgroundColor: C.soft },
+  size: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: R.sm },
+  sizeOn: { backgroundColor: C.bg, elevation: 1 },
+  sizeText: { fontSize: FS.body - 1, fontFamily: F.b, color: C.sub },
+  sizeTextOn: { color: C.ink },
   value: { fontSize: FS.lead, fontFamily: F.r, color: C.sub },
 });

@@ -12,9 +12,9 @@ export async function fetchPopular(call: typeof callPopular = callPopular): Prom
   }
 }
 
-export type ServerRating = { ratingAvg: number; ratingCount: number };
+export type ServerRating = { ratingAvg: number; ratingCount: number; channelImage?: string };
 
-/** 영상들의 전체 평점. 서버는 한 번에 100개까지 받는다. 실패하면 null 이다. */
+/** 영상들의 전체 평점과 채널 그림. 서버는 한 번에 100개까지 받는다. 실패하면 null 이다. */
 export async function fetchRatings(videoIds: string[], call: typeof callRatings = callRatings): Promise<Record<string, ServerRating> | null> {
   const found: Record<string, ServerRating> = {};
   try {
@@ -22,6 +22,8 @@ export async function fetchRatings(videoIds: string[], call: typeof callRatings 
       const r = await call(videoIds.slice(n, n + 100));
       if (!r.ok || !r.items) return null;
       for (const [id, { avg, count }] of Object.entries(r.items)) found[id] = { ratingAvg: avg, ratingCount: count };
+      // 평가가 없어도 채널 그림은 온다. 평가 수 0 이면 카드는 내가 남긴 것을 보여 준다.
+      for (const [id, channelImage] of Object.entries(r.images ?? {})) found[id] = { ...(found[id] ?? { ratingAvg: 0, ratingCount: 0 }), channelImage };
     }
     return found;
   } catch {

@@ -4,13 +4,14 @@ import Button from './Button';
 import { keepWords } from './keepWords';
 import { Skeleton } from './motion';
 
-/** 세 칸 격자의 뼈대. 불러오는 동안 보여준다. */
-export function GridSkeleton({ count = 9 }: { count?: number }) {
+/** 큰 카드의 뼈대. 불러오는 동안 보여준다. */
+export function GridSkeleton({ count = 3 }: { count?: number }) {
   return (
     <>
       {Array.from({ length: count }, (_, n) => (
         <View key={n} style={styles.cell}>
           <Skeleton style={styles.block} />
+          <Skeleton style={styles.name} />
         </View>
       ))}
     </>
@@ -28,8 +29,9 @@ export function PopularFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  cell: { width: '33.333%', paddingHorizontal: 1, paddingBottom: 56 },
-  block: { width: '100%', aspectRatio: 1 },
+  cell: { width: '100%', paddingHorizontal: 20, paddingBottom: 26 },
+  block: { width: '100%', aspectRatio: 16 / 9, borderRadius: 16 },
+  name: { width: '55%', height: 14, marginTop: 10, borderRadius: 7 },
   failed: { alignItems: 'center', gap: 16, paddingVertical: 48, paddingHorizontal: 20 },
   text: { textAlign: 'center', fontSize: FS.body, lineHeight: 24, fontFamily: F.r, color: C.sub },
 });

@@ -20,14 +20,14 @@ test('위에 닫기와 요리 이름이 있고, 영상에는 반복하는 구간
   const onClose = jest.fn();
   await render(<CookView recipe={recipe} onChange={() => {}} onClose={onClose} />);
   screen.getByText('두부조림');
-  screen.getByText('6:54–7:35 반복');
+  screen.getByText('↻ 6:54 – 7:35 반복 중');
   await fireEvent.press(screen.getByRole('button', { name: '요리 닫기' }));
   expect(onClose).toHaveBeenCalled();
 });
 
 test('반복을 끄면 구간만 적는다', async () => {
   await render(<CookView recipe={recipe} onChange={() => {}} loop={false} />);
-  screen.getByText('6:54–7:35');
+  screen.getByText('↻ 6:54 – 7:35');
 });
 
 test('속도는 오른쪽 위를 눌러 고른다', async () => {

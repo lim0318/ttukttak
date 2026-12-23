@@ -34,3 +34,8 @@ test('전체 평점은 100개씩 나눠 묻고, 실패하면 null 이다', async
   expect(await fetchRatings(['a'], async () => { throw new Error('x'); })).toBeNull();
   expect(await fetchRatings(['a'], async () => ({ ok: false }))).toBeNull();
 });
+
+test('평가가 없는 영상도 채널 그림은 받는다', async () => {
+  const got = await fetchRatings(['a', 'b'], async () => ({ ok: true, items: { a: { avg: 4, count: 1 } }, images: { a: 'u1', b: 'u2' } }));
+  expect(got).toEqual({ a: { ratingAvg: 4, ratingCount: 1, channelImage: 'u1' }, b: { ratingAvg: 0, ratingCount: 0, channelImage: 'u2' } });
+});

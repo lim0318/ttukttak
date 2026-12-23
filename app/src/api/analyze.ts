@@ -41,7 +41,7 @@ async function fetchRecipe(videoId: string, deps: Deps): Promise<{ recipe: Recip
     if (payload.code === 'unauthenticated') throw new ApiError('unauthorized');
     throw new ApiError(KNOWN.includes(payload.code) ? payload.code : 'analysis_failed');
   }
-  const { videoId: id, title, channel, noEmbed, ...analysis } = payload.recipe as Record<string, unknown>;
+  const { videoId: id, title, channel, channelImage, noEmbed, ...analysis } = payload.recipe as Record<string, unknown>;
   const checked = validateAnalysis({ isCooking: true, ...analysis });
   if (!checked.ok || typeof id !== 'string' || typeof title !== 'string' || typeof channel !== 'string') {
     console.warn('bad recipe from server');
@@ -49,7 +49,7 @@ async function fetchRecipe(videoId: string, deps: Deps): Promise<{ recipe: Recip
   }
   const { isCooking: _isCooking, ...rest } = checked.value;
   return {
-    recipe: { ...rest, videoId: id, title, channel, createdAt: Date.now(), ...(noEmbed === true && { noEmbed: true }) },
+    recipe: { ...rest, videoId: id, title, channel, createdAt: Date.now(), ...(typeof channelImage === 'string' && { channelImage }), ...(noEmbed === true && { noEmbed: true }) },
     stats: payload.stats,
   };
 }

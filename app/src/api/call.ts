@@ -58,7 +58,7 @@ export async function callReport(videoId: string, reason: string): Promise<{ ok:
   return (await fn({ videoId, reason })).data;
 }
 
-export type PopularItem = { videoId: string; title: string; channel: string; ratingAvg: number; ratingCount: number; saves: number; verified?: boolean; category?: string; cuisine?: string };
+export type PopularItem = { videoId: string; title: string; channel: string; channelImage?: string; ratingAvg: number; ratingCount: number; saves: number; verified?: boolean; category?: string; cuisine?: string };
 
 /** 인기 요리 목록 */
 export async function callPopular(): Promise<{ ok: boolean; items?: PopularItem[] }> {
@@ -67,8 +67,10 @@ export async function callPopular(): Promise<{ ok: boolean; items?: PopularItem[
 }
 
 /** 영상들의 전체 평점과 평가한 사람 수. 평가가 없는 영상은 빠진다. */
-export async function callRatings(videoIds: string[]): Promise<{ ok: boolean; items?: Record<string, { avg: number; count: number }> }> {
-  const fn = httpsCallable<{ videoIds: string[] }, { ok: boolean; items?: Record<string, { avg: number; count: number }> }>(await ready_(), 'ratings', { timeout: 30_000 });
+export type RatingsReply = { ok: boolean; items?: Record<string, { avg: number; count: number }>; images?: Record<string, string> };
+
+export async function callRatings(videoIds: string[]): Promise<RatingsReply> {
+  const fn = httpsCallable<{ videoIds: string[] }, RatingsReply>(await ready_(), 'ratings', { timeout: 30_000 });
   return (await fn({ videoIds })).data;
 }
 

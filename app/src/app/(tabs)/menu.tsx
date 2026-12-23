@@ -9,6 +9,7 @@ import { FadeImage } from '../../components/motion';
 import PlanPickSheet from '../../components/PlanPickSheet';
 import Segmented from '../../components/Segmented';
 import { useTabSpace } from '../../components/TabBar';
+import { TAB_HEIGHT } from '../../flow/bottomSpace';
 import TopBar from '../../components/TopBar';
 import { addPlan, listPlan, pruneBefore, removePlan, type PlanItem } from '../../db/plan';
 import { listRecipes } from '../../db/recipes';
@@ -103,6 +104,7 @@ export default function Menu() {
       <TopBar title="메뉴" sub={`${range} | 요리 ${dishCount}개`} />
       <Segmented options={WEEKS} selected={week} onSelect={setWeek} />
       <ScrollView contentContainerStyle={{ paddingBottom: space + 66 }}>
+        <View style={styles.box}>
         {shown.map((day, n) => {
           const past = isPast(day, today);
           const date = fromDay(day);
@@ -138,15 +140,16 @@ export default function Menu() {
                   style={styles.add}
                   onPress={() => setAdding(day)}
                 >
-                  <Icon name="plus" size={16} color={C.sub} />
-                  <Text style={styles.addText}>요리 추가</Text>
+                  {!past && <Icon name="plus" size={16} color={C.idle} />}
+                  <Text style={styles.addText}>{past ? (items.length === 0 ? '비어 있어요' : '') : '요리 추가'}</Text>
                 </Pressable>
               </View>
             </View>
           );
         })}
+        </View>
       </ScrollView>
-      <View pointerEvents="box-none" style={[styles.footer, { bottom: bottom + 12 + 54 + 12 }]}>
+      <View pointerEvents="box-none" style={[styles.footer, { bottom: bottom + TAB_HEIGHT + 12 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="장보기에 담기"
@@ -155,7 +158,7 @@ export default function Menu() {
           style={[styles.cta, count === 0 && styles.ctaOff]}
           onPress={toShopping}
         >
-          <Icon name="cart" size={20} color={count === 0 ? C.sub : C.onAcc} />
+          <Icon name="cart" size={20} color={count === 0 ? C.idle : C.ink} />
           <Text style={[styles.ctaText, count === 0 && styles.ctaTextOff]}>장보기에 담기</Text>
           <Text style={[styles.ctaCount, count === 0 && styles.ctaTextOff]}>{`재료 ${count}개`}</Text>
         </Pressable>
@@ -166,8 +169,9 @@ export default function Menu() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.page },
-  day: { flexDirection: 'row', gap: 12, marginHorizontal: S.page, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line },
+  screen: { flex: 1, backgroundColor: C.gray },
+  box: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg },
+  day: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.band },
   // 첫 줄은 위의 탭 밑줄이 있어서 선을 또 긋지 않는다.
   firstDay: { borderTopWidth: 0, paddingTop: 0 },
   past: { opacity: 0.45 },
@@ -178,16 +182,16 @@ const styles = StyleSheet.create({
   todayText: { color: C.onAcc },
   dateNum: { marginTop: 2, fontSize: FS.small, fontFamily: F.r, color: C.sub },
   dishes: { flex: 1 },
-  dish: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
+  dish: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 3 },
   dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  photo: { width: 36, height: 36, borderRadius: 8, backgroundColor: C.band },
+  photo: { width: 64, height: 36, borderRadius: 8, backgroundColor: C.band },
   dishName: { flex: 1, fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   add: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
-  addText: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
+  addText: { fontSize: FS.body, fontFamily: F.r, color: C.idle },
   footer: { position: 'absolute', left: S.page, right: S.page },
-  cta: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.md, backgroundColor: C.acc },
+  cta: { height: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: R.lg, backgroundColor: C.accent },
   ctaOff: { backgroundColor: C.line },
-  ctaText: { fontSize: FS.lead, fontFamily: F.b, color: C.onAcc },
-  ctaTextOff: { color: C.sub },
-  ctaCount: { fontSize: FS.caption, fontFamily: F.r, color: 'rgba(255,255,255,0.75)' },
+  ctaText: { fontSize: FS.lead + 1, fontFamily: F.b, color: C.ink },
+  ctaTextOff: { color: C.idle },
+  ctaCount: { fontSize: FS.caption, fontFamily: F.sb, color: C.ink },
 });

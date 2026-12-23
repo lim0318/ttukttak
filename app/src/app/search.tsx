@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { heartPopular } from '../flow/popularHeart';
 import { listRecipes } from '../db/recipes';
@@ -18,8 +18,9 @@ import YoutubeMark from '../components/YoutubeMark';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { errorMessage } from '../flow/messages';
 import { youtubeSearchUrl } from '../shared/youtube';
+import { FadeImage } from '../components/motion';
 import { keepWords } from '../components/keepWords';
-import { C, F, FS, R, S, field } from '../theme';
+import { C, F, FS, R, S, thumb } from '../theme';
 
 // 유튜브에서 요리 영상을 찾는 화면. 서버에 이미 있는 영상은 "바로 열림", 아니면 "가져오기".
 export default function Search() {
@@ -118,11 +119,13 @@ export default function Search() {
             style={styles.row}
             onPress={() => router.push(item.analyzed ? `/recipe/${item.videoId}` : `/analyze/${item.videoId}`)}
           >
-            <Image source={{ uri: item.thumb }} style={styles.thumb} />
-            <View style={styles.info}>
-              <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
-              <Text style={styles.channel} numberOfLines={1}>{item.channel}</Text>
-              {item.verified ? <VerifiedBadge /> : null}
+            <FadeImage source={{ uri: thumb(item.videoId) }} style={styles.thumb} />
+            <View style={styles.line}>
+              <View style={styles.info}>
+                <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
+                <Text style={styles.channel} numberOfLines={1}>{item.channel}</Text>
+                {item.verified ? <VerifiedBadge /> : null}
+              </View>
               <View style={[styles.chip, item.analyzed && styles.chipOn]}>
                 <Text style={[styles.chipText, item.analyzed && styles.chipTextOn]}>{item.analyzed ? '바로 열림' : '가져오기'}</Text>
               </View>
@@ -137,26 +140,27 @@ export default function Search() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  content: { paddingHorizontal: S.page, paddingBottom: 32 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: S.page, marginTop: 8, paddingHorizontal: 14, ...field },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, marginHorizontal: 20, marginTop: 8, marginBottom: 14, paddingHorizontal: 20, borderRadius: 26, borderWidth: 1, borderColor: C.line, elevation: 3, backgroundColor: C.bg },
   input: { flex: 1, paddingVertical: 12, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   sub: { marginTop: 4, marginBottom: 8, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   wait: { marginTop: 40 },
   empty: { marginTop: 40, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
-  // 격자는 홈처럼 화면 끝까지 닿는다.
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -(S.page + 1), marginTop: 12 },
+  // 큰 카드는 제 여백이 있어서 화면 여백을 되돌린다.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
   box: { marginTop: 12, padding: 16, borderRadius: R.lg, borderWidth: 1, borderColor: C.line },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   boxText: { marginTop: 6, fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
   open: { marginTop: 14, marginBottom: 6 },
-  row: { flexDirection: 'row', gap: 12, paddingVertical: 10, alignItems: 'center' },
-  thumb: { width: 128, height: 72, borderRadius: 10, backgroundColor: C.band },
+  row: { marginBottom: 20 },
+  thumb: { width: '100%', aspectRatio: 16 / 9, marginBottom: 10, borderRadius: R.lg, backgroundColor: C.band },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   info: { flex: 1 },
-  title: { fontSize: FS.body, lineHeight: 20, fontFamily: F.b, color: C.ink },
-  channel: { marginTop: 3, fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  chip: { alignSelf: 'flex-start', marginTop: 6, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: C.band },
-  chipOn: { backgroundColor: C.acc },
-  chipText: { fontSize: FS.small, fontFamily: F.b, color: C.sub },
-  chipTextOn: { color: C.onAcc },
+  title: { fontSize: FS.lead, lineHeight: 22, fontFamily: F.b, color: C.ink },
+  channel: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  chip: { borderRadius: R.sm, paddingHorizontal: 11, paddingVertical: 8, backgroundColor: C.band },
+  chipOn: { backgroundColor: C.accent },
+  chipText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
+  chipTextOn: { color: C.ink },
   note: { marginTop: 12, fontSize: FS.small, lineHeight: 18, fontFamily: F.r, color: C.sub },
 });

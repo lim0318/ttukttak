@@ -2,12 +2,14 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Button from '../../components/Button';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { listRecipes } from '../../db/recipes';
 import { useTabSpace } from '../../components/TabBar';
+import { TAB_HEIGHT } from '../../flow/bottomSpace';
+import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { useKeyboardShown } from '../../components/useKeyboardShown';
 import { setFooter } from '../../flow/footer';
 import { channelLabel } from '../../shared/channel';
@@ -32,10 +34,10 @@ import {
 import { coupangSearchUrl } from '../../shared/coupang';
 import { eul, eulOf } from '../../shared/josa';
 import { has } from '../../shared/pantry';
-import { C, F, thumb, FS, R, S, field } from '../../theme';
+import { C, F, thumb, FS, R, S } from '../../theme';
 
 /** 고정 버튼(48)과 위아래 틈만큼 목록 아래를 더 비운다 */
-const FOOTER_SPACE = 60;
+const FOOTER_SPACE = 66;
 
 export default function Shopping() {
   const db = useSQLiteContext();
@@ -122,7 +124,7 @@ export default function Shopping() {
         onLongPress={() => lineMenu(line)}
       >
         <Pop on={line.checked}>
-          <View style={[styles.box, line.checked && styles.boxOn]}>{line.checked ? <Icon name="check" size={14} weight="bold" color={C.onAcc} /> : null}</View>
+          <View style={[styles.box, line.checked && styles.boxOn]}>{line.checked ? <Icon name="check" size={16} weight="bold" color={C.ink} /> : null}</View>
         </Pop>
         <View style={styles.flex}>
           <Text style={[styles.name, line.checked && styles.done]}>{line.name}</Text>
@@ -200,7 +202,7 @@ export default function Shopping() {
           <TextInput
             style={styles.input}
             placeholder="＋ 직접 추가"
-            placeholderTextColor={C.sub}
+            placeholderTextColor={C.idle}
             value={name}
             onChangeText={setName}
             onSubmitEditing={add}
@@ -210,9 +212,11 @@ export default function Shopping() {
         {total > 0 && <Segmented options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
         {total === 0 && (
           <View style={styles.emptyBox}>
+            <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['샐러드']} style={styles.emptyArt} />
+            <Text style={styles.emptyTitle}>살 것이 없어요</Text>
             <Text style={styles.empty}>레시피에서</Text>
             <View style={styles.emptyIcon}>
-              <Icon name="bag" size={20} color={C.ink} />
+              <Icon name="cart" size={20} color={C.ink} />
             </View>
             <Text style={styles.empty}>를 누르면 여기에 모여요.</Text>
           </View>
@@ -220,13 +224,11 @@ export default function Shopping() {
         {view === '합쳐 보기' ? (
           total > 0 && <View style={styles.group}>{lines.map(line => row(line, true))}</View>
         ) : (
-          groups.map((group, gi) => {
+          groups.map(group => {
             const done = group.lines.filter(l => l.checked).length;
             const channel = group.videoId ? channels[group.videoId] : '';
             return (
-              <View key={group.videoId ?? 'manual'}>
-                {gi > 0 && <View style={styles.divider} />}
-                <View style={styles.group}>
+              <View key={group.videoId ?? 'manual'} style={styles.group}>
                 <View style={styles.groupHead}>
                   {group.videoId ? <FadeImage style={styles.groupPhoto} source={{ uri: thumb(group.videoId) }} /> : null}
                   <Pressable style={styles.flex} disabled={!group.videoId} onPress={() => router.push(`/recipe/${group.videoId}`)}>
@@ -239,15 +241,14 @@ export default function Shopping() {
                   </Pressable>
                 </View>
                 {group.lines.map(line => row(line, false))}
-                </View>
               </View>
             );
           })
         )}
       </ScrollView>
       {footer && (
-        <View style={[styles.footer, { bottom: bottom + 76 }]}>
-          <Button title={`산 것 ${bought}개 냉장고에 넣기`} onPress={moveBought} />
+        <View style={[styles.footer, { bottom: bottom + TAB_HEIGHT + 10 }]}>
+          <Button kind="accent" size="xl" title={`산 것 ${bought}개 냉장고에 넣기`} onPress={moveBought} />
         </View>
       )}
     </View>
@@ -255,30 +256,31 @@ export default function Shopping() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.page },
+  screen: { flex: 1, backgroundColor: C.gray },
   emptyBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },
   empty: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
   emptyIcon: { alignItems: 'center', justifyContent: 'center' },
-  progress: { marginHorizontal: S.page, marginBottom: 12 },
-  addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: S.page, marginBottom: 10 },
-  input: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, ...field, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  // 요리 묶음은 박스 없이 가는 선으로만 나눈다.
-  group: { marginHorizontal: S.page },
-  divider: { height: 1, backgroundColor: C.line, marginHorizontal: S.page, marginTop: 6, marginBottom: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.band },
+  progress: { marginHorizontal: 20, marginBottom: 14 },
+  addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: 20, marginBottom: 12 },
+  input: { flex: 1, paddingHorizontal: 15, paddingVertical: 12, borderRadius: R.md, backgroundColor: C.bg, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  // 요리 묶음마다 흰 상자 하나.
+  emptyArt: { width: 120, height: 120, marginBottom: 4 },
+  emptyTitle: { width: '100%', textAlign: 'center', fontSize: FS.large, fontFamily: F.b, color: C.ink },
+  group: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
-  name: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  name: { fontSize: FS.lead, fontFamily: F.r, color: C.ink },
   amount: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
   done: { textDecorationLine: 'line-through', opacity: 0.4 },
   dishes: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  shop: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6, paddingVertical: 2 },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: C.band },
   shopText: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: C.grip, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { borderColor: C.ink, backgroundColor: C.ink },
+  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: C.grip, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { borderColor: C.accent, backgroundColor: C.accent },
   footer: { position: 'absolute', left: S.page, right: S.page },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 },
-  groupPhoto: { width: 34, height: 34, borderRadius: R.sm, backgroundColor: C.band },
+  groupPhoto: { width: 64, height: 36, borderRadius: 8, backgroundColor: C.band },
   groupName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   channel: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   count: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },

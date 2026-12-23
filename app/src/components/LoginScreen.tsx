@@ -36,7 +36,7 @@ export default function LoginScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + 40 }]}>
       <View style={styles.top}>
-        <Image accessibilityIgnoresInvertColors source={require('../../assets/logo-on-dark.png')} style={styles.mark} />
+        <Image accessibilityIgnoresInvertColors source={require('../../assets/logo-on-light.png')} style={styles.mark} />
         <Text style={styles.logo}>뚝딱</Text>
         <Text style={styles.tag}>{'영상 보고, 요리가 뚝딱.'}</Text>
       </View>
@@ -58,14 +58,14 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.acc, paddingHorizontal: S.page + 8 },
+  screen: { flex: 1, backgroundColor: C.bg, paddingHorizontal: S.page + 8 },
   top: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  mark: { width: 170, height: 170, marginBottom: -8 },
-  logo: { fontSize: 56, lineHeight: 68, fontFamily: F.b, color: C.onAcc, letterSpacing: -2 },
-  tag: { marginTop: 10, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: 'rgba(255,255,255,0.65)' },
+  mark: { width: 140, height: 140 },
+  logo: { fontSize: 44, lineHeight: 56, fontFamily: F.b, color: C.ink, letterSpacing: -1 },
+  tag: { marginTop: 6, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
   bottom: { gap: 12 },
-  error: { fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.dangerOnDark, textAlign: 'center' },
-  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, borderRadius: R.pill, backgroundColor: C.bg },
+  error: { fontSize: FS.caption, lineHeight: 20, fontFamily: F.r, color: C.danger, textAlign: 'center' },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, borderRadius: R.lg, borderWidth: 1, borderColor: C.grip, backgroundColor: C.bg },
   busy: { opacity: 0.6 },
   label: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
 });

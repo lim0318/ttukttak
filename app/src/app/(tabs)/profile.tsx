@@ -2,10 +2,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Icon from '../../components/Icon';
 import Segmented from '../../components/Segmented';
-import GridCell from '../../components/GridCell';
+import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { recipeMenu } from '../../components/recipeMenu';
 import { useRatings } from '../../components/useRatings';
 import { day, starText } from '../../components/Reviews';
@@ -21,7 +21,7 @@ import { canMake } from '../../shared/pantry';
 import type { Recipe } from '../../shared/recipe';
 import { publishProfile, useProfile } from '../../flow/profile';
 import { displayName } from '../../shared/title';
-import { C, F, thumb, FS, R, S } from '../../theme';
+import { C, F, thumb, FS, R } from '../../theme';
 import { FadeImage } from '../../components/motion';
 import { keepWords } from '../../components/keepWords';
 
@@ -82,7 +82,7 @@ export default function Profile() {
   return (
     <View style={styles.screen}>
       <TopBar
-        title="내 프로필"
+        title="내 정보"
         right={
           <Pressable accessibilityRole="button" accessibilityLabel="설정" hitSlop={10} onPress={() => router.push('/settings')}>
             <Icon name="gear" size={28} color={C.ink} />
@@ -93,12 +93,20 @@ export default function Profile() {
         <View style={styles.who}>
           <Pressable accessibilityRole="button" accessibilityLabel="프로필 사진 바꾸기" onPress={pickPhoto}>
             <View style={styles.avatar}>
-              {photo ? <FadeImage style={styles.avatarImage} source={{ uri: photo }} /> : <Icon name="user" size={30} weight="fill" color={C.bg} />}
+              {photo ? <FadeImage style={styles.avatarImage} source={{ uri: photo }} /> : <Icon name="user" size={38} weight="fill" color={C.idle} />}
             </View>
             <View style={styles.camera}>
-              <Icon name="camera" size={13} weight="fill" color={C.onAcc} />
+              <Icon name="camera" size={14} weight="fill" color={C.onAcc} />
             </View>
           </Pressable>
+          {([['레시피', recipes.length], ['후기', mine.length], ['관심', liked.length]] as const).map(([label, value]) => (
+            <View key={label} style={styles.stat}>
+              <Text style={styles.statValue}>{value}</Text>
+              <Text style={styles.statLabel}>{label}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.nameBox}>
           {editing ? (
             <TextInput
               style={styles.input}
@@ -115,16 +123,20 @@ export default function Profile() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={editing ? '저장' : '프로필 수정'}
-            hitSlop={10}
+            style={styles.editButton}
             onPress={() => (editing ? save() : (setDraft(name), setEditing(true)))}
           >
             <Text style={styles.edit}>{editing ? '저장' : '프로필 수정'}</Text>
           </Pressable>
         </View>
-        <Segmented options={TABS} selected={tab} onSelect={setTab} counts={{ '내 후기': mine.length, 관심: liked.length }} />
+        <Segmented options={TABS} selected={tab} onSelect={setTab} />
         {tab === '내 후기' &&
           (mine.length === 0 ? (
-            <Text style={styles.empty}>{keepWords('레시피 화면에서 별점을 눌러 후기를 남겨 보세요.')}</Text>
+            <View style={styles.emptyBox}>
+              <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['간식·디저트']} style={styles.emptyArt} />
+              <Text style={styles.emptyTitle}>아직 후기가 없어요</Text>
+              <Text style={styles.empty}>{keepWords('레시피 화면에서 별점을 눌러 후기를 남겨 보세요.')}</Text>
+            </View>
           ) : (
             <View style={styles.list}>
               {mine.map((r, n) => {
@@ -149,22 +161,44 @@ export default function Profile() {
           ))}
         {tab === '관심' &&
           (liked.length === 0 ? (
-            <Text style={styles.empty}>{keepWords('레시피 화면에서 관심을 누르면 여기에 모여요.')}</Text>
+            <View style={styles.emptyBox}>
+              <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['관심']} style={styles.emptyArt} />
+              <Text style={styles.emptyTitle}>아직 관심 요리가 없어요</Text>
+              <Text style={styles.empty}>{keepWords('레시피 화면에서 관심을 누르면 여기에 모여요.')}</Text>
+            </View>
           ) : (
-            <View style={styles.grid}>
-              {liked.map((r, n) => (
-                <GridCell
-                  key={r.videoId}
-                  index={n}
-                  videoId={r.videoId}
-                  name={displayName(r)}
-                  channel={r.channel}
-                  stat={cardStat(stats[r.videoId], everyone[r.videoId])}
-                  ready={canMake(r, pantry)}
-                  onPress={() => router.push(`/recipe/${r.videoId}`)}
-                  onLongPress={() => recipeMenu(db, r, true, reload)}
-                />
-              ))}
+            <View style={styles.list}>
+              {liked.map(r => {
+                const stat = cardStat(stats[r.videoId], everyone[r.videoId]);
+                const dish = displayName(r);
+                return (
+                  <Pressable
+                    key={r.videoId}
+                    accessibilityRole="button"
+                    accessibilityLabel={dish}
+                    style={styles.liked}
+                    onPress={() => router.push(`/recipe/${r.videoId}`)}
+                    onLongPress={() => recipeMenu(db, r, true, reload)}
+                  >
+                    <FadeImage style={styles.rowPhoto} source={{ uri: thumb(r.videoId) }} />
+                    <View style={styles.flex}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>{dish}</Text>
+                      <Text style={styles.channel} numberOfLines={1}>{channelLabel(r.channel)}</Text>
+                      {stat ? (
+                        <Text style={styles.rowTop}>
+                          <Text style={styles.stars}>★ </Text>
+                          {`${stat.avg.toFixed(1)} (${stat.count})`}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {canMake(r, pantry) ? (
+                      <View accessible accessibilityLabel="지금 만들 수 있어요" style={styles.ready}>
+                        <Text style={styles.readyText}>바로 가능</Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
             </View>
           ))}
       </ScrollView>
@@ -175,25 +209,34 @@ export default function Profile() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
   flex: { flex: 1 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: S.page, paddingBottom: 14 },
-  nick: { flex: 1, fontSize: FS.title, fontFamily: F.b, color: C.ink },
-  list: { marginHorizontal: S.page },
-  nickEmpty: { fontFamily: F.r, color: C.sub },
-  avatar: { width: 60, height: 60, borderRadius: 30, overflow: 'hidden', backgroundColor: C.sub, alignItems: 'center', justifyContent: 'center' },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 },
+  nick: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
+  list: { marginHorizontal: 20 },
+  nickEmpty: { color: C.ink },
+  avatar: { width: 84, height: 84, borderRadius: 42, overflow: 'hidden', backgroundColor: C.band, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   avatarImage: { width: '100%', height: '100%' },
-  camera: { position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: C.acc, borderWidth: 2, borderColor: C.bg },
-  input: { flex: 1, fontSize: FS.lead, fontFamily: F.b, color: C.ink, borderBottomWidth: 1, borderBottomColor: C.ink, paddingVertical: 4 },
-  edit: { fontSize: FS.caption, fontFamily: F.sb, color: C.ink },
+  camera: { position: 'absolute', right: 10, bottom: 0, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.acc, borderWidth: 2, borderColor: C.bg },
+  input: { fontSize: FS.large, fontFamily: F.b, color: C.ink, borderBottomWidth: 1, borderBottomColor: C.ink, paddingVertical: 4 },
+  edit: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
   row: { flexDirection: 'row', gap: 12, paddingVertical: 11, borderTopWidth: 1, borderTopColor: C.line },
   first: { borderTopWidth: 0, paddingTop: 0 },
   last: { paddingBottom: 0 },
-  rowPhoto: { width: 46, height: 46, borderRadius: R.sm, backgroundColor: C.band },
+  rowPhoto: { width: 72, height: 41, borderRadius: 9, backgroundColor: C.band },
   rowTop: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  rowTitle: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
+  rowTitle: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   channel: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   rowText: { marginTop: 3, fontSize: FS.body, lineHeight: 21, fontFamily: F.r, color: C.ink },
   stars: { color: C.star },
-  // 홈과 같이 사진이 화면 끝까지 닿는다.
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -1, paddingTop: 8 },
-  empty: { paddingVertical: 40, paddingHorizontal: 20, textAlign: 'center', fontSize: FS.body, lineHeight: 24, fontFamily: F.r, color: C.sub },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { fontSize: FS.title, fontFamily: F.b, color: C.ink },
+  statLabel: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  nameBox: { gap: 10, paddingHorizontal: 20, marginBottom: 14 },
+  editButton: { alignItems: 'center', paddingVertical: 13, borderRadius: R.md, backgroundColor: C.soft },
+  ready: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: R.sm, backgroundColor: C.band },
+  readyText: { fontSize: FS.small, fontFamily: F.b, color: C.ink },
+  emptyBox: { alignItems: 'center', gap: 6, paddingVertical: 30, paddingHorizontal: 20 },
+  emptyArt: { width: 120, height: 120, marginBottom: 8 },
+  emptyTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
+  liked: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
+  empty: { textAlign: 'center', fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
 });

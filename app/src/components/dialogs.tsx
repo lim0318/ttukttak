@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gap: { height: 8, marginHorizontal: -16, marginVertical: 6, backgroundColor: C.band },
   backdrop: { flex: 1, justifyContent: 'center', padding: 28, backgroundColor: C.scrim },
-  box: { padding: 20, gap: 6, borderRadius: R.lg, backgroundColor: C.bg },
+  box: { padding: 22, gap: 6, borderRadius: 22, backgroundColor: C.bg },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   boxText: { fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 14, alignSelf: 'stretch' },

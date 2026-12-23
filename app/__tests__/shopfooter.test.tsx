@@ -47,6 +47,6 @@ test('산 것이 없으면 버튼이 없다', async () => {
 });
 
 test('고정 버튼이 있으면 스낵바와 타이머 줄이 버튼 위로 올라간다', () => {
-  expect(bottomSpace(['(tabs)', 'shopping'], 0, true)).toEqual({ snack: 136, strip: 136, stripRight: 16 });
-  expect(bottomSpace(['(tabs)', 'shopping'], 1, true).snack).toBe(192);
+  expect(bottomSpace(['(tabs)', 'shopping'], 0, true)).toEqual({ snack: 130, strip: 130, stripRight: 16 });
+  expect(bottomSpace(['(tabs)', 'shopping'], 1, true).snack).toBe(186);
 });

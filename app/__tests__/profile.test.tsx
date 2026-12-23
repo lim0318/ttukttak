@@ -25,7 +25,7 @@ jest.mock('../src/db/reviews', () => ({
 jest.mock('../src/db/shopping', () => ({ listPantry: jest.fn(async () => ['두부']) }));
 afterAll(() => hideSnack());
 
-test('관심은 홈과 같은 격자이고, 누르면 레시피, 길게 누르면 홈과 같은 메뉴', async () => {
+test('관심은 한 줄씩 보이고, 누르면 레시피, 길게 누르면 홈과 같은 메뉴', async () => {
   closeDialog();
   await render(
     <>
@@ -35,7 +35,7 @@ test('관심은 홈과 같은 격자이고, 누르면 레시피, 길게 누르�
   );
   await fireEvent.press(await screen.findByRole('button', { name: /^관심/ }));
   // 서버에 평가가 없으면 내가 남긴 후기 수다.
-  screen.getByText('후기 1');
+  screen.getByText(/\(1\)/);
   screen.getByLabelText('지금 만들 수 있어요');
   const cell = screen.getByRole('button', { name: '두부조림' });
   await fireEvent.press(cell);

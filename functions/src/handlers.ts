@@ -26,6 +26,7 @@ export async function handleAnalyze(
       videoId: video.videoId,
       title: video.title,
       channel: video.channel,
+      ...(video.channelImage && { channelImage: video.channelImage }),
       ...(video.noEmbed && { noEmbed: true }),
       ...video.recipe,
     },
@@ -96,11 +97,13 @@ export async function handleRatings<T>(
   run: (videoIds: string[]) => Promise<T>,
   uid: string | undefined,
   data: unknown,
-): Promise<{ ok: true; items: T } | { ok: false; code: string }> {
+  images?: (videoIds: string[]) => Promise<Record<string, string>>,
+): Promise<{ ok: true; items: T; images?: Record<string, string> } | { ok: false; code: string }> {
   if (!uid) return unauth;
   const ids = (data as { videoIds?: unknown } | null)?.videoIds;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 100 || !ids.every(id => typeof id === 'string' && VIDEO_ID.test(id))) return invalid;
-  return { ok: true, items: await run(ids as string[]) };
+  const [items, pictures] = await Promise.all([run(ids as string[]), images?.(ids as string[])]);
+  return { ok: true, items, ...(pictures && { images: pictures }) };
 }
 
 type AdminDeps = { admins: string[]; run: (action: string, data: Record<string, unknown>) => Promise<unknown> };
