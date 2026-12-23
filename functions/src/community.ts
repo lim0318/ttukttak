@@ -42,6 +42,18 @@ export async function rateVideo(
   return 'ok';
 }
 
+export type Rating = { avg: number; count: number };
+
+/** 영상들의 전체 평점. 내 레시피 카드에 쓴다. 평가가 없는 영상은 넣지 않는다. */
+export async function videoRatings(store: Store, videoIds: string[]): Promise<Record<string, Rating>> {
+  const videos = await Promise.all([...new Set(videoIds)].map(id => getVideo(store, id)));
+  const items: Record<string, Rating> = {};
+  for (const v of videos) {
+    if (v?.ratingCount) items[v.videoId] = { avg: Math.round((v.ratingSum / v.ratingCount) * 10) / 10, count: v.ratingCount };
+  }
+  return items;
+}
+
 const score = (v: VideoDoc) => ((v.ratingSum + 4 * 2) / (v.ratingCount + 2)) * 10 + v.saves * 2 + (v.verified ? 5 : 0);
 
 /** 인기 요리. 운영자가 확인한 것만 나온다. 별점(적을 때는 평균 쪽으로 당김)과 담은 수로 매기고 한 시간 동안 같은 결과를 쓴다. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { popularVideos, rateVideo, setSaved } from '../src/community';
-import { handleRate, handleSaved } from '../src/handlers';
+import { popularVideos, rateVideo, setSaved, videoRatings } from '../src/community';
+import { handleRate, handleRatings, handleSaved } from '../src/handlers';
 import { MemoryStore } from '../src/store';
 import { getVideo, newVideo, putVideo } from '../src/videos';
 
@@ -89,5 +89,30 @@ describe('handlers', () => {
     expect(await handleRate(ok, 'u', { videoId: V, stars: 5 })).toEqual({ ok: true });
     expect(await handleSaved(ok, 'u', { videoId: V, saved: 'yes' })).toEqual({ ok: false, code: 'invalid' });
     expect(await handleSaved(async () => 'unknown_video', 'u', { videoId: V, saved: true })).toEqual({ ok: false, code: 'unknown_video' });
+  });
+});
+
+describe('videoRatings', () => {
+  it('gives the server-wide average and count, only for videos that have ratings', async () => {
+    const s = await setup();
+    await putVideo(s, mk(W));
+    for (const [uid, stars] of [['a', 5], ['b', 4], ['c', 4]] as const) {
+      await setSaved(s, { uid, videoId: V, saved: true });
+      await rateVideo(s, { uid, videoId: V, stars });
+    }
+    expect(await videoRatings(s, [V, W, V, 'CCCCCCCCCCC'])).toEqual({ [V]: { avg: 4.3, count: 3 } });
+  });
+});
+
+describe('handleRatings', () => {
+  const run = async (ids: string[]) => ids;
+  it('passes the video ids through', async () => {
+    expect(await handleRatings(run, 'u', { videoIds: [V, W] })).toEqual({ ok: true, items: [V, W] });
+  });
+  it('refuses strangers and bad input', async () => {
+    expect(await handleRatings(run, undefined, { videoIds: [V] })).toEqual({ ok: false, code: 'unauthenticated' });
+    for (const videoIds of [undefined, [], 'AAAAAAAAAAA', ['short'], [V, 5], Array(101).fill(V)]) {
+      expect(await handleRatings(run, 'u', { videoIds })).toEqual({ ok: false, code: 'invalid' });
+    }
   });
 });

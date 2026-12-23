@@ -10,8 +10,8 @@ import { config } from './config';
 import { youtubeDuration, youtubeSearch } from './adapters/youtube';
 import { adminCorrections, adminDetail, adminEdit, adminImport, adminQueue, adminRemove, adminStats, adminVerify } from './admin';
 import { IMPORT_PROMPT } from './importPrompt';
-import { popularVideos, rateVideo, setSaved } from './community';
-import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleReport, handleSaved, handleSearch } from './handlers';
+import { popularVideos, rateVideo, setSaved, videoRatings } from './community';
+import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleRatings, handleReport, handleSaved, handleSearch } from './handlers';
 import { reportRecipe } from './report';
 import { searchVideos } from './search';
 
@@ -79,6 +79,10 @@ export const save = onCall(light, request =>
 
 export const rate = onCall(light, request =>
   handleRate(input => rateVideo(firestoreStore(getFirestore()), input), request.auth?.uid, request.data),
+);
+
+export const ratings = onCall(light, request =>
+  handleRatings(ids => videoRatings(firestoreStore(getFirestore()), ids), request.auth?.uid, request.data),
 );
 
 export const popular = onCall(light, request =>

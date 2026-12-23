@@ -91,6 +91,18 @@ export async function handlePopular<T>(run: () => Promise<T>, uid: string | unde
   return { ok: true, items: await run() };
 }
 
+/** 한 번에 묻는 영상은 100개까지다. */
+export async function handleRatings<T>(
+  run: (videoIds: string[]) => Promise<T>,
+  uid: string | undefined,
+  data: unknown,
+): Promise<{ ok: true; items: T } | { ok: false; code: string }> {
+  if (!uid) return unauth;
+  const ids = (data as { videoIds?: unknown } | null)?.videoIds;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 100 || !ids.every(id => typeof id === 'string' && VIDEO_ID.test(id))) return invalid;
+  return { ok: true, items: await run(ids as string[]) };
+}
+
 type AdminDeps = { admins: string[]; run: (action: string, data: Record<string, unknown>) => Promise<unknown> };
 
 /** 운영자 계정만 쓸 수 있다. whoami 는 누구나 물을 수 있고, 계정 번호와 운영자 여부만 돌려준다. */
