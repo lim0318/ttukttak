@@ -1,0 +1,150 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>뚝딱 · 냉장고 창 시안</title><style>
+@font-face{font-family:P;font-weight:400;src:url(../../app/assets/fonts/Pretendard-Regular.otf)}@font-face{font-family:P;font-weight:600;src:url(../../app/assets/fonts/Pretendard-SemiBold.otf)}@font-face{font-family:P;font-weight:700;src:url(../../app/assets/fonts/Pretendard-Bold.otf)}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:P,sans-serif;background:#d9d9d9;padding:28px;color:#191f28;word-break:keep-all}
+h1{font-size:22px;margin-bottom:4px}body>p{color:#4e5968;margin-bottom:22px}.row{display:flex;flex-wrap:wrap;gap:26px}figcaption{font-weight:700;margin-bottom:10px}
+.ph{width:360px;height:760px;border-radius:38px;overflow:hidden;background:#f2f4f6;display:flex;flex-direction:column}
+.status{height:40px;padding:14px 28px 0;font-size:13px;font-weight:600;flex:none}.top{display:flex;justify-content:space-between;padding:6px 20px 12px;font-size:25px;font-weight:700;flex:none}
+.sc{flex:1;overflow:hidden;display:flex;flex-direction:column}.sc.end{justify-content:flex-end}.sc>*{flex:none}
+.search{height:48px;margin:0 20px 12px;border-radius:14px;background:#fff;color:#8b95a1;display:flex;align-items:center;padding:0 15px;font-size:15px}
+.box{margin:0 12px 12px;padding:18px;border-radius:20px;background:#fff}h3{font-size:18px}.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.hd span{font-size:14px;font-weight:600;color:#4e5968}
+.sum{display:flex;align-items:center}.sum div{flex:1}.sum small{font-size:14px;color:#6b7684}.sum b{display:block;font-size:24px}.sum img{width:88px;height:88px}
+.dish{display:flex;align-items:center;gap:10px;padding:8px 0}.dish img{width:72px;height:41px;border-radius:9px;object-fit:cover}.dish div{flex:1}.dish b{display:block;font-size:15px}.dish small{font-size:13px;color:#6b7684}.go{background:#f59e0b;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700}.lk{font-size:14px;font-weight:600;color:#4e5968}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:#f2f4f6;border-radius:20px;padding:8px 14px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;padding-top:4px}.t{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;text-align:center}.t img{width:46px;height:46px}
+.more{margin-top:14px;font-size:13px;font-weight:700}
+.nav{flex:none;display:flex;background:#fff;border-top:1px solid #eef0f2;padding:9px 6px 18px}.nav span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:#8b95a1}.nav .on{color:#191f28}
+.legend{margin-top:28px;background:#fff;border-radius:20px;padding:20px;max-width:760px}.legend .grid{grid-template-columns:repeat(6,1fr);margin-top:10px}
+.cards{display:flex;gap:10px;overflow:hidden;margin-top:12px}.c{width:150px;flex:none}.c img{width:150px;height:94px;border-radius:14px;object-fit:cover;display:block}.c b{display:block;font-size:15px;margin-top:6px}.c small{font-size:13px;color:#6b7684}
+.link{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700}.link+.link{border-top:1px solid #f2f4f6;margin-top:14px;padding-top:14px}.link i{font-style:normal;color:#8b95a1;font-weight:400}
+.h2{display:flex;justify-content:space-between;align-items:center}.h2 span{font-size:14px;color:#8b95a1}.ph{position:relative}.dim{position:absolute;inset:0;background:rgba(0,0,0,.4)}.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px 26px}.grip{width:40px;height:4px;border-radius:2px;background:#d1d6db;margin:0 auto 16px}.sheet h2{font-size:20px;margin-bottom:8px}.sheet h4{font-size:14px;color:#6b7684;margin:12px 0 2px}.sheet .dish img{width:88px;height:50px}.sheet .dish{padding:9px 0}</style><h1>재료 그림 6장까지 (54개)</h1><p>그림 크기는 52로 키웠어요.</p><div class="row" id="app"></div><script>
+const NAV_ICONS = ['logo', 'fridge', 'tray', 'basket', 'chef'];
+
+const NAV_BOX = {
+  logo: '224 243 960 960',
+  fridge: '642 307 360 360',
+  tray: '1108 305 360 360',
+  basket: '0 0 1440 1440',
+  chef: '2038 305 360 360',
+};
+
+
+const LINE = 20;
+const GAP = '#ffffff';
+
+function navLayers(name,on,color) {
+  /** 몸통. 고르면 안이 채워진다 */
+  const body = (d) => ({ d, fill: on ? color : 'none', stroke: color, width: LINE });
+  /** 몸통 바깥의 선 */
+  const line = (d, width = LINE) => ({ d, fill: 'none', stroke: color, width });
+  /** 몸통 안의 선. 채워지면 흰색이 된다 */
+  const inner = (d, width = LINE) => ({ d, fill: 'none', stroke: on ? GAP : color, width });
+
+  switch (name) {
+    case 'logo': {
+      // 앱 로고(냄비에 꽂은 도깨비방망이)를 Gemini 로 다시 그린 것을 땄다.
+      // 칸이 다른 그림보다 커서 선도 그만큼 굵게 잡아야 같은 굵기로 보인다.
+      const w = 52;
+      const solidBody = (d) => ({ ...body(d), width: w });
+      return [
+        line('M388 765C388 730 470 692 596 682M946 704C995 718 1020 740 1020 765', w),
+        line('M384 790L312 768Q294 763 289 782L282 816Q279 834 297 841L388 874', w),
+        line('M1024 790L1096 768Q1114 763 1119 782L1126 816Q1129 834 1111 841L1020 874', w),
+        solidBody('M388 765C388 822 530 866 704 866S1020 822 1020 765L1012 960C1003 1090 868 1150 704 1150S405 1090 398 960Z'),
+        // 가시
+        { d: 'M748 598L755 537L808 558ZM698 668L662 620L734 636ZM612 768L580 728L644 724ZM928 600L958 658L896 653ZM874 694L900 750L840 744Z', fill: color, stroke: color, width: 30 },
+        // 방망이와 손잡이 끝
+        solidBody('M606 796C640 718 700 650 760 600C820 553 868 520 910 478L1032 350L1080 406L962 548C928 596 880 690 795 796Q700 806 606 796Z'),
+        solidBody('M1032 350C1012 332 1030 298 1056 298Q1072 298 1088 314L1120 344C1140 366 1126 400 1102 404Q1090 406 1080 396Z'),
+        ...(on ? [{ d: 'M1022 346Q1060 370 1088 412', fill: 'none', stroke: GAP, width: 24 }] : []),
+      ];
+    }
+    case 'fridge':
+      return [
+        line('M760 628v10M884 628v10', 30),
+        body('M752 335H892a30 30 0 0 1 30 30V594a30 30 0 0 1-30 30H752a30 30 0 0 1-30-30V365a30 30 0 0 1 30-30Z'),
+        inner('M722 457H922M760 388v30M760 494v30'),
+      ];
+    case 'tray': {
+      const cell = (x,y,w,h) =>
+        `M${x + 16} ${y}h${w - 32}a16 16 0 0 1 16 16v${h - 32}a16 16 0 0 1-16 16h-${w - 32}a16 16 0 0 1-16-16v-${h - 32}a16 16 0 0 1 16-16Z`;
+      return [
+        body('M1170 362H1406a34 34 0 0 1 34 34V574a34 34 0 0 1-34 34H1170a34 34 0 0 1-34-34V396a34 34 0 0 1 34-34Z'),
+        inner(
+          [1167, 1259, 1351].map(x => cell(x, 394, 58, 68)).join('') + cell(1167, 494, 105, 82) + cell(1304, 494, 105, 82),
+          18,
+        ),
+      ];
+    }
+    case 'basket': {
+      // Gemini 그림을 4배로 키워 그대로 딴 좌표(1440 칸). 손잡이는 두 줄, 대파는 잎 모양 그대로.
+      const w = 72;
+      const shape = (d, width = w) => ({ ...body(d), width });
+      const white = (d, width) => ({ d, fill: 'none', stroke: GAP, width });
+      const leek = [
+        // 잎 안의 흰 틈이 살게 대파만 선을 가늘게 한다.
+        shape('M290 340L170 150L268 108L346 286', 52),
+        shape('M300 440L106 300L172 228L330 388', 52),
+        shape('M372 572L320 450L340 170L432 170L414 420L470 570', 60),
+      ];
+      const handle =
+        'M461 704V580C461 390 578 242 720 242S977 390 977 580V704C977 736 953 752 924 752S870 736 870 704V560C866 450 806 350 720 350S572 450 568 560V704C568 736 544 752 514 752S461 736 461 704Z';
+      const sides = 'C1250 592 1274 624 1270 668L1214 1196C1204 1272 1146 1315 1070 1315H370C294 1315 236 1272 226 1196L167 668C163 624 188 592 232 592';
+      if (!on) {
+        // 손잡이 두 줄 사이로는 가방 윗선이 지나가지 않게 끊어 그린다.
+        return [...leek, line('M977 592H1206' + sides + 'H461M568 592H870', w), line(handle, w)];
+      }
+      return [
+        ...leek,
+        white('M222 176L270 276M364 500L392 560', 40),
+        shape('M232 592H1206' + sides + 'Z'),
+        line(handle, w),
+        white('M461 596V704C461 736 485 752 514 752S568 736 568 704V596M870 596V704C870 736 894 752 924 752S977 736 977 704V596', w),
+      ];
+    }
+    case 'chef':
+      return [
+        body(
+          'M2118 520C2085 515 2060 488 2062 450C2064 405 2108 375 2157 390C2165 360 2188 340 2218 340C2250 340 2275 360 2283 390C2330 375 2372 405 2374 450C2376 488 2352 515 2320 520V600C2320 618 2270 630 2218 630C2168 630 2118 618 2118 600Z',
+        ),
+        inner('M2118 570C2170 586 2268 586 2320 570M2157 394v20M2283 394v20M2162 500c13 22 17 46 15 72M2274 500c-13 22-17 46-15 72'),
+      ];
+  }
+}
+
+
+const F=n=>'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/'+n+'/Flat/'+n.toLowerCase().replace(/ /g,'_')+'_flat.svg';
+const own=d=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'+d+'</svg>');
+const TOFU=own('<path d="M4 12l12-6 12 6-12 6z" fill="#fffbe8"/><path d="M4 12v10l12 6V18z" fill="#efe2b8"/><path d="M28 12v10l-12 6V18z" fill="#dcca94"/>');
+const SOY=own('<rect x="13" y="2" width="6" height="5" rx="1" fill="#e5484d"/><path d="M13 7h6l1 5c4 2 4 4 4 8v6c0 3-2 4-8 4s-8-1-8-4v-6c0-4 0-6 4-8z" fill="#4a2a1a"/><rect x="10" y="17" width="12" height="8" rx="2" fill="#f7e3b5"/>');
+const G={'채소':F('Leafy green'),'고기·해산물':F('Cut of meat'),'달걀·두부·유제품':F('Glass of milk'),'곡물·면':F('Sheaf of rice'),'양념·소스':F('Salt'),'과일·기타':F('Shopping bags')};
+const own6={'계란':F('Egg'),'두부':TOFU,'양파':F('Onion'),'대파':F('Leafy green'),'감자':F('Potato'),'당근':F('Carrot'),'김치':F('Pot of food'),'간장':SOY,'고춧가루':F('Hot pepper'),'마늘':F('Garlic'),'목살':F('Cut of meat'),'청양고추':F('Hot pepper'),'풋고추':F('Hot pepper'),'표고버섯':F('Mushroom'),'팽이버섯':F('Mushroom'),'삼겹살':F('Cut of meat'),'우유':F('Glass of milk')};
+const mine_={'양파':'onion','대파':'greenonion','마늘':'garlic','감자':'potato','고구마':'sweetpotato','당근':'carrot','무':'radish','배추':'napa','양배추':'cabbage'};const img=k=>mine_[k]?'ingredients-2026-12-24/'+mine_[k]+'.png':own6[k]||G['과일·기타'];
+const T=id=>'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
+const have=['양파','대파','마늘','감자','고구마','당근','무','배추','양배추','계란','두부','목살'];
+const grid=l=>'<div class="grid">'+l.map(k=>'<div class="t"><img src="'+img(k)+'">'+k+'</div>').join('')+'</div>';
+const nav='<div class="nav">'+[['logo','홈'],['fridge','냉장고'],['tray','메뉴'],['basket','장보기'],['chef','프로필']].map(([n,l],i)=>'<span class="'+(i===1?'on':'')+'"><svg width="26" height="26" viewBox="'+NAV_BOX[n]+'">'+navLayers(n,i===1,i===1?'#191f28':'#8b95a1').map(p=>'<path d="'+p.d+'" fill="'+p.fill+'" stroke="'+p.stroke+'" stroke-width="'+p.width+'" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>'+l+'</span>').join('')+'</div>';
+const dish=(id,n,s,r)=>'<div class="dish"><img src="'+T(id)+'"><div><b>'+n+'</b><small>'+s+'</small></div>'+r+'</div>';
+const above='<div class="search">재료 검색</div><div class="box"><div class="sum"><div><small>지금 만들 수 있는 요리</small><b>2개</b></div><img src="../../app/assets/empty/fridge-full.png"></div>'+dish('mw7pftQHqlQ','두부조림','가진 재료로 충분해요','<span class="go">요리 시작</span>')+dish('rzdmyb17uSE','김치볶음밥','가진 재료로 충분해요','<span class="go">요리 시작</span>')+'</div><div class="box"><h3 style="margin-bottom:4px">1개만 사면 돼요</h3>'+dish('z9HEpeboXYk','목살덮밥','고추장','<span class="lk">담기</span>')+'</div>';
+const owned=body=>'<div class="box"><div class="hd"><h3>가진 재료 '+have.length+'</h3><span>편집</span></div>'+body+'</div>';
+const more=n=>'<div class="more">'+n+'개 더 보기</div>';
+const ph=(cap,inner,end)=>'<figure><figcaption>'+cap+'</figcaption><div class="ph"><div class="status">9:41</div><div class="top">냉장고<span>⋮</span></div><div class="sc'+(end?' end':'')+'">'+inner+'</div>'+nav+'</div></figure>';
+
+
+const head='<div class="sum"><div><small>바로 만들 수 있는 요리</small><b>2개 <span style="color:#8b95a1;font-weight:400">›</span></b></div><img src="../../app/assets/empty/fridge-full.png"></div>';
+const A='<div class="search">재료 검색</div><div class="box">'+head+'<div style="border-top:1px solid #f2f4f6;margin-top:12px;padding-top:14px"><div class="link">재료가 조금 부족한 요리 3개<i>›</i></div></div></div>'+owned(grid(have.slice(0,8))+more(have.length-8));
+const go='<span class="go">요리 시작</span>', put='<span class="lk">담기</span>';
+const sheet=(title,body)=>'<div class="dim"></div><div class="sheet"><div class="grip"></div><h2>'+title+'</h2>'+body+'</div>';
+const s1=sheet('바로 만들 수 있는 요리',dish('mw7pftQHqlQ','두부조림','가진 재료로 충분해요',go)+dish('rzdmyb17uSE','김치볶음밥','가진 재료로 충분해요',go));
+const s2=sheet('재료가 조금 부족한 요리','<h4>1개만 사면 돼요</h4>'+dish('z9HEpeboXYk','목살덮밥','고추장',put)+'<h4>3개를 사면 돼요</h4>'+dish('IU8Z29e54qg','마라로제 파스타','파스타면, 우유, 마라소스',put)+'<h4>5개를 사면 돼요</h4>'+dish('mw7pftQHqlQ','두부김치','돼지고기, 고추장, 설탕 외 2개',put));
+const phs=(cap,s)=>ph(cap,A,false).replace('</div></figure>',s+'</div></figure>');
+const scr=()=>ph('',A,false).replace('<figcaption></figcaption>','');const fig=(c,h)=>h.replace('<figure>','<figure><figcaption>'+c+'</figcaption>');
+const one=fig('가. 1장 (진한 외곽선)',scr()); const two=fig('나. 새 그림 (차분하게)',scr()).replace(/ingredients-2026-12-24\//g,'ingredients-2026-12-24/calm/');
+const big=d=>'<div class="t"><img style="width:96px;height:96px" src="ingredients-2026-12-24/'+d;
+const strip=(c,dir)=>'<div style="background:#fff;border-radius:20px;padding:16px;margin-top:14px;width:746px"><b>'+c+'</b><div style="display:flex;flex-wrap:wrap;justify-content:space-between">'+Object.values(mine_).map(n=>'<img style="width:80px;height:80px" src="ingredients-2026-12-24/'+dir+n+'.png">').join('')+'</div></div>';
+
+const all=[["양파","onion"],["대파","greenonion"],["마늘","garlic"],["감자","potato"],["고구마","sweetpotato"],["당근","carrot"],["무","radish"],["배추","napa"],["양배추","cabbage"],["애호박","zucchini"],["오이","cucumber"],["고추","chili"],["버섯","mushroom"],["콩나물","beansprout"],["시금치","spinach"],["깻잎","perilla"],["상추","lettuce"],["부추","chives"],["청경채","bokchoy"],["브로콜리","broccoli"],["파프리카","paprika"],["토마토","tomato"],["가지","eggplant"],["단호박","kabocha"],["숙주","mungsprout"],["생강","ginger"],["레몬","lemon"],["돼지고기","pork"],["소고기","beef"],["닭고기","chicken"],["햄","ham"],["소시지","sausage"],["베이컨","bacon"],["생선","mackerel"],["새우","shrimp"],["오징어","squid"],["조개","clam"],["연어","salmon"],["게","crab"],["전복","abalone"],["멸치","anchovy"],["계란","egg"],["두부","tofu"],["순두부","softtofu"],["우유","milk"],["치즈","cheese"],["버터","butter"],["생크림","cream"],["요거트","yogurt"],["밥","rice"],["면","noodle"],["빵","bread"],["떡","ricecake"],["라면","ramen"]];
+const g=l=>'<div class="grid">'+l.map(([k,n])=>'<div class="t"><img style="width:52px;height:52px" src="ingredients-2026-12-24/calm/'+n+'.png">'+k+'</div>').join('')+'</div>';
+const full=ph('더 보기를 누른 뒤','<div class="box"><div class="hd"><h3>가진 재료 54</h3><span>편집</span></div>'+g(all.slice(30))+'</div>',false);
+const big2='<div style="background:#fff;border-radius:20px;padding:16px;width:450px;align-self:start;margin-top:30px"><b>6장 · 크게</b>'+'<div class="grid" style="grid-template-columns:repeat(3,1fr)">'+all.slice(36).map(([k,n])=>'<div class="t"><img style="width:110px;height:110px" src="ingredients-2026-12-24/calm/'+n+'.png">'+k+'</div>').join('')+'</div></div>';
+document.getElementById('app').innerHTML=full+big2;
+</script></html>

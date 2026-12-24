@@ -84,6 +84,7 @@ test('홈은 별점과 바로 가능을 보여주고 즐겨찾기 탭으로 거�
   expect(screen.getByRole('button', { name: '관심' })).toBeSelected();
   expect(screen.queryByRole('button', { name: '두부부침' })).toBeNull();
   screen.getByRole('button', { name: '목살덮밥' });
+  await fireEvent.press(screen.getByRole('button', { name: '검색' }));
   await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료'), '두부');
   screen.getByRole('button', { name: '두부부침' });
 });
@@ -99,8 +100,8 @@ test('만들 수 있는 것만 보면 필터에 표시가 뜨고, 알약은 없�
 
 test('냉장고는 지금 만들 수 있는 요리 수와 가진 재료 수를 상자에 적는다', async () => {
   await render(<Fridge />);
-  await screen.findByText('지금 만들 수 있는 요리');
-  screen.getByText('1개');
+  await screen.findByText('바로 만들 수 있는 요리');
+  screen.getByText('1개 ›');
   screen.getByText('가진 재료 1');
   for (const label of ['지금 가능', '하나만 더']) expect(screen.queryByText(label)).toBeNull();
 });
@@ -116,8 +117,8 @@ test('냉장고에서 넣고 빼고, 만들 수 있는 요리를 본다', async 
   await fireEvent.changeText(screen.getByPlaceholderText('재료 검색'), '목살');
   await fireEvent(screen.getByPlaceholderText('재료 검색'), 'submitEditing');
   expect(setPantry).toHaveBeenCalledWith(mockDb, '목살', true);
-  await fireEvent.press(screen.getByRole('button', { name: '만들 수 있는 요리 1개 보기' }));
-  expect(mockRouter.navigate).toHaveBeenCalledWith(expect.stringMatching(/^\/\?cookable=\d+$/));
+  await fireEvent.press(screen.getByRole('button', { name: '바로 만들 수 있는 요리 1개 보기' }));
+  screen.getByText('가진 재료로 충분해요');
 });
 
 test('레시피에서 있음을 보여주고 물은 체크가 없다', async () => {
@@ -152,6 +153,7 @@ test('후기 화면에서 별점을 골라 남긴다', async () => {
 test('만들 수 있는 것을 열면 골라 둔 탭과 검색어를 푼다', async () => {
   const view = await render(<Home />);
   await fireEvent.press(await screen.findByRole('button', { name: '관심' }));
+  await fireEvent.press(screen.getByRole('button', { name: '검색' }));
   await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료'), '목살');
   mockParams = { cookable: '7' };
   await view.rerender(<Home />);

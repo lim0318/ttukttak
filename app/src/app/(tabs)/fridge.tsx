@@ -8,6 +8,7 @@ import Button from '../../components/Button';
 import Chip from '../../components/Chip';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
+import { INGREDIENT_IMAGES } from '../../components/ingredientImages';
 import { FadeImage, Press } from '../../components/motion';
 import Sheet from '../../components/Sheet';
 import { useTabSpace } from '../../components/TabBar';
@@ -16,6 +17,7 @@ import { useShop } from '../../components/useShop';
 import { listStates, type RecipeState } from '../../db/meta';
 import { listRecipes } from '../../db/recipes';
 import { clearPantry, listPantry, setPantry } from '../../db/shopping';
+import { artName, seasoningLast } from '../../flow/ingredientArt';
 import { DICT } from '../../shared/ingredientDict';
 import { igaOf } from '../../shared/josa';
 import { BASICS, canMake, COMMON, findIngredients, flat, has, key, missingOf, recipeIngredients } from '../../shared/pantry';
@@ -23,11 +25,12 @@ import type { Recipe } from '../../shared/recipe';
 import { displayName } from '../../shared/title';
 import { C, F, FS, R, thumb } from '../../theme';
 
-/** 한 번에 보여주는 요리와 가진 재료의 수 */
-const MAX_DISHES = 5;
-const MAX_OWNED = 9;
+/** "조금 부족한" 요리로 치는 모자란 재료의 수 */
+const MAX_MISSING = 5;
+/** 처음에 보여주는 가진 재료의 수(5칸 세 줄) */
+const MAX_OWNED = 15;
 
-const groupTitle = (missing: number) => (missing === 0 ? '바로 만들 수 있어요' : missing === 1 ? '1개만 사면 돼요' : `${missing}개를 사면 돼요`);
+const groupTitle = (missing: number) => (missing === 1 ? '1개만 사면 돼요' : `${missing}개를 사면 돼요`);
 
 export default function Fridge() {
   const db = useSQLiteContext();
@@ -43,6 +46,7 @@ export default function Fridge() {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [list, setList] = useState<'ready' | 'short' | null>(null);
 
   const reload = useCallback(() => {
     Promise.all([listPantry(db), listRecipes(db), listStates(db)]).then(([names, list, kept]) => {
@@ -80,15 +84,23 @@ export default function Fridge() {
       : []),
   ];
   const count = recipes.filter(r => canMake(r, pantry)).length;
-  // 모자란 재료가 적은 요리부터, 모자란 수가 같은 것끼리 묶는다.
+  // 모자란 재료가 적은 요리부터 늘어놓는다.
   const dishes = recipes
     .flatMap(recipe => {
       const missing = missingOf(recipe, pantry);
       return missing ? [{ recipe, missing }] : [];
     })
-    .sort((a, b) => a.missing.length - b.missing.length)
-    .slice(0, MAX_DISHES);
-  const groups = [...new Set(dishes.map(d => d.missing.length))];
+    .filter(d => d.missing.length <= MAX_MISSING)
+    .sort((a, b) => a.missing.length - b.missing.length);
+  const ready = dishes.filter(d => d.missing.length === 0);
+  const short = dishes.filter(d => d.missing.length > 0);
+  const groups = [...new Set(short.map(d => d.missing.length))];
+  const ordered = seasoningLast(pantry);
+  // 창을 먼저 닫고 움직인다. 열린 창은 새 화면과 스낵바를 가린다.
+  const leave = (go: () => void) => {
+    setList(null);
+    go();
+  };
   const basics = pantry.filter(p => has(BASICS, p)).length;
   const fromRecipes = recipeIngredients(recipes, pantry);
   const query = name.trim();
@@ -121,7 +133,7 @@ export default function Fridge() {
     const dish = displayName(recipe);
     return (
       <View key={recipe.videoId} style={styles.dish}>
-        <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={dish} style={styles.dishMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
+        <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={dish} style={styles.dishMain} onPress={() => leave(() => router.push(`/recipe/${recipe.videoId}`))}>
           <FadeImage style={styles.dishPhoto} source={{ uri: thumb(recipe.videoId) }} />
           <View style={styles.flex}>
             <Text style={styles.dishName} numberOfLines={1}>{dish}</Text>
@@ -129,9 +141,9 @@ export default function Fridge() {
           </View>
         </Press>
         {missing.length === 0 ? (
-          <Button size="sm" kind="accent" title="요리 시작" accessibilityLabel={`${dish} 요리 시작`} onPress={() => router.push(`/cook/${recipe.videoId}`)} />
+          <Button size="sm" kind="accent" title="요리 시작" accessibilityLabel={`${dish} 요리 시작`} onPress={() => leave(() => router.push(`/cook/${recipe.videoId}`))} />
         ) : (
-          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`${dish} 모자란 재료 담기`} hitSlop={12} onPress={() => shop(recipe, states[recipe.videoId])}>
+          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`${dish} 모자란 재료 담기`} hitSlop={12} onPress={() => leave(() => shop(recipe, states[recipe.videoId]))}>
             <Text style={styles.link}>담기</Text>
           </Press>
         )}
@@ -147,10 +159,11 @@ export default function Fridge() {
           <Text style={styles.link}>편집</Text>
         </Press>
       </View>
-      <View style={styles.chips}>
-        {(showAll ? pantry : pantry.slice(0, MAX_OWNED)).map(item => (
+      <View style={styles.grid}>
+        {(showAll ? ordered : ordered.slice(0, MAX_OWNED)).map(item => (
           <View key={item} style={styles.have}>
-            <Text style={styles.haveText}>{item}</Text>
+            <Image testID="ingredient-art" accessibilityIgnoresInvertColors source={INGREDIENT_IMAGES[artName(item)]} style={styles.haveArt} />
+            <Text style={styles.haveText} numberOfLines={1}>{item}</Text>
           </View>
         ))}
       </View>
@@ -234,30 +247,41 @@ export default function Fridge() {
               <View style={styles.box}>
                 <Press scaleTo={0.98}
                   accessibilityRole="button"
-                  accessibilityLabel={`만들 수 있는 요리 ${count}개 보기`}
+                  accessibilityLabel={`바로 만들 수 있는 요리 ${count}개 보기`}
                   disabled={count === 0}
                   style={styles.summary}
-                  onPress={() => router.navigate(`/?cookable=${Date.now()}`)}
+                  onPress={() => setList('ready')}
                 >
                   <View style={styles.flex}>
-                    <Text style={styles.summaryLabel}>지금 만들 수 있는 요리</Text>
-                    <Text style={styles.summaryCount}>{`${count}개`}</Text>
+                    <Text style={styles.summaryLabel}>바로 만들 수 있는 요리</Text>
+                    <Text style={styles.summaryCount}>{count === 0 ? '0개' : `${count}개 ›`}</Text>
                   </View>
                   <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridgeFull} style={styles.art} />
                 </Press>
-                {dishes.filter(d => d.missing.length === 0).map(dishRow)}
+                {short.length > 0 && (
+                  <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`재료가 조금 부족한 요리 ${short.length}개`} style={styles.shortRow} onPress={() => setList('short')}>
+                    <Text style={[styles.shortText, styles.flex]}>{`재료가 조금 부족한 요리 ${short.length}개`}</Text>
+                    <Text style={styles.chevron}>›</Text>
+                  </Press>
+                )}
               </View>
             )}
-            {groups.filter(missing => missing > 0).map(missing => (
-              <View key={missing} style={styles.box}>
-                <Text style={styles.groupTitle}>{groupTitle(missing)}</Text>
-                {dishes.filter(d => d.missing.length === missing).map(dishRow)}
-              </View>
-            ))}
             {ownedSection}
           </>
         )}
       </ScrollView>
+      <Sheet visible={list !== null} onClose={() => setList(null)} bottomInset={insets.bottom} title={list === 'short' ? '재료가 조금 부족한 요리' : '바로 만들 수 있는 요리'} scrolls>
+        <ScrollView style={{ maxHeight: height * 0.6 }}>
+          {list === 'ready' && ready.map(dishRow)}
+          {list === 'short' &&
+            groups.map(missing => (
+              <View key={missing}>
+                <Text style={styles.editHead}>{groupTitle(missing)}</Text>
+                {short.filter(d => d.missing.length === missing).map(dishRow)}
+              </View>
+            ))}
+        </ScrollView>
+      </Sheet>
       <Sheet visible={editing} onClose={() => setEditing(false)} bottomInset={insets.bottom} title="재료 편집" subtitle="누르면 바로 넣고 빼요" scrolls>
         <ScrollView style={{ maxHeight: height * 0.6 }}>
           <Text style={styles.editHead}>{`가진 재료 ${pantry.length}`}</Text>
@@ -288,9 +312,11 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryLabel: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
   summaryCount: { fontSize: FS.head + 2, fontFamily: F.b, color: C.ink },
-  art: { width: 88, height: 88 },
+  art: { width: 100, height: 100 },
   emptyArt: { width: 120, height: 120, alignSelf: 'center' },
-  groupTitle: { marginBottom: 4, fontSize: FS.large, fontFamily: F.b, color: C.ink },
+  shortRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.band },
+  shortText: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  chevron: { fontSize: FS.title, fontFamily: F.r, color: C.idle },
   dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   dishPhoto: { width: 72, height: 41, borderRadius: 9, backgroundColor: C.band },
@@ -300,8 +326,11 @@ const styles = StyleSheet.create({
   head: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 11, paddingVertical: 7 },
-  have: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.pill, backgroundColor: C.band },
-  haveText: { fontSize: FS.body - 1, fontFamily: F.r, color: C.ink },
+  // 상자의 여백을 조금 파고들어 5칸이 넉넉하게 놓이게 한다.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, marginHorizontal: -8 },
+  have: { width: '20%', alignItems: 'center', gap: 4 },
+  haveArt: { width: 48, height: 48 },
+  haveText: { fontSize: FS.small, fontFamily: F.r, color: C.ink },
   more: { alignSelf: 'flex-start', marginTop: 10 },
   moreText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
   empty: { marginVertical: 12, textAlign: 'center', fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },

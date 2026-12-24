@@ -54,6 +54,7 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [states, setStates] = useState<Record<string, RecipeState>>({});
   const [query, setQuery] = useState('');
+  const [seeking, setSeeking] = useState(false);
   const [category, setCategory] = useState('전체');
   const [cuisine, setCuisine] = useState('전체');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -72,6 +73,7 @@ export default function Home() {
   useEffect(() => {
     if (!cookable) return;
     setQuery('');
+    setSeeking(false);
     setCategory('전체');
     setCuisine('전체');
     setFilters({ ...NO_FILTERS, cookable: true });
@@ -136,37 +138,53 @@ export default function Home() {
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
   const menu = (r: Recipe) => recipeMenu(db, r, !!states[r.videoId]?.favorite, reload);
 
+  const filterButton = (
+    <Press accessibilityRole="button" accessibilityLabel="필터" style={styles.tool} onPress={() => setSheet(true)}>
+      <Icon name="filter" size={23} color={C.ink} />
+      {badge > 0 && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badge}</Text>
+        </View>
+      )}
+    </Press>
+  );
+
   return (
     <View style={[styles.screen, { paddingTop: top + 8 }]}>
-      <View style={styles.searchRow}>
-        <View style={styles.search}>
-          <Icon name="search" size={21} color={C.ink} />
-          <TextInput
-            style={styles.input}
-            placeholder={hot ? '인기 요리 검색' : '요리 이름이나 재료'}
-            placeholderTextColor={C.idle}
-            value={query}
-            onChangeText={setQuery}
-          />
-        </View>
-        {!firstRun && (
-          <Press accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
-            <Icon name="filter" size={21} color={C.ink} />
-            {badge > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{badge}</Text>
-              </View>
+      {firstRun || seeking ? (
+        <View style={styles.searchRow}>
+          <View style={styles.search}>
+            <Icon name="search" size={21} color={C.ink} />
+            <TextInput
+              style={styles.input}
+              placeholder={hot ? '인기 요리 검색' : '요리 이름이나 재료'}
+              placeholderTextColor={C.idle}
+              value={query}
+              onChangeText={setQuery}
+              autoFocus={seeking}
+            />
+            {seeking && (
+              <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="검색 닫기" hitSlop={10} onPress={() => { setQuery(''); setSeeking(false); }}>
+                <Icon name="x" size={20} color={C.sub} />
+              </Press>
             )}
+          </View>
+          {!firstRun && filterButton}
+        </View>
+      ) : (
+        <View style={styles.head}>
+          <Image accessibilityLabel="뚝딱" accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.logo} />
+          <View style={styles.modes}>
+            {([['내 레시피', false], ['인기 요리', true]] as const).map(([label, value]) => (
+              <Press scaleTo={0.9} key={label} accessibilityRole="button" accessibilityState={{ selected: hot === value }} hitSlop={8} onPress={() => setHot(value)}>
+                <Text style={[styles.mode, hot === value && styles.modeOn]}>{label}</Text>
+              </Press>
+            ))}
+          </View>
+          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="검색" style={styles.tool} onPress={() => setSeeking(true)}>
+            <Icon name="search" size={23} color={C.ink} />
           </Press>
-        )}
-      </View>
-      {!firstRun && (
-        <View style={styles.modes}>
-          {([['내 레시피', false], ['인기 요리', true]] as const).map(([label, value]) => (
-            <Press scaleTo={0.9} key={label} accessibilityRole="button" accessibilityState={{ selected: hot === value }} hitSlop={8} onPress={() => setHot(value)}>
-              <Text style={[styles.mode, hot === value && styles.modeOn]}>{label}</Text>
-            </Press>
-          ))}
+          {filterButton}
         </View>
       )}
       {!firstRun && (hot || loaded) && (
@@ -328,11 +346,13 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
   search: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: 26, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 3 },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
-  filter: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24, borderWidth: 1, borderColor: C.line },
+  tool: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
   badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.ink },
-  modes: { flexDirection: 'row', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
-  mode: { fontSize: FS.large, fontFamily: F.b, color: '#b0b8c1' },
+  head: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingLeft: 20, paddingRight: 12 },
+  logo: { width: 30, height: 30, marginRight: 10, resizeMode: 'contain' },
+  modes: { flex: 1, flexDirection: 'row', gap: 16 },
+  mode: { fontSize: FS.title, fontFamily: F.b, color: '#b0b8c1' },
   modeOn: { color: C.ink },
   noticeBox: { marginHorizontal: S.page, marginTop: 12 },
   job: { gap: 12, marginHorizontal: S.page, marginTop: 12, marginBottom: 2, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line },

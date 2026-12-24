@@ -1,0 +1,125 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>뚝딱 · 홈 위쪽 줄이기</title><style>
+@font-face{font-family:P;font-weight:400;src:url(../../app/assets/fonts/Pretendard-Regular.otf)}@font-face{font-family:P;font-weight:600;src:url(../../app/assets/fonts/Pretendard-SemiBold.otf)}@font-face{font-family:P;font-weight:700;src:url(../../app/assets/fonts/Pretendard-Bold.otf)}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:P,sans-serif;background:#d9d9d9;padding:24px;color:#191f28}h1{font-size:22px;margin-bottom:18px}.row{display:flex;gap:22px}figcaption{font-weight:700;margin-bottom:4px}figure small{display:block;color:#4e5968;margin-bottom:10px;font-size:13px}
+.ph{width:360px;height:780px;border-radius:36px;overflow:hidden;background:#fff;display:flex;flex-direction:column;position:relative}.st{height:36px;flex:none;padding:12px 26px;font-size:13px;font-weight:600}
+.sr{display:flex;gap:10px;padding:8px 20px 6px;align-items:center;flex:none}.search{flex:1;height:52px;border-radius:26px;border:1px solid #e5e8eb;box-shadow:0 2px 6px #0001;display:flex;align-items:center;gap:10px;padding:0 20px;color:#8b95a1;font-size:16px}.rd{width:48px;height:48px;border-radius:24px;border:1px solid #e5e8eb;display:grid;place-items:center;flex:none}
+.modes{display:flex;gap:16px;padding:12px 20px 4px;font-size:18px;font-weight:700;flex:none}.modes span{color:#b0b8c1}.modes .on{color:#191f28}
+.cats{display:flex;gap:4px;padding:10px 12px 0;border-bottom:1px solid #e5e8eb;overflow:hidden;flex:none}.cats span{min-width:54px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:9px;font-size:12px;font-weight:600;color:#6b7684;border-bottom:2px solid transparent}.cats img{width:36px;height:36px}.cats .on{color:#191f28;border-color:#191f28}
+.text{display:flex;gap:18px;padding:0 20px;border-bottom:1px solid #e5e8eb;font-size:15px;font-weight:700;color:#8b95a1;white-space:nowrap;overflow:hidden;flex:none}.text span{padding:9px 0;border-bottom:2px solid transparent}.text .on{color:#191f28;border-color:#191f28}
+.chips{display:flex;gap:6px;padding:6px 16px 10px;overflow:hidden;flex:none;border-bottom:1px solid #eef0f2}.chips span{display:flex;align-items:center;gap:5px;flex:none;background:#f2f4f6;border-radius:20px;padding:5px 12px 5px 8px;font-size:14px;font-weight:600}.chips img{width:26px;height:26px}.chips .on{background:#191f28;color:#fff}
+.head{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 4px;flex:none}.head .modes{padding:0;font-size:21px}.icons{display:flex;gap:18px}
+.list{flex:1;overflow:hidden;padding-top:14px}.card{padding:0 20px 18px}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;display:block}.card div{display:flex;justify-content:space-between;margin-top:9px;font-weight:700;font-size:17px}.card p{font-size:13px;color:#8b95a1;margin-top:2px}
+.nav{flex:none;display:flex;border-top:1px solid #eef0f2;padding:9px 6px 20px;font-size:11px;font-weight:600;color:#8b95a1;text-align:center;background:#fff}.nav span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}.nav .on{color:#191f28}
+.fab{position:absolute;right:16px;bottom:86px;width:54px;height:54px;border-radius:27px;background:#f59e0b;display:grid;place-items:center;font-size:30px}
+</style><h1>처음부터 낮게 · 아이콘 살리기</h1><div class="row" id="app"></div><script>
+const NAV_ICONS = ['logo', 'fridge', 'tray', 'basket', 'chef'];
+
+const NAV_BOX = {
+  logo: '224 243 960 960',
+  fridge: '642 307 360 360',
+  tray: '1108 305 360 360',
+  basket: '0 0 1440 1440',
+  chef: '2038 305 360 360',
+};
+
+
+const LINE = 20;
+const GAP = '#ffffff';
+
+function navLayers(name,on,color) {
+  /** 몸통. 고르면 안이 채워진다 */
+  const body = (d) => ({ d, fill: on ? color : 'none', stroke: color, width: LINE });
+  /** 몸통 바깥의 선 */
+  const line = (d, width = LINE) => ({ d, fill: 'none', stroke: color, width });
+  /** 몸통 안의 선. 채워지면 흰색이 된다 */
+  const inner = (d, width = LINE) => ({ d, fill: 'none', stroke: on ? GAP : color, width });
+
+  switch (name) {
+    case 'logo': {
+      // 앱 로고(냄비에 꽂은 도깨비방망이)를 Gemini 로 다시 그린 것을 땄다.
+      // 칸이 다른 그림보다 커서 선도 그만큼 굵게 잡아야 같은 굵기로 보인다.
+      const w = 52;
+      const solidBody = (d) => ({ ...body(d), width: w });
+      return [
+        line('M388 765C388 730 470 692 596 682M946 704C995 718 1020 740 1020 765', w),
+        line('M384 790L312 768Q294 763 289 782L282 816Q279 834 297 841L388 874', w),
+        line('M1024 790L1096 768Q1114 763 1119 782L1126 816Q1129 834 1111 841L1020 874', w),
+        solidBody('M388 765C388 822 530 866 704 866S1020 822 1020 765L1012 960C1003 1090 868 1150 704 1150S405 1090 398 960Z'),
+        // 가시
+        { d: 'M748 598L755 537L808 558ZM698 668L662 620L734 636ZM612 768L580 728L644 724ZM928 600L958 658L896 653ZM874 694L900 750L840 744Z', fill: color, stroke: color, width: 30 },
+        // 방망이와 손잡이 끝
+        solidBody('M606 796C640 718 700 650 760 600C820 553 868 520 910 478L1032 350L1080 406L962 548C928 596 880 690 795 796Q700 806 606 796Z'),
+        solidBody('M1032 350C1012 332 1030 298 1056 298Q1072 298 1088 314L1120 344C1140 366 1126 400 1102 404Q1090 406 1080 396Z'),
+        ...(on ? [{ d: 'M1022 346Q1060 370 1088 412', fill: 'none', stroke: GAP, width: 24 }] : []),
+      ];
+    }
+    case 'fridge':
+      return [
+        line('M760 628v10M884 628v10', 30),
+        body('M752 335H892a30 30 0 0 1 30 30V594a30 30 0 0 1-30 30H752a30 30 0 0 1-30-30V365a30 30 0 0 1 30-30Z'),
+        inner('M722 457H922M760 388v30M760 494v30'),
+      ];
+    case 'tray': {
+      const cell = (x,y,w,h) =>
+        `M${x + 16} ${y}h${w - 32}a16 16 0 0 1 16 16v${h - 32}a16 16 0 0 1-16 16h-${w - 32}a16 16 0 0 1-16-16v-${h - 32}a16 16 0 0 1 16-16Z`;
+      return [
+        body('M1170 362H1406a34 34 0 0 1 34 34V574a34 34 0 0 1-34 34H1170a34 34 0 0 1-34-34V396a34 34 0 0 1 34-34Z'),
+        inner(
+          [1167, 1259, 1351].map(x => cell(x, 394, 58, 68)).join('') + cell(1167, 494, 105, 82) + cell(1304, 494, 105, 82),
+          18,
+        ),
+      ];
+    }
+    case 'basket': {
+      // Gemini 그림을 4배로 키워 그대로 딴 좌표(1440 칸). 손잡이는 두 줄, 대파는 잎 모양 그대로.
+      const w = 72;
+      const shape = (d, width = w) => ({ ...body(d), width });
+      const white = (d, width) => ({ d, fill: 'none', stroke: GAP, width });
+      const leek = [
+        // 잎 안의 흰 틈이 살게 대파만 선을 가늘게 한다.
+        shape('M290 340L170 150L268 108L346 286', 52),
+        shape('M300 440L106 300L172 228L330 388', 52),
+        shape('M372 572L320 450L340 170L432 170L414 420L470 570', 60),
+      ];
+      const handle =
+        'M461 704V580C461 390 578 242 720 242S977 390 977 580V704C977 736 953 752 924 752S870 736 870 704V560C866 450 806 350 720 350S572 450 568 560V704C568 736 544 752 514 752S461 736 461 704Z';
+      const sides = 'C1250 592 1274 624 1270 668L1214 1196C1204 1272 1146 1315 1070 1315H370C294 1315 236 1272 226 1196L167 668C163 624 188 592 232 592';
+      if (!on) {
+        // 손잡이 두 줄 사이로는 가방 윗선이 지나가지 않게 끊어 그린다.
+        return [...leek, line('M977 592H1206' + sides + 'H461M568 592H870', w), line(handle, w)];
+      }
+      return [
+        ...leek,
+        white('M222 176L270 276M364 500L392 560', 40),
+        shape('M232 592H1206' + sides + 'Z'),
+        line(handle, w),
+        white('M461 596V704C461 736 485 752 514 752S568 736 568 704V596M870 596V704C870 736 894 752 924 752S977 736 977 704V596', w),
+      ];
+    }
+    case 'chef':
+      return [
+        body(
+          'M2118 520C2085 515 2060 488 2062 450C2064 405 2108 375 2157 390C2165 360 2188 340 2218 340C2250 340 2275 360 2283 390C2330 375 2372 405 2374 450C2376 488 2352 515 2320 520V600C2320 618 2270 630 2218 630C2168 630 2118 618 2118 600Z',
+        ),
+        inner('M2118 570C2170 586 2268 586 2320 570M2157 394v20M2283 394v20M2162 500c13 22 17 46 15 72M2274 500c-13 22-17 46-15 72'),
+      ];
+  }
+}
+
+
+const ic=(d)=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#191f28" stroke-width="2.2" stroke-linecap="round">'+d+'</svg>';
+const SE=ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'), FI=ic('<path d="M4 7h16M7 12h10M10 17h4"/>');
+const C=[['all','전체'],['heart','관심'],['rice','밥'],['noodle','면'],['soup','국·찌개'],['banchan','반찬'],['grill','구이·볶음']];
+const I='../../app/assets/icons/';
+const bar='<div class="sr"><div class="search">'+SE+'요리 이름이나 재료</div><div class="rd">'+FI+'</div></div>';
+const modes='<div class="modes"><span class="on">내 레시피</span><span>인기 요리</span></div>';
+const nav='<div class="nav">'+[['logo','홈'],['fridge','냉장고'],['tray','메뉴'],['basket','장보기'],['chef','프로필']].map(([n,l],i)=>'<span class="'+(i?'':'on')+'"><svg width="26" height="26" viewBox="'+NAV_BOX[n]+'">'+navLayers(n,!i,i?'#8b95a1':'#191f28').map(p=>'<path d="'+p.d+'" fill="'+p.fill+'" stroke="'+p.stroke+'" stroke-width="'+p.width+'" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>'+l+'</span>').join('')+'</div>';
+const cards=[['z9HEpeboXYk','목살덮밥','★ 4.0','지금 만들 수 있어요'],['mw7pftQHqlQ','두부조림','★ 4.6','정호영의 오늘도 요리'],['rzdmyb17uSE','김치볶음밥','★ 4.8','임성근 임짱TV'],['IU8Z29e54qg','마라로제 파스타','★ 4.5','안드레부페']].map(([v,n,s,c])=>'<div class="card"><img src="https://i.ytimg.com/vi/'+v+'/maxresdefault.jpg"><div>'+n+'<span style="font-size:15px">'+s+'</span></div><p>'+c+'</p></div>').join('');
+const V=[
+['지금','위쪽 약 180',bar+modes+'<div class="cats">'+C.map(([f,n],i)=>'<span class="'+(i?'':'on')+'"><img src="'+I+f+'.png">'+n+'</span>').join('')+'</div>'],
+['라. 아이콘 알약','위쪽 약 100. 아이콘을 이름 옆에','<div class="head">'+modes+'<div class="icons">'+SE+FI+'</div></div>'+'<div class="chips">'+C.map(([f,n],i)=>'<span class="'+(i?'':'on')+'"><img src="'+I+f+'.png">'+n+'</span>').join('')+'</div>'],
+['마. 아이콘 탭 유지','위쪽 약 125. 검색만 돋보기로','<div class="head">'+modes+'<div class="icons">'+SE+FI+'</div></div>'+'<div class="cats">'+C.map(([f,n],i)=>'<span class="'+(i?'':'on')+'"><img src="'+I+f+'.png">'+n+'</span>').join('')+'</div>'],
+['나. 글자만 (비교)','위쪽 약 90','<div class="head">'+modes+'<div class="icons">'+SE+FI+'</div></div>'+'<div class="text">'+C.map(([f,n],i)=>'<span class="'+(i?'':'on')+'">'+n+'</span>').join('')+'</div>'],
+];
+document.getElementById('app').innerHTML=V.map(([t,s,top],i)=>'<figure><figcaption>'+t+'</figcaption><small>'+s+'</small><div class="ph"><div class="st">9:41</div>'+top+'<div class="list">'+cards+'</div><div class="fab">+</div>'+nav+'</div></figure>').join('');
+</script></html>

@@ -195,3 +195,21 @@ test('서버에서 받은 채널 그림을 카드에 보이고 레시피에 저�
   expect((await screen.findByTestId('channel-image')).props.source).toEqual({ uri: 'https://i/img' });
   expect(saveRecipe).toHaveBeenCalledWith(mockDb, expect.objectContaining({ videoId: 'a', channelImage: 'https://i/img' }));
 });
+
+test('검색창은 돋보기를 눌러야 나오고, 닫으면 검색어가 지워진다', async () => {
+  await render(<Home />);
+  await screen.findByRole('button', { name: '콩국수' });
+  expect(screen.queryByPlaceholderText('요리 이름이나 재료')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '검색' }));
+  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료'), '목살');
+  expect(screen.queryByRole('button', { name: '콩국수' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '검색 닫기' }));
+  expect(screen.queryByPlaceholderText('요리 이름이나 재료')).toBeNull();
+  screen.getByRole('button', { name: '콩국수' });
+});
+
+test('윗줄의 내 레시피 앞에 뚝딱 로고가 있다', async () => {
+  await render(<Home />);
+  await screen.findByRole('button', { name: '콩국수' });
+  screen.getByLabelText('뚝딱');
+});

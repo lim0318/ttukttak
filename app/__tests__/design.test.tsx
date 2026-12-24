@@ -60,6 +60,7 @@ test('검색어를 넣으면 유튜브에서 찾는 버튼이 나오고, 홈 위
   await screen.findByRole('button', { name: '두부조림' });
   expect(screen.queryByRole('button', { name: '장보기 열기' })).toBeNull();
   expect(screen.queryByRole('button', { name: /유튜브에서/ })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '검색' }));
   await fireEvent.changeText(screen.getByPlaceholderText('요리 이름이나 재료'), ' 김치찌개 ');
   await fireEvent.press(screen.getByRole('button', { name: "유튜브에서 '김치찌개' 찾기" }));
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/search', params: { q: '김치찌개' } });
