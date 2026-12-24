@@ -1,8 +1,9 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EMPTY_ART } from '../../components/emptyArt';
 import AddFab from '../../components/AddFab';
 import AddSheet from '../../components/AddSheet';
 import Button from '../../components/Button';
@@ -12,7 +13,7 @@ import { fetchPreview } from '../../api/analyze';
 import FilterSheet from '../../components/FilterSheet';
 import Icon from '../../components/Icon';
 import GridCell from '../../components/GridCell';
-import { FadeImage } from '../../components/motion';
+import { FadeImage, Press } from '../../components/motion';
 import { GridSkeleton, PopularFailed } from '../../components/PopularState';
 import { usePopular } from '../../components/usePopular';
 import { useRatings } from '../../components/useRatings';
@@ -20,7 +21,6 @@ import { recipeMenu } from '../../components/recipeMenu';
 import { useTabSpace } from '../../components/TabBar';
 import YoutubeMark from '../../components/YoutubeMark';
 import CategoryTabs from '../../components/CategoryTabs';
-import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { FAB_SIZE } from '../../flow/bottomSpace';
 import { listStates, type RecipeState } from '../../db/meta';
 import { listRecipes, saveRecipe } from '../../db/recipes';
@@ -150,22 +150,22 @@ export default function Home() {
           />
         </View>
         {!firstRun && (
-          <Pressable accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
+          <Press accessibilityRole="button" accessibilityLabel="필터" style={styles.filter} onPress={() => setSheet(true)}>
             <Icon name="filter" size={21} color={C.ink} />
             {badge > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{badge}</Text>
               </View>
             )}
-          </Pressable>
+          </Press>
         )}
       </View>
       {!firstRun && (
         <View style={styles.modes}>
           {([['내 레시피', false], ['인기 요리', true]] as const).map(([label, value]) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: hot === value }} hitSlop={8} onPress={() => setHot(value)}>
+            <Press scaleTo={0.9} key={label} accessibilityRole="button" accessibilityState={{ selected: hot === value }} hitSlop={8} onPress={() => setHot(value)}>
               <Text style={[styles.mode, hot === value && styles.modeOn]}>{label}</Text>
-            </Pressable>
+            </Press>
           ))}
         </View>
       )}
@@ -184,13 +184,13 @@ export default function Home() {
         )}
         {pending.map(job => (
           <View key={job.videoId} style={styles.job}>
-            <Pressable style={styles.jobHead} onPress={() => router.push(`/analyze/${job.videoId}`)}>
+            <Press scaleTo={0.98} style={styles.jobHead} onPress={() => router.push(`/analyze/${job.videoId}`)}>
               <FadeImage testID="job-photo" style={styles.jobPhoto} source={{ uri: thumb(job.videoId) }} />
               <View style={styles.flex}>
                 <Text style={styles.jobTitle}>{job.status === 'error' ? '레시피를 가져오지 못했어요' : '레시피 정리하는 중'}</Text>
                 <Text style={styles.jobSub}>{job.status === 'error' ? shortErrorMessage(job.error) : '몇 분 걸릴 수 있어요'}</Text>
               </View>
-            </Pressable>
+            </Press>
             <View style={styles.jobBtns}>
               {job.status === 'error' && canRetry(job.error) && <Button title="다시 시도" style={styles.flex} onPress={() => startJob(db, job.videoId)} />}
               <Button title={job.status === 'error' ? '닫기' : '취소'} kind="sub" style={styles.flex} onPress={() => cancelJob(job.videoId)} />
@@ -209,7 +209,7 @@ export default function Home() {
         {firstRun && (
           <>
             <View style={styles.emptyHome}>
-              <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['전체']} style={styles.emptyMark} />
+              <Image accessibilityIgnoresInvertColors source={EMPTY_ART.pot} style={styles.emptyMark} />
               <Text style={styles.emptyTitle}>아직 레시피가 없어요</Text>
               <Text style={styles.emptyNote}>{'유튜브 링크를 공유하거나\n아래 인기 요리를 담아 보세요.'}</Text>
               <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => setAdding(true)} />
@@ -281,7 +281,7 @@ export default function Home() {
         </View>
         {!hot && all.length === 0 && !firstRun && (
           <View style={styles.emptyBox}>
-            <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS[favorites && recipes.length > 0 && !searching ? '관심' : '전체']} style={styles.emptyMark} />
+            <Image accessibilityIgnoresInvertColors source={favorites && recipes.length > 0 && !searching ? EMPTY_ART.heart : EMPTY_ART.pot} style={styles.emptyMark} />
           <Text style={styles.empty}>
             {recipes.length === 0
               ? "유튜브에서 요리 영상을 공유하거나\n+ 를 눌러 링크를 붙여넣어 보세요."

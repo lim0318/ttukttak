@@ -3,11 +3,11 @@ import { bottomSpace, FAB_BOTTOM, FAB_SIZE } from '../src/flow/bottomSpace';
 // 스낵바는 잠깐 뜨는 것이라 + 버튼은 잠깐 가려도 된다(사용자 결정).
 // 가릴 때는 다 가려야 한다. 조금 남으면 같은 색이라 혹처럼 튀어나와 보인다.
 test('홈의 스낵바는 막대 바로 위에서 + 버튼을 빈틈없이 덮는다', () => {
-  expect(bottomSpace(['(tabs)'], 0)).toEqual({ snack: FAB_BOTTOM, strip: 68, stripRight: 164 });
+  expect(bottomSpace(['(tabs)'], 0)).toEqual({ snack: FAB_BOTTOM, strip: 68, stripRight: 80 });
 });
 
 test('홈에 타이머 줄이 있으면 스낵바는 줄과 + 버튼을 모두 비켜 위에 뜬다', () => {
-  expect(bottomSpace(['(tabs)'], 1)).toEqual({ snack: FAB_BOTTOM + FAB_SIZE + 8, strip: 68, stripRight: 164 });
+  expect(bottomSpace(['(tabs)'], 1)).toEqual({ snack: FAB_BOTTOM + FAB_SIZE + 8, strip: 68, stripRight: 80 });
 });
 
 test('다른 탭에서는 막대 위, 타이머 줄이 있으면 스낵바는 그 위', () => {

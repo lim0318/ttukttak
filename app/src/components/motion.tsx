@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, type ImageProps, Pressable, type PressableProps, type StyleProp, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Image, type ImageProps, Pressable, type PressableProps, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { C, M, thumbFallback } from '../theme';
 
 // 기기에서 "동작 줄이기"를 켜면 앱의 모든 움직임을 끈다. 시작할 때 한 번 읽고, 바뀌면 따라간다.
@@ -38,8 +38,8 @@ export function Press({ scaleTo = M.press, style, onPressIn, onPressOut, ...rest
         go(1);
         onPressOut?.(e);
       }}
-      // 꺼진 버튼은 눌림 효과의 투명도가 흐린 모양을 덮지 않게 한다.
-      style={[style, { transform: [{ scale }] }, !rest.disabled && { opacity: fade }]}
+      // 꺼진 버튼이나 일부러 흐리게 둔 것은 눌림 효과의 투명도가 덮지 않게 한다.
+      style={[style, { transform: [{ scale }] }, !rest.disabled && StyleSheet.flatten(style)?.opacity === undefined && { opacity: fade }]}
     />
   );
 }

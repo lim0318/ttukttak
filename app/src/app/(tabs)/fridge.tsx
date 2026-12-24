@@ -1,13 +1,14 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EMPTY_ART } from '../../components/emptyArt';
 import Button from '../../components/Button';
 import Chip from '../../components/Chip';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
-import { FadeImage } from '../../components/motion';
+import { FadeImage, Press } from '../../components/motion';
 import Sheet from '../../components/Sheet';
 import { useTabSpace } from '../../components/TabBar';
 import TopBar from '../../components/TopBar';
@@ -120,19 +121,19 @@ export default function Fridge() {
     const dish = displayName(recipe);
     return (
       <View key={recipe.videoId} style={styles.dish}>
-        <Pressable accessibilityRole="button" accessibilityLabel={dish} style={styles.dishMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
+        <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={dish} style={styles.dishMain} onPress={() => router.push(`/recipe/${recipe.videoId}`)}>
           <FadeImage style={styles.dishPhoto} source={{ uri: thumb(recipe.videoId) }} />
           <View style={styles.flex}>
             <Text style={styles.dishName} numberOfLines={1}>{dish}</Text>
             <Text style={styles.note} numberOfLines={1}>{missing.length === 0 ? '가진 재료로 충분해요' : missing.join(', ')}</Text>
           </View>
-        </Pressable>
+        </Press>
         {missing.length === 0 ? (
           <Button size="sm" kind="accent" title="요리 시작" accessibilityLabel={`${dish} 요리 시작`} onPress={() => router.push(`/cook/${recipe.videoId}`)} />
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${dish} 모자란 재료 담기`} hitSlop={12} onPress={() => shop(recipe, states[recipe.videoId])}>
+          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`${dish} 모자란 재료 담기`} hitSlop={12} onPress={() => shop(recipe, states[recipe.videoId])}>
             <Text style={styles.link}>담기</Text>
-          </Pressable>
+          </Press>
         )}
       </View>
     );
@@ -142,9 +143,9 @@ export default function Fridge() {
     <View style={styles.box}>
       <View style={styles.sectionHead}>
         <Text style={[styles.head, styles.flex]}>{`가진 재료 ${pantry.length}`}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="편집" hitSlop={12} onPress={() => setEditing(true)}>
+        <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="편집" hitSlop={12} onPress={() => setEditing(true)}>
           <Text style={styles.link}>편집</Text>
-        </Pressable>
+        </Press>
       </View>
       <View style={styles.chips}>
         {(showAll ? pantry : pantry.slice(0, MAX_OWNED)).map(item => (
@@ -154,9 +155,9 @@ export default function Fridge() {
         ))}
       </View>
       {!showAll && pantry.length > MAX_OWNED && (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${pantry.length - MAX_OWNED}개 더 보기`} hitSlop={8} style={styles.more} onPress={() => setShowAll(true)}>
+        <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${pantry.length - MAX_OWNED}개 더 보기`} hitSlop={8} style={styles.more} onPress={() => setShowAll(true)}>
           <Text style={styles.moreText}>{`${pantry.length - MAX_OWNED}개 더 보기`}</Text>
-        </Pressable>
+        </Press>
       )}
     </View>
   );
@@ -167,9 +168,9 @@ export default function Fridge() {
         title="냉장고"
         right={
           menuItems.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={() => showMenu({ title: '냉장고', items: menuItems })}>
+            <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={() => showMenu({ title: '냉장고', items: menuItems })}>
               <Icon name="more" size={28} weight="bold" color={C.ink} />
-            </Pressable>
+            </Press>
           ) : undefined
         }
       />
@@ -189,7 +190,7 @@ export default function Fridge() {
         {query ? (
           <View style={styles.found}>
             {found.map(item => (
-              <Pressable
+              <Press scaleTo={0.98}
                 key={item.name}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name} 넣기`}
@@ -204,20 +205,20 @@ export default function Fridge() {
                   {item.dishes.length > 0 && <Text style={styles.note}>{item.dishes.join(', ')}</Text>}
                 </View>
                 <Text style={styles.put}>＋ 넣기</Text>
-              </Pressable>
+              </Press>
             ))}
             {!exact && (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${query} 그대로 넣기`} style={styles.result} onPress={add}>
+              <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${query} 그대로 넣기`} style={styles.result} onPress={add}>
                 <Text style={[styles.resultName, styles.flex]}>{`'${query}' 그대로 넣기`}</Text>
                 <Text style={styles.put}>＋ 넣기</Text>
-              </Pressable>
+              </Press>
             )}
             {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
           </View>
         ) : !loaded ? null : pantry.length === 0 ? (
           <>
           <View style={styles.box}>
-            <Image accessibilityIgnoresInvertColors source={require('../../../assets/icons/fridge.png')} style={styles.emptyArt} />
+            <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridge} style={styles.emptyArt} />
             <Text style={styles.empty}>{'집에 있는 재료를 넣으면\n만들 수 있는 요리를 알려 드려요.'}</Text>
           </View>
           <View style={styles.box}>
@@ -231,7 +232,7 @@ export default function Fridge() {
             {recipes.length === 0 && <View style={styles.box}><Text style={styles.empty}>{'레시피를 담으면 지금 만들 수 있는\n요리를 알려 드려요.'}</Text></View>}
             {recipes.length > 0 && (
               <View style={styles.box}>
-                <Pressable
+                <Press scaleTo={0.98}
                   accessibilityRole="button"
                   accessibilityLabel={`만들 수 있는 요리 ${count}개 보기`}
                   disabled={count === 0}
@@ -242,8 +243,8 @@ export default function Fridge() {
                     <Text style={styles.summaryLabel}>지금 만들 수 있는 요리</Text>
                     <Text style={styles.summaryCount}>{`${count}개`}</Text>
                   </View>
-                  <Image accessibilityIgnoresInvertColors source={require('../../../assets/icons/fridge.png')} style={styles.art} />
-                </Pressable>
+                  <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridgeFull} style={styles.art} />
+                </Press>
                 {dishes.filter(d => d.missing.length === 0).map(dishRow)}
               </View>
             )}
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryLabel: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
   summaryCount: { fontSize: FS.head + 2, fontFamily: F.b, color: C.ink },
-  art: { width: 72, height: 72 },
+  art: { width: 88, height: 88 },
   emptyArt: { width: 120, height: 120, alignSelf: 'center' },
   groupTitle: { marginBottom: 4, fontSize: FS.large, fontFamily: F.b, color: C.ink },
   dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },

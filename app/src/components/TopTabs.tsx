@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { C, F, FS } from '../theme';
+import { Press } from './motion';
 
 type Props = {
   options: readonly string[];
@@ -19,7 +20,7 @@ export default function TopTabs({ options, selected, onSelect, icon, hideLabel }
       {options.map(option => {
         const on = option === selected;
         return (
-          <Pressable
+          <Press
             key={option}
             accessibilityRole="button"
             accessibilityLabel={option}
@@ -29,7 +30,7 @@ export default function TopTabs({ options, selected, onSelect, icon, hideLabel }
           >
             <View style={styles.icon}>{icon(option, on)}</View>
             <Text style={[styles.label, on && styles.onLabel]}>{hideLabel?.(option) ? '' : option}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </ScrollView>

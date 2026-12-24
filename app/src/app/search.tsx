@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { heartPopular } from '../flow/popularHeart';
 import { listRecipes } from '../db/recipes';
@@ -18,7 +18,7 @@ import YoutubeMark from '../components/YoutubeMark';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { errorMessage } from '../flow/messages';
 import { youtubeSearchUrl } from '../shared/youtube';
-import { FadeImage } from '../components/motion';
+import { FadeImage, Press } from '../components/motion';
 import { keepWords } from '../components/keepWords';
 import { C, F, FS, R, S, thumb } from '../theme';
 
@@ -112,7 +112,7 @@ export default function Search() {
         )}
         {!!query && items?.length === 0 && <Text style={styles.empty}>찾은 영상이 없어요.</Text>}
         {!!query && items?.map(item => (
-          <Pressable
+          <Press scaleTo={0.98}
             key={item.videoId}
             accessibilityRole="button"
             accessibilityLabel={item.title}
@@ -130,7 +130,7 @@ export default function Search() {
                 <Text style={[styles.chipText, item.analyzed && styles.chipTextOn]}>{item.analyzed ? '바로 열림' : '가져오기'}</Text>
               </View>
             </View>
-          </Pressable>
+          </Press>
         ))}
         {!!query && !!items?.length && <Text style={styles.note}>새로 가져오는 영상은 하루 3개까지예요. 바로 열림은 세지 않아요.</Text>}
       </ScrollView>

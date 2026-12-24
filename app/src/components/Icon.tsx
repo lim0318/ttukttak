@@ -2,7 +2,6 @@ import {
   ArrowCounterClockwise,
   ArrowLeft,
   ArrowSquareOut,
-  CalendarBlank,
   Carrot,
   Clock,
   Flag,
@@ -27,7 +26,6 @@ import {
   DotsThree,
   Gear,
   Heart,
-  House,
   Leaf,
   LinkSimple,
   MagnifyingGlass,
@@ -35,21 +33,21 @@ import {
   Play,
   Plus,
   PlusSquare,
-  ShoppingBag,
-  ShoppingCart,
   Sparkle,
   Square,
   Star,
   SlidersHorizontal,
   SquaresFour,
-  User,
   X,
   YoutubeLogo,
   type IconWeight,
 } from 'phosphor-react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
+import NavIcon, { Shapes } from './NavIcon';
+import { PLAIN_BASKET_BOX, plainBasket } from './navShapes';
 
-// 앱 안의 아이콘은 모두 여기서 고른다. Phosphor 아이콘 세트를 쓴다.
+// 앱 안의 아이콘은 모두 여기서 고른다. Phosphor 아이콘 세트를 쓰고,
+// 메뉴(식판), 장보기(바구니), 요리 모자는 아래 막대와 같은 그림을 쓴다.
 const ICONS = {
   search: MagnifyingGlass,
   plus: Plus,
@@ -60,16 +58,11 @@ const ICONS = {
   next: CaretRight,
   check: Check,
   heart: Heart,
-  bag: ShoppingBag,
-  home: House,
   gear: Gear,
-  cart: ShoppingCart,
   camera: Camera,
   all: SquaresFour,
   filter: SlidersHorizontal,
   add: PlusSquare,
-  calendar: CalendarBlank,
-  user: User,
   'check-circle': CheckCircle,
   circle: CircleIcon,
   'check-square': CheckSquare,
@@ -99,7 +92,7 @@ const ICONS = {
   novideo: VideoCameraSlash,
 } as const;
 
-export type IconName = keyof typeof ICONS | 'fridge';
+export type IconName = keyof typeof ICONS | 'fridge' | 'tray' | 'basket' | 'chef';
 
 type Props = { name: IconName; size?: number; color: string; weight?: IconWeight };
 
@@ -126,6 +119,9 @@ function Fridge({ size, color, weight }: { size: number; color: string; weight: 
 
 export default function Icon({ name, size = 24, color, weight = 'regular' }: Props) {
   if (name === 'fridge') return <Fridge size={size} color={color} weight={weight} />;
+  // 직접 딴 그림은 칸을 거의 꽉 채워서, 옆의 Phosphor 아이콘과 비슷해 보이게 조금 키운다.
+  if (name === 'tray' || name === 'chef') return <NavIcon name={name} on={weight === 'fill'} color={color} size={Math.round(size * 1.1)} />;
+  if (name === 'basket') return <Shapes box={PLAIN_BASKET_BOX} layers={plainBasket(color)} size={Math.round(size * 1.15)} />;
   const Phosphor = ICONS[name];
   return <Phosphor size={size} color={color} weight={weight} />;
 }

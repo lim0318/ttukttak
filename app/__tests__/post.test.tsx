@@ -83,7 +83,7 @@ test('떠 있는 아래 막대에서 화면을 옮긴다', async () => {
       navigateToTab={navigate}
     />,
   );
-  expect(screen.getByRole('tab', { name: '홈' }).props.accessibilityState.selected).toBe(true);
+  expect(screen.getByRole('tab', { name: '뚝딱' }).props.accessibilityState.selected).toBe(true);
   // 프로필 칸에는 내 사진이 나온다.
   await screen.findByLabelText('내 사진');
   await fireEvent.press(screen.getByRole('tab', { name: '장보기' }));

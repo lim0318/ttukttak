@@ -2,20 +2,20 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { EMPTY_ART } from '../../components/emptyArt';
 import Button from '../../components/Button';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { listRecipes } from '../../db/recipes';
 import { useTabSpace } from '../../components/TabBar';
 import { TAB_HEIGHT } from '../../flow/bottomSpace';
-import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { useKeyboardShown } from '../../components/useKeyboardShown';
 import { setFooter } from '../../flow/footer';
 import { channelLabel } from '../../shared/channel';
 import TopBar from '../../components/TopBar';
 import Segmented from '../../components/Segmented';
-import { FadeImage, Pop, ProgressBar } from '../../components/motion';
+import { FadeImage, Pop, ProgressBar, Press } from '../../components/motion';
 import {
   addManual,
   clearAll,
@@ -35,6 +35,7 @@ import { coupangSearchUrl } from '../../shared/coupang';
 import { eul, eulOf } from '../../shared/josa';
 import { has } from '../../shared/pantry';
 import { C, F, thumb, FS, R, S } from '../../theme';
+import { tick } from '../../flow/haptic';
 
 /** 고정 버튼(48)과 위아래 틈만큼 목록 아래를 더 비운다 */
 const FOOTER_SPACE = 66;
@@ -114,13 +115,16 @@ export default function Shopping() {
 
   const row = (line: ShoppingLine, showDishes: boolean) => (
     <View key={`${line.name}-${line.checked}`} style={styles.row}>
-      <Pressable
+      <Press
         accessibilityRole="checkbox"
         accessibilityState={{ checked: line.checked }}
         accessibilityLabel={line.name}
         accessibilityHint="길게 누르면 빼거나 냉장고로 옮겨요"
         style={styles.main}
-        onPress={() => setChecked(db, line.ids, !line.checked).then(reload)}
+        onPress={() => {
+          tick();
+          setChecked(db, line.ids, !line.checked).then(reload);
+        }}
         onLongPress={() => lineMenu(line)}
       >
         <Pop on={line.checked}>
@@ -131,8 +135,8 @@ export default function Shopping() {
           {showDishes && line.dishes.length > 0 && <Text style={styles.dishes}>{line.dishes.join(', ')}</Text>}
         </View>
         <Text style={[styles.amount, line.checked && styles.done]}>{line.amount}</Text>
-      </Pressable>
-      <Pressable
+      </Press>
+      <Press scaleTo={0.9}
         accessibilityRole="link"
         accessibilityLabel={`${line.name} 쿠팡에서 보기`}
         hitSlop={8}
@@ -141,7 +145,7 @@ export default function Shopping() {
       >
         <Text style={styles.shopText}>쿠팡</Text>
         <Icon name="external" size={13} color={C.sub} />
-      </Pressable>
+      </Press>
     </View>
   );
 
@@ -190,9 +194,9 @@ export default function Shopping() {
         sub={total > 0 ? `${total}개 중 ${bought}개 샀어요` : '담은 재료 없음'}
         right={
           total > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
+            <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
               <Icon name="more" size={28} weight="bold" color={C.ink} />
-            </Pressable>
+            </Press>
           ) : undefined
         }
       />
@@ -212,11 +216,11 @@ export default function Shopping() {
         {total > 0 && <Segmented options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
         {total === 0 && (
           <View style={styles.emptyBox}>
-            <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['샐러드']} style={styles.emptyArt} />
+            <Image accessibilityIgnoresInvertColors source={EMPTY_ART.basket} style={styles.emptyArt} />
             <Text style={styles.emptyTitle}>살 것이 없어요</Text>
             <Text style={styles.empty}>레시피에서</Text>
             <View style={styles.emptyIcon}>
-              <Icon name="cart" size={20} color={C.ink} />
+              <Icon name="basket" size={20} color={C.ink} />
             </View>
             <Text style={styles.empty}>를 누르면 여기에 모여요.</Text>
           </View>
@@ -231,14 +235,14 @@ export default function Shopping() {
               <View key={group.videoId ?? 'manual'} style={styles.group}>
                 <View style={styles.groupHead}>
                   {group.videoId ? <FadeImage style={styles.groupPhoto} source={{ uri: thumb(group.videoId) }} /> : null}
-                  <Pressable style={styles.flex} disabled={!group.videoId} onPress={() => router.push(`/recipe/${group.videoId}`)}>
+                  <Press scaleTo={0.98} style={styles.flex} disabled={!group.videoId} onPress={() => router.push(`/recipe/${group.videoId}`)}>
                     <Text style={styles.groupName} numberOfLines={1}>{group.dish}</Text>
                     {group.videoId ? <Text style={styles.channel} numberOfLines={1}>{channelLabel(channel)}</Text> : null}
-                  </Pressable>
+                  </Press>
                   <Text style={styles.count}>{`${done}/${group.lines.length}`}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`${group.dish} 빼기`} hitSlop={10} onPress={() => removeGroup(group)}>
+                  <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`${group.dish} 빼기`} hitSlop={10} onPress={() => removeGroup(group)}>
                     <Icon name="x" size={18} color={C.sub} />
-                  </Pressable>
+                  </Press>
                 </View>
                 {group.lines.map(line => row(line, false))}
               </View>

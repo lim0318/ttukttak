@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { addReview, deleteReview, type Review, updateReview } from '../db/reviews';
 import type { Db } from '../db/recipes';
 import { C, F, FS, M, R } from '../theme';
@@ -129,9 +129,9 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
             </View>
             {review.text ? <Text style={styles.body}>{review.text}</Text> : null}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="후기 더보기" hitSlop={10} onPress={() => menu(review)}>
+          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="후기 더보기" hitSlop={10} onPress={() => menu(review)}>
             <Icon name="more" size={26} weight="bold" color={C.sub} />
-          </Pressable>
+          </Press>
         </View>
       ))}
     </View>

@@ -6,7 +6,7 @@ import { keepWords } from './keepWords';
 import Icon, { type IconName } from './Icon';
 import DayPickerSheet from './DayPickerSheet';
 import Sheet, { SheetRow } from './Sheet';
-import { reduced } from './motion';
+import { reduced, Press } from './motion';
 import { FAB_SIZE } from '../flow/bottomSpace';
 import { C, F, FS, R, S, spring } from '../theme';
 
@@ -190,7 +190,7 @@ function SnackBar({ s, lift, inverse }: { s: Snack | null; lift: number; inverse
       <View accessibilityLiveRegion="polite" style={[styles.snack, inverse && styles.snackInverse]}>
         <Text style={[styles.snackText, inverse && styles.snackTextInverse]}>{keepWords(shown.text)}</Text>
         {shown.action ? (
-          <Pressable
+          <Press scaleTo={0.9}
             accessibilityRole="button"
             accessibilityLabel={shown.action.label}
             hitSlop={10}
@@ -200,7 +200,7 @@ function SnackBar({ s, lift, inverse }: { s: Snack | null; lift: number; inverse
             }}
           >
             <Text style={styles.snackAction}>{shown.action.label}</Text>
-          </Pressable>
+          </Press>
         ) : null}
       </View>
     </Animated.View>

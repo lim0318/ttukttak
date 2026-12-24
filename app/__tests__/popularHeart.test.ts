@@ -89,3 +89,10 @@ test('받아 오지 못하면 담지 못했다고 알리고, 다시 누를 수 �
   await heartPopular({} as never, item, jest.fn());
   expect(mockPreview).toHaveBeenCalledTimes(2);
 });
+
+test('하트를 누르면 손끝에 톡 하는 진동이 온다', async () => {
+  const { selectionAsync } = require('expo-haptics');
+  selectionAsync.mockClear();
+  await heartPopular({} as never, { videoId: 'vib', title: 't' } as never, () => {}).catch(() => {});
+  expect(selectionAsync).toHaveBeenCalledTimes(1);
+});

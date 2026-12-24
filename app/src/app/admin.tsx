@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { adminCorrections, adminQueue, adminStats, type AdminStats, type QueueItem } from '../api/admin';
 import Button from '../components/Button';
@@ -11,6 +11,7 @@ import Icon from '../components/Icon';
 import Segmented from '../components/Segmented';
 import Tag from '../components/Tag';
 import { C, F, FS, R, S, thumb } from '../theme';
+import { Press } from '../components/motion';
 
 const TABS = ['확인 대기', '확인됨', '신고', '현황'] as const;
 const won = (n: number) => `₩${n.toLocaleString('ko-KR')}`;
@@ -75,9 +76,9 @@ export default function Admin() {
           title: '운영',
           headerTitleAlign: 'center',
           headerRight: () => (
-            <Pressable accessibilityRole="button" accessibilityLabel="레시피 넣기" hitSlop={10} onPress={() => router.push('/admin/import')}>
+            <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="레시피 넣기" hitSlop={10} onPress={() => router.push('/admin/import')}>
               <Icon name="plus" size={26} weight="bold" color={C.ink} />
-            </Pressable>
+            </Press>
           ),
         }}
       />
@@ -93,7 +94,7 @@ export default function Admin() {
         {tab !== '현황' && !!list.length && (
           <View style={styles.list}>
           {list.map(i => (
-            <Pressable key={i.videoId} accessibilityRole="button" accessibilityLabel={i.title} style={styles.item} onPress={() => router.push(`/admin/${i.videoId}`)}>
+            <Press scaleTo={0.98} key={i.videoId} accessibilityRole="button" accessibilityLabel={i.title} style={styles.item} onPress={() => router.push(`/admin/${i.videoId}`)}>
               <Image accessibilityIgnoresInvertColors source={{ uri: thumb(i.videoId) }} style={styles.photo} />
               <View style={styles.info}>
                 <Text numberOfLines={2} style={styles.name}>{i.title}</Text>
@@ -106,7 +107,7 @@ export default function Admin() {
                   </View>
                 )}
               </View>
-            </Pressable>
+            </Press>
           ))}
           </View>
         )}

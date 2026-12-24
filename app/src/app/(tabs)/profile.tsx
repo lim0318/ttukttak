@@ -2,10 +2,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { EMPTY_ART } from '../../components/emptyArt';
 import Icon from '../../components/Icon';
 import Segmented from '../../components/Segmented';
-import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { recipeMenu } from '../../components/recipeMenu';
 import { useRatings } from '../../components/useRatings';
 import { day, starText } from '../../components/Reviews';
@@ -22,7 +22,7 @@ import type { Recipe } from '../../shared/recipe';
 import { publishProfile, useProfile } from '../../flow/profile';
 import { displayName } from '../../shared/title';
 import { C, F, thumb, FS, R } from '../../theme';
-import { FadeImage } from '../../components/motion';
+import { FadeImage, Press } from '../../components/motion';
 import { keepWords } from '../../components/keepWords';
 
 const TABS = ['내 후기', '관심'];
@@ -84,21 +84,21 @@ export default function Profile() {
       <TopBar
         title="내 정보"
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="설정" hitSlop={10} onPress={() => router.push('/settings')}>
+          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="설정" hitSlop={10} onPress={() => router.push('/settings')}>
             <Icon name="gear" size={28} color={C.ink} />
-          </Pressable>
+          </Press>
         }
       />
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space }} keyboardShouldPersistTaps="handled">
         <View style={styles.who}>
-          <Pressable accessibilityRole="button" accessibilityLabel="프로필 사진 바꾸기" onPress={pickPhoto}>
+          <Press accessibilityRole="button" accessibilityLabel="프로필 사진 바꾸기" onPress={pickPhoto}>
             <View style={styles.avatar}>
-              {photo ? <FadeImage style={styles.avatarImage} source={{ uri: photo }} /> : <Icon name="user" size={38} weight="fill" color={C.idle} />}
+              {photo ? <FadeImage style={styles.avatarImage} source={{ uri: photo }} /> : <Icon name="chef" size={40} weight="fill" color={C.idle} />}
             </View>
             <View style={styles.camera}>
               <Icon name="camera" size={14} weight="fill" color={C.onAcc} />
             </View>
-          </Pressable>
+          </Press>
           {([['레시피', recipes.length], ['후기', mine.length], ['관심', liked.length]] as const).map(([label, value]) => (
             <View key={label} style={styles.stat}>
               <Text style={styles.statValue}>{value}</Text>
@@ -120,20 +120,20 @@ export default function Profile() {
           ) : (
             <Text style={[styles.nick, !name && styles.nickEmpty]} numberOfLines={1}>{name || '이름을 정해 주세요'}</Text>
           )}
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel={editing ? '저장' : '프로필 수정'}
             style={styles.editButton}
             onPress={() => (editing ? save() : (setDraft(name), setEditing(true)))}
           >
             <Text style={styles.edit}>{editing ? '저장' : '프로필 수정'}</Text>
-          </Pressable>
+          </Press>
         </View>
         <Segmented options={TABS} selected={tab} onSelect={setTab} />
         {tab === '내 후기' &&
           (mine.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['간식·디저트']} style={styles.emptyArt} />
+              <Image accessibilityIgnoresInvertColors source={EMPTY_ART.note} style={styles.emptyArt} />
               <Text style={styles.emptyTitle}>아직 후기가 없어요</Text>
               <Text style={styles.empty}>{keepWords('레시피 화면에서 별점을 눌러 후기를 남겨 보세요.')}</Text>
             </View>
@@ -143,7 +143,7 @@ export default function Profile() {
                 const last = n === mine.length - 1;
                 const recipe = byId(r.videoId)!;
                 return (
-                  <Pressable key={r.id} accessibilityRole="button" style={[styles.row, n === 0 && styles.first, last && styles.last]} onPress={() => router.push(`/review/${r.videoId}`)}>
+                  <Press scaleTo={0.98} key={r.id} accessibilityRole="button" style={[styles.row, n === 0 && styles.first, last && styles.last]} onPress={() => router.push(`/review/${r.videoId}`)}>
                     <FadeImage style={styles.rowPhoto} source={{ uri: thumb(r.videoId) }} />
                     <View style={styles.flex}>
                       <Text style={styles.rowTop}>
@@ -154,7 +154,7 @@ export default function Profile() {
                       <Text style={styles.channel} numberOfLines={1}>{channelLabel(recipe.channel)}</Text>
                       {r.text ? <Text style={styles.rowText}>{r.text}</Text> : null}
                     </View>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>
@@ -162,7 +162,7 @@ export default function Profile() {
         {tab === '관심' &&
           (liked.length === 0 ? (
             <View style={styles.emptyBox}>
-              <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['관심']} style={styles.emptyArt} />
+              <Image accessibilityIgnoresInvertColors source={EMPTY_ART.heart} style={styles.emptyArt} />
               <Text style={styles.emptyTitle}>아직 관심 요리가 없어요</Text>
               <Text style={styles.empty}>{keepWords('레시피 화면에서 관심을 누르면 여기에 모여요.')}</Text>
             </View>
@@ -172,7 +172,7 @@ export default function Profile() {
                 const stat = cardStat(stats[r.videoId], everyone[r.videoId]);
                 const dish = displayName(r);
                 return (
-                  <Pressable
+                  <Press
                     key={r.videoId}
                     accessibilityRole="button"
                     accessibilityLabel={dish}
@@ -196,7 +196,7 @@ export default function Profile() {
                         <Text style={styles.readyText}>바로 가능</Text>
                       </View>
                     ) : null}
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>

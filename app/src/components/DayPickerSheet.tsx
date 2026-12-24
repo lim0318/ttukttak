@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { dayLabel, fromDay, isPast, planDays, WEEKDAYS } from '../shared/week';
 import { C, F, FS, R } from '../theme';
 import Button from './Button';
 import Sheet from './Sheet';
+import { Press } from './motion';
 
 type Props = {
   title: string;
@@ -33,7 +34,7 @@ export default function DayPickerSheet({ title, subtitle, marked, today = new Da
           const has = marked.includes(day);
           const d = fromDay(day);
           return (
-            <Pressable
+            <Press
               key={day}
               accessibilityRole="button"
               accessibilityLabel={`${dayLabel(day)}${has ? ' 메뉴 있음' : ''}`}
@@ -45,7 +46,7 @@ export default function DayPickerSheet({ title, subtitle, marked, today = new Da
               <Text style={[styles.weekday, on && styles.onText]}>{WEEKDAYS[d.getDay()]}</Text>
               <Text style={[styles.num, on && styles.onText]}>{d.getDate()}</Text>
               <View style={[styles.dot, has && styles.dotOn]} />
-            </Pressable>
+            </Press>
           );
         })}
       </View>

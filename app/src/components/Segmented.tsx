@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { C, F, S, FS } from '../theme';
-import { reduced } from './motion';
+import { reduced, Press } from './motion';
 
 type Props = {
   options: readonly string[];
@@ -28,7 +28,7 @@ export default function Segmented({ options, selected, onSelect, counts }: Props
         const on = option === selected;
         const count = counts?.[option];
         return (
-          <Pressable
+          <Press scaleTo={0.98}
             key={option}
             accessibilityRole="button"
             accessibilityLabel={option}
@@ -40,7 +40,7 @@ export default function Segmented({ options, selected, onSelect, counts }: Props
               {option}
               {count !== undefined ? <Text style={on ? styles.count : styles.countOff}>{` ${count}`}</Text> : null}
             </Text>
-          </Pressable>
+          </Press>
         );
       })}
       {width > 0 && (

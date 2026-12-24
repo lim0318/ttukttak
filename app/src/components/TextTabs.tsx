@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { C, F, FS, S } from '../theme';
+import { Press } from './motion';
 
 type Props = {
   options: readonly string[];
@@ -21,7 +22,7 @@ export default function TextTabs({ options, selected, onSelect, underline }: Pro
       {options.map(option => {
         const on = option === selected;
         return (
-          <Pressable
+          <Press scaleTo={0.98}
             key={option}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
@@ -30,7 +31,7 @@ export default function TextTabs({ options, selected, onSelect, underline }: Pro
             onPress={() => onSelect(option)}
           >
             <Text style={[styles.label, on && styles.on]}>{option}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </ScrollView>

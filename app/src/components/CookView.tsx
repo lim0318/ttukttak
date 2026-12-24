@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Player from '../player/Player';
 import { cancelTimer, getTimers, restoreTimer, startTimer, subscribeTimers, type Timer } from '../flow/timers';
@@ -10,13 +10,14 @@ import type { Ingredient, Recipe } from '../shared/recipe';
 import { C, DARK, F, FS, R, S } from '../theme';
 import { NO_EMBED_NOTICE } from '../shared/notice';
 import { keepWords } from './keepWords';
-import { Pop } from './motion';
+import { Pop, Press } from './motion';
 import Button from './Button';
 import { currentSnack, hideSnack, showSnack } from './dialogs';
 import { displayName } from '../shared/title';
 import Icon from './Icon';
 import { amountLabel } from './format';
 import Sheet, { SheetRow } from './Sheet';
+import { tick } from '../flow/haptic';
 
 type Props = {
   recipe: Recipe;
@@ -78,6 +79,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   const [checked, setChecked] = useState<string[]>(() => added.get(recipe.videoId) ?? []);
   const times = [...new Set([step.text, ...(step.details ?? []), step.tip ?? ''].flatMap(findTimes))];
   const toggle = (label: string) => {
+    tick();
     const next = checked.includes(label) ? checked.filter(c => c !== label) : [...checked, label];
     added.set(recipe.videoId, next);
     setChecked(next);
@@ -86,7 +88,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   const ingredient = ({ name, amount, label }: Line, key: number) => {
     const on = checked.includes(label);
     return (
-      <Pressable
+      <Press
         key={key}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: on }}
@@ -99,7 +101,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         </Pop>
         <Text style={[styles.ingredient, size(15), styles.flex, on && styles.added]}>{name}</Text>
         {amount ? <Text style={[styles.amount, size(13)]}>{amount}</Text> : null}
-      </Pressable>
+      </Press>
     );
   };
   const line = (name: string, found?: Ingredient): Line => ({
@@ -129,14 +131,14 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   return (
     <View style={styles.screen}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel="요리 닫기" hitSlop={12} onPress={onClose}>
+        <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="요리 닫기" hitSlop={12} onPress={onClose}>
           <Icon name="x" size={24} color={DARK.ink} />
-        </Pressable>
+        </Press>
         <Text style={styles.dish} numberOfLines={1}>{displayName(recipe)}</Text>
         {!blocked && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`재생 속도 ${rate}배`} hitSlop={12} onPress={() => setPicking(true)}>
+          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`재생 속도 ${rate}배`} hitSlop={12} onPress={() => setPicking(true)}>
             <Text style={styles.rate}>{`${rate}배`}</Text>
-          </Pressable>
+          </Press>
         )}
       </View>
       {blocked ? (
@@ -217,14 +219,14 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         <View key={timer.id} style={[styles.timer, timer.left === 0 && styles.timerDone]}>
           <Text style={[styles.timerLabel, timer.left === 0 && styles.onDanger]}>{timer.videoId && timer.videoId !== recipe.videoId ? `${timer.dish} ${timer.label}` : timer.label}</Text>
           <Text style={[styles.timerLeft, timer.left === 0 && styles.onDanger]}>{timer.left > 0 ? clock(timer.left) : '끝났어요'}</Text>
-          <Pressable
+          <Press scaleTo={0.9}
             accessibilityRole="button"
             accessibilityLabel={`${timer.label} 타이머 지우기`}
             hitSlop={14}
             onPress={() => removeTimer(timer)}
           >
             <Icon name="x" size={22} color={timer.left === 0 ? C.onAcc : C.ink} />
-          </Pressable>
+          </Press>
         </View>
       ))}
       <View style={styles.nav}>

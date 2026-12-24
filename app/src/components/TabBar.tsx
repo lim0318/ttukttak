@@ -1,21 +1,23 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSettings } from '../db/meta';
 import { STRIP_SPACE, TAB_HEIGHT } from '../flow/bottomSpace';
 import { publishProfile, useProfile } from '../flow/profile';
 import { getTimers, subscribeTimers } from '../flow/timers';
 import { C, F, FS } from '../theme';
-import Icon, { type IconName } from './Icon';
+import NavIcon from './NavIcon';
+import type { NavName } from './navShapes';
 import { useKeyboardShown } from './useKeyboardShown';
+import { Pop, Press } from './motion';
 
-const TABS: Record<string, [string, IconName]> = {
-  index: ['홈', 'home'],
+const TABS: Record<string, [string, NavName]> = {
+  index: ['뚝딱', 'logo'],
   fridge: ['냉장고', 'fridge'],
-  menu: ['메뉴', 'calendar'],
-  shopping: ['장보기', 'bag'],
-  profile: ['내 정보', 'user'],
+  menu: ['메뉴', 'tray'],
+  shopping: ['장보기', 'basket'],
+  profile: ['내 정보', 'chef'],
 };
 
 type Props = {
@@ -45,7 +47,7 @@ export default function TabBar({ state, emitter, navigateToTab }: Props) {
         const on = state.index === n;
         const color = on ? C.ink : C.idle;
         return (
-          <Pressable
+          <Press
             key={route.key}
             accessibilityRole="tab"
             accessibilityLabel={label}
@@ -56,13 +58,16 @@ export default function TabBar({ state, emitter, navigateToTab }: Props) {
               if (!on && !event.defaultPrevented) navigateToTab(route.key);
             }}
           >
-            {route.name === 'profile' && photo ? (
-              <Image accessibilityLabel="내 사진" style={[styles.photo, on && styles.photoOn]} source={{ uri: photo }} />
-            ) : (
-              <Icon name={icon} size={25} weight={on && route.name === 'index' ? 'fill' : 'regular'} color={color} />
-            )}
+            {/* 고른 순간 그림이 통 튄다 */}
+            <Pop on={on}>
+              {route.name === 'profile' && photo ? (
+                <Image accessibilityLabel="내 사진" style={[styles.photo, on && styles.photoOn]} source={{ uri: photo }} />
+              ) : (
+                <NavIcon name={icon} on={on} color={color} />
+              )}
+            </Pop>
             <Text style={[styles.label, { color }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{label}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -79,7 +84,7 @@ export function useTabSpace(): number {
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  photo: { width: 25, height: 25, borderRadius: 13, backgroundColor: C.band },
+  photo: { width: 27, height: 27, borderRadius: 14, backgroundColor: C.band },
   photoOn: { borderWidth: 2, borderColor: C.ink },
   label: { fontSize: FS.micro, fontFamily: F.sb },
 });

@@ -1,14 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sendRating } from '../../api/community';
+import { EMPTY_ART } from '../../components/emptyArt';
 import Button from '../../components/Button';
 import { showSnack } from '../../components/dialogs';
-import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import Icon from '../../components/Icon';
-import { FadeImage } from '../../components/motion';
+import { FadeImage, Press } from '../../components/motion';
 import { StarPicker } from '../../components/Reviews';
 import { getRecipe } from '../../db/recipes';
 import { addReview, averageStars, listReviews } from '../../db/reviews';
@@ -50,14 +50,14 @@ export default function Done() {
   return (
     <SafeAreaView style={styles.screen}>
       {!mine && (
-        <Pressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.close} onPress={leave}>
+        <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="닫기" hitSlop={10} style={styles.close} onPress={leave}>
           <Icon name="x" size={24} color={C.ink} />
-        </Pressable>
+        </Press>
       )}
       {recipe && (
         <KeyboardAvoidingView style={styles.screen} behavior="padding">
           <ScrollView contentContainerStyle={[styles.content, mine && styles.contentTop]} keyboardShouldPersistTaps="handled">
-            <Image accessibilityIgnoresInvertColors source={CATEGORY_ICONS['밥']} style={styles.icon} />
+            <Image accessibilityIgnoresInvertColors source={EMPTY_ART.dish} style={styles.icon} />
             <Text style={styles.title}>다 만들었어요</Text>
             <Text style={styles.sub}>{`${displayName(recipe)}, 맛있게 드세요`}</Text>
             <FadeImage style={styles.photo} source={{ uri: thumb(videoId) }} />
@@ -78,9 +78,9 @@ export default function Done() {
           {mine && (
             <View style={styles.foot}>
               <Button kind="accent" title="후기 남기기" size="xl" disabled={stars === 0 || saving} onPress={save} />
-              <Pressable accessibilityRole="button" accessibilityLabel="건너뛰기" hitSlop={8} style={styles.skip} onPress={leave}>
+              <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="건너뛰기" hitSlop={8} style={styles.skip} onPress={leave}>
                 <Text style={styles.skipText}>건너뛰기</Text>
-              </Pressable>
+              </Press>
             </View>
           )}
         </KeyboardAvoidingView>
@@ -91,7 +91,7 @@ export default function Done() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
-  icon: { width: 84, height: 84, alignSelf: 'center' },
+  icon: { width: 120, height: 120, alignSelf: 'center' },
   close: { alignSelf: 'flex-start', paddingHorizontal: S.page, paddingVertical: 12 },
   content: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
   contentTop: { paddingTop: 28 },

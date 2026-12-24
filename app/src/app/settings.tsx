@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { resetAdmin, useIsAdmin } from '../api/admin';
 import { signOutAll } from '../api/auth';
@@ -10,6 +10,7 @@ import { showConfirm } from '../components/dialogs';
 import Icon, { type IconName } from '../components/Icon';
 import { getSettings, setSetting, type Settings } from '../db/meta';
 import { C, F, FS, R } from '../theme';
+import { Press } from '../components/motion';
 
 const SIZES = { 최소: 0.8, 작게: 0.9, 보통: 1, 크게: 1.15, 최대: 1.3 } as const;
 
@@ -62,7 +63,7 @@ export default function SettingsScreen() {
           <Text style={[styles.preview, { fontSize: 17 * settings.fontScale, lineHeight: 26 * settings.fontScale }]}>두부는 적당한 크기로 썬다.</Text>
           <View style={styles.sizes}>
             {Object.keys(SIZES).map(name => (
-              <Pressable
+              <Press
                 key={name}
                 accessibilityRole="button"
                 accessibilityLabel={name}
@@ -71,24 +72,24 @@ export default function SettingsScreen() {
                 onPress={() => change('fontScale', SIZES[name as keyof typeof SIZES])}
               >
                 <Text style={[styles.sizeText, name === size && styles.sizeTextOn]} maxFontSizeMultiplier={1.2}>{name}</Text>
-              </Pressable>
+              </Press>
             ))}
           </View>
         </View>
         <View style={styles.box}>
           {isAdmin && (
-            <Pressable accessibilityRole="button" accessibilityLabel="운영" style={styles.row} onPress={() => router.push('/admin')}>
+            <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel="운영" style={styles.row} onPress={() => router.push('/admin')}>
               <Icon name="gear" size={22} color={C.icon} />
               <Text style={styles.label}>운영</Text>
               <Icon name="next" size={18} color={C.sub} />
-            </Pressable>
+            </Press>
           )}
           <View style={styles.row}>
             <Icon name="info" size={22} color={C.icon} />
             <Text style={styles.label}>버전</Text>
             <Text style={styles.value}>{Constants.expoConfig?.version}</Text>
           </View>
-          <Pressable
+          <Press scaleTo={0.98}
             accessibilityRole="button"
             accessibilityLabel="로그아웃"
             style={styles.row}
@@ -106,7 +107,7 @@ export default function SettingsScreen() {
           >
             <Icon name="signout" size={22} color={C.danger} />
             <Text style={[styles.label, styles.logout]}>로그아웃</Text>
-          </Pressable>
+          </Press>
         </View>
       </ScrollView>
     </View>

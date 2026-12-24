@@ -6,6 +6,7 @@ import { confirmRemove } from '../components/confirmRemove';
 import { showSnack } from '../components/dialogs';
 import { getRecipe, saveRecipe } from '../db/recipes';
 import { listStates, setState } from '../db/meta';
+import { tick } from './haptic';
 
 // 지금 받아 오는 중인 영상. 그 하트를 또 눌러도 한 번만 받는다.
 const busy = new Set<string>();
@@ -13,6 +14,7 @@ const busy = new Set<string>();
 /** 인기 요리의 ♡: 안 담은 것은 서버에서 받아 와 담고, 담은 것은 빼거나 관심을 끈다. 바뀌면 after 를 부른다. */
 export async function heartPopular(db: SQLiteDatabase, item: PopularItem, after: () => void) {
   if (busy.has(item.videoId)) return;
+  tick();
   const mine = await getRecipe(db, item.videoId);
   if (mine) {
     const on = !!(await listStates(db))[item.videoId]?.favorite;

@@ -3,7 +3,7 @@ import { Animated, Image, Keyboard, KeyboardAvoidingView, Modal, PanResponder, P
 import { rubberband, shouldClose } from '../flow/drag';
 import { C, F, FS, R, spring } from '../theme';
 import Icon from './Icon';
-import { reduced } from './motion';
+import { reduced, Press } from './motion';
 
 /** 위로 끌 때 아래가 비어 보이지 않게 창 아래를 늘려 둔 높이. 고무줄도 이 이상은 따라오지 않는다. */
 const BLEED = 40;
@@ -156,9 +156,9 @@ function Panel({ visible, onClose, bottomInset, closeLabel = '닫기', title, su
               {subtitle ? <Text numberOfLines={1} style={styles.sub}>{subtitle}</Text> : null}
             </View>
             {action ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={action.accessibilityLabel ?? action.label} hitSlop={10} onPress={action.onPress}>
+              <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={action.accessibilityLabel ?? action.label} hitSlop={10} onPress={action.onPress}>
                 <Text style={styles.action}>{action.label}</Text>
-              </Pressable>
+              </Press>
             ) : null}
           </View>
         </View>
@@ -179,7 +179,7 @@ export function SheetRow({ icon, label, note, danger, selected, onPress }: {
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Press scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
@@ -192,7 +192,7 @@ export function SheetRow({ icon, label, note, danger, selected, onPress }: {
         <Text style={[styles.label, danger && styles.danger]}>{label}</Text>
         {note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

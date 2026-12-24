@@ -6,9 +6,8 @@ export const STRIP_SPACE = 56;
 /** 아래 탭 막대의 높이 */
 export const TAB_HEIGHT = 60;
 
-/** 홈의 "레시피 추가" 버튼 높이, 대략의 폭, 아래에서 띄운 높이 */
-export const FAB_SIZE = 48;
-export const FAB_WIDTH = 140;
+/** 홈의 "레시피 추가" 동그란 버튼 지름과 아래에서 띄운 높이 */
+export const FAB_SIZE = 56;
 export const FAB_BOTTOM = TAB_HEIGHT + 12;
 
 /** strip 이 null 이면 그 화면에는 타이머 줄을 띄우지 않는다. */
@@ -28,7 +27,7 @@ export function bottomSpace(segments: readonly string[], timers: number, footer 
     // 홈의 타이머 줄은 "레시피 추가" 왼쪽에 둔다. 스낵바는 잠깐 뜨는 것이라 막대 바로 위에서 + 버튼을 덮는다.
     // 타이머 줄이 있으면 덮을 수 없으니 + 버튼 위로 올린다.
     if (!second || second === 'index') {
-      return { strip: TAB_HEIGHT + 8, snack: timers ? FAB_BOTTOM + FAB_SIZE + 8 : FAB_BOTTOM, stripRight: FAB_WIDTH + 24 };
+      return { strip: TAB_HEIGHT + 8, snack: timers ? FAB_BOTTOM + FAB_SIZE + 8 : FAB_BOTTOM, stripRight: FAB_SIZE + 24 };
     }
     // 메뉴의 "장보기에 담기", 장보기의 "냉장고에 넣기" 버튼은 막대 위에 있다.
     if (second === 'menu' || footer) return above(TAB_HEIGHT + 70, TAB_HEIGHT + 70);

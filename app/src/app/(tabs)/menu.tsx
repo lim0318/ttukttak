@@ -1,11 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
-import { FadeImage } from '../../components/motion';
+import { FadeImage, Press } from '../../components/motion';
 import PlanPickSheet from '../../components/PlanPickSheet';
 import Segmented from '../../components/Segmented';
 import { useTabSpace } from '../../components/TabBar';
@@ -122,17 +122,17 @@ export default function Menu() {
                   const name = displayName(item.recipe);
                   return (
                     <View key={item.id} style={styles.dish}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={name} style={styles.dishMain} onPress={() => router.push(`/recipe/${item.recipe.videoId}`)}>
+                      <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={name} style={styles.dishMain} onPress={() => router.push(`/recipe/${item.recipe.videoId}`)}>
                         <FadeImage style={styles.photo} source={{ uri: thumb(item.recipe.videoId) }} />
                         <Text numberOfLines={1} style={styles.dishName}>{name}</Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`${name} 빼기`} hitSlop={8} onPress={() => remove(item)}>
+                      </Press>
+                      <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`${name} 빼기`} hitSlop={8} onPress={() => remove(item)}>
                         <Icon name="x" size={18} color={C.sub} />
-                      </Pressable>
+                      </Press>
                     </View>
                   );
                 })}
-                <Pressable
+                <Press scaleTo={0.98}
                   accessibilityRole="button"
                   accessibilityLabel={`${dayLabel(day)} 요리 추가`}
                   accessibilityState={{ disabled: past }}
@@ -142,7 +142,7 @@ export default function Menu() {
                 >
                   {!past && <Icon name="plus" size={16} color={C.idle} />}
                   <Text style={styles.addText}>{past ? (items.length === 0 ? '비어 있어요' : '') : '요리 추가'}</Text>
-                </Pressable>
+                </Press>
               </View>
             </View>
           );
@@ -150,7 +150,7 @@ export default function Menu() {
         </View>
       </ScrollView>
       <View pointerEvents="box-none" style={[styles.footer, { bottom: bottom + TAB_HEIGHT + 12 }]}>
-        <Pressable
+        <Press scaleTo={0.98}
           accessibilityRole="button"
           accessibilityLabel="장보기에 담기"
           accessibilityState={{ disabled: count === 0 }}
@@ -158,10 +158,10 @@ export default function Menu() {
           style={[styles.cta, count === 0 && styles.ctaOff]}
           onPress={toShopping}
         >
-          <Icon name="cart" size={20} color={count === 0 ? C.idle : C.ink} />
+          <Icon name="basket" size={20} color={count === 0 ? C.idle : C.ink} />
           <Text style={[styles.ctaText, count === 0 && styles.ctaTextOff]}>장보기에 담기</Text>
           <Text style={[styles.ctaCount, count === 0 && styles.ctaTextOff]}>{`재료 ${count}개`}</Text>
-        </Pressable>
+        </Press>
       </View>
       <PlanPickSheet visible={!!adding} bottomInset={bottom} day={adding} recipes={recipes} pantry={pantry} onPick={pick} onClose={() => setAdding(null)} />
     </View>

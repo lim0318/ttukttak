@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { C, F, FS, R } from '../theme';
 import Icon from './Icon';
 import { keepWords } from './keepWords';
+import { Press } from './motion';
 
 type Props = { children: ReactNode; tone?: 'info' | 'warn'; plain?: boolean; style?: StyleProp<ViewStyle>; onClose?: () => void };
 
@@ -13,9 +14,9 @@ export default function Notice({ children, tone = 'info', plain, style, onClose 
       <View style={[styles.dot, tone === 'warn' && styles.warn]} />
       <Text style={styles.text}>{typeof children === 'string' ? keepWords(children) : children}</Text>
       {onClose ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="안내 닫기" hitSlop={12} onPress={onClose} style={styles.close}>
+        <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="안내 닫기" hitSlop={12} onPress={onClose} style={styles.close}>
           <Icon name="x" size={16} color={C.sub} />
-        </Pressable>
+        </Press>
       ) : null}
     </View>
   );

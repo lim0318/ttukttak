@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
 import { channelLabel } from '../../shared/channel';
@@ -25,7 +25,7 @@ import type { Recipe } from '../../shared/recipe';
 import { NO_EMBED_NOTICE } from '../../shared/notice';
 import { displayName } from '../../shared/title';
 import { C, F, thumb, R, S, FS } from '../../theme';
-import { FadeImage, Pop, Skeleton } from '../../components/motion';
+import { FadeImage, Pop, Skeleton, Press } from '../../components/motion';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Notice from '../../components/Notice';
@@ -43,6 +43,7 @@ import { STRIP_SPACE } from '../../flow/bottomSpace';
 import { getTimers, subscribeTimers } from '../../flow/timers';
 import { editableOf, isEdited, markEdited, revert } from '../../shared/edits';
 import MultilineInput from '../../components/MultilineInput';
+import { tick } from '../../flow/haptic';
 
 // 불러오는 동안의 글자 자리. 화면의 제목, 채널, 재료 줄 길이를 흉내 낸다.
 const BONES = ['60%', '35%', '80%', '100%', '100%', '100%'] as const;
@@ -163,6 +164,7 @@ export default function RecipeScreen() {
 
   // ♡: 미리보기에서는 내 폰에 담고, 담은 것을 다시 누르면 뺀다. 그 밖의 레시피는 관심 표시만 바꾼다.
   const pressHeart = async () => {
+    tick();
     if (preview) {
       const mine: Recipe = { ...recipe, source: 'heart', createdAt: Date.now() };
       await saveRecipe(db, mine);
@@ -214,6 +216,7 @@ export default function RecipeScreen() {
       .then(() => listPantry(db))
       .then(setNames);
   const toggleHave = async (name: string) => {
+    tick();
     const on = !has(pantry, name);
     await keep(name, on);
     showSnack(`${eul(name)} 냉장고${on ? '에 넣었어요' : '에서 뺐어요'}`, { label: '되돌리기', onPress: () => void keep(name, !on) });
@@ -274,7 +277,7 @@ export default function RecipeScreen() {
     // 물은 체크하지 않는다.
     if (water) return <View key={n} style={styles.ingredient}>{inside}</View>;
     return (
-      <Pressable
+      <Press
         key={n}
         accessibilityRole="checkbox"
         accessibilityLabel={name}
@@ -283,12 +286,12 @@ export default function RecipeScreen() {
         onPress={() => toggleHave(i.name)}
       >
         {inside}
-      </Pressable>
+      </Press>
     );
   };
 
   const items = [
-    ...(preview ? [] : [{ label: '메뉴에 넣기', icon: 'calendar' as const, onPress: () => openAddToPlan(db, recipe) }]),
+    ...(preview ? [] : [{ label: '메뉴에 넣기', icon: 'tray' as const, onPress: () => openAddToPlan(db, recipe) }]),
     ...(preview ? [] : [{ label: '내용 수정', icon: 'pencil' as const, onPress: () => setDraftFrom(recipe) }]),
     ...(!preview && isEdited(recipe) ? [{ label: '원본으로 되돌리기', icon: 'undo' as const, onPress: undo }] : []),
     { label: '틀린 곳 알리기', icon: 'flag' as const, onPress: () => setReporting(true) },
@@ -307,14 +310,14 @@ export default function RecipeScreen() {
                 title: '수정',
                 headerBackVisible: false,
                 headerLeft: () => (
-                  <Pressable accessibilityRole="button" accessibilityLabel="수정 취소" hitSlop={10} onPress={cancelEdit}>
+                  <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="수정 취소" hitSlop={10} onPress={cancelEdit}>
                     <Icon name="x" size={24} color={C.ink} />
-                  </Pressable>
+                  </Press>
                 ),
                 headerRight: () => (
-                  <Pressable accessibilityRole="button" accessibilityLabel="저장" hitSlop={10} onPress={saveEdit}>
+                  <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="저장" hitSlop={10} onPress={saveEdit}>
                     <Text style={styles.headerSave}>저장</Text>
-                  </Pressable>
+                  </Press>
                 ),
               }
             : {
@@ -322,9 +325,9 @@ export default function RecipeScreen() {
                 headerBackVisible: true,
                 headerLeft: undefined,
                 headerRight: () => (
-                  <Pressable accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
+                  <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="더보기" hitSlop={10} onPress={more}>
                     <Icon name="more" size={28} weight="bold" color={C.ink} />
-                  </Pressable>
+                  </Press>
                 ),
               }
         }
@@ -352,7 +355,7 @@ export default function RecipeScreen() {
             <Text style={styles.channel} numberOfLines={1} ellipsizeMode="tail">
               {channelLabel(recipe.channel)}
             </Text>
-            <Pressable
+            <Press scaleTo={0.9}
               accessibilityRole="link"
               accessibilityLabel="원본 영상 보기"
               hitSlop={8}
@@ -361,7 +364,7 @@ export default function RecipeScreen() {
             >
               <Text style={styles.originText}>원본 영상</Text>
               <Icon name="next" size={13} color={C.icon} />
-            </Pressable>
+            </Press>
           </View>
           {preview && (
             <>
@@ -381,7 +384,7 @@ export default function RecipeScreen() {
             </>
           )}
           {!preview && !editing && (
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityLabel="후기 보기"
               style={styles.rate}
@@ -401,7 +404,7 @@ export default function RecipeScreen() {
               <View style={styles.rateEnd}>
                 <Icon name="next" size={13} color={C.icon} />
               </View>
-            </Pressable>
+            </Press>
           )}
           {!preview && !editing && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
           {stats?.verified && !isEdited(recipe) ? <VerifiedBadge /> : null}
@@ -423,7 +426,7 @@ export default function RecipeScreen() {
           {['재료', '순서'].map(name => {
             const on = (name === '순서') === showSteps;
             return (
-              <Pressable
+              <Press
                 key={name}
                 accessibilityRole="button"
                 accessibilityLabel={name}
@@ -432,18 +435,18 @@ export default function RecipeScreen() {
                 onPress={() => setTab(name)}
               >
                 <Text style={[styles.tabText, on && styles.tabTextOn]}>{`${name} ${name === '순서' ? recipe.steps.length : recipe.ingredients.length}`}</Text>
-              </Pressable>
+              </Press>
             );
           })}
           <View style={styles.flex} />
           <View style={styles.serving}>
-            <Pressable accessibilityRole="button" accessibilityLabel="줄이기" hitSlop={6} style={styles.stepper} onPress={() => change(-1)}>
+            <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="줄이기" hitSlop={6} style={styles.stepper} onPress={() => change(-1)}>
               <Icon name="minus" size={15} weight="bold" color={C.icon} />
-            </Pressable>
+            </Press>
             <Text style={styles.people}>{base ? `${people}인분` : MULTIPLE_LABELS[factor]}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="늘리기" hitSlop={6} style={styles.stepper} onPress={() => change(1)}>
+            <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="늘리기" hitSlop={6} style={styles.stepper} onPress={() => change(1)}>
               <Icon name="plus" size={15} weight="bold" color={C.icon} />
-            </Pressable>
+            </Press>
           </View>
         </View>
 
@@ -451,9 +454,9 @@ export default function RecipeScreen() {
           <View style={styles.status}>
             <Text style={styles.statusText}>{toBuy.length === 0 ? '재료가 다 있어요' : `재료 ${toBuy.length}개가 모자라요`}</Text>
             {toBuy.length > 0 && (
-              <Pressable accessibilityRole="button" accessibilityLabel="모자란 재료 장보기에 담기" hitSlop={10} style={styles.statusButton} onPress={() => shop(recipe, state)}>
+              <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="모자란 재료 장보기에 담기" hitSlop={10} style={styles.statusButton} onPress={() => shop(recipe, state)}>
                 <Text style={styles.link}>장보기에 담기</Text>
-              </Pressable>
+              </Press>
             )}
           </View>
         )}
@@ -489,9 +492,9 @@ export default function RecipeScreen() {
                     <View style={styles.flex}>
                       <Text style={styles.stepText}>{keepWords(scaleText(s.text, factor))}</Text>
                       {!editing && (
-                        <Pressable accessibilityRole="link" accessibilityLabel={`${n + 1}단계 장면 보기`} hitSlop={6} onPress={() => Linking.openURL(`https://youtu.be/${videoId}?t=${Math.floor(s.startSec)}`)}>
+                        <Press scaleTo={0.9} accessibilityRole="link" accessibilityLabel={`${n + 1}단계 장면 보기`} hitSlop={6} onPress={() => Linking.openURL(`https://youtu.be/${videoId}?t=${Math.floor(s.startSec)}`)}>
                           <Text style={styles.time}>{`▶ ${clock(s.startSec)}`}</Text>
-                        </Pressable>
+                        </Press>
                       )}
                     </View>
                   </View>
@@ -508,7 +511,7 @@ export default function RecipeScreen() {
             <IconButton burst icon="heart" label="관심" bare selected={state.favorite} filled={state.favorite} color={state.favorite ? C.heart : C.ink} onPress={pressHeart} />
           </View>
           <View style={styles.square}>
-            <IconButton icon="cart" label="장보기에 담기" bare onPress={() => shop(recipe, state)} />
+            <IconButton icon="basket" label="장보기에 담기" bare onPress={() => shop(recipe, state)} />
           </View>
           <Button
             kind="accent"

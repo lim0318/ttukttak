@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, FS } from '../theme';
 import Icon from './Icon';
-import { Bump } from './motion';
+import { Bump, Press } from './motion';
 
 type Props = {
   title: string;
@@ -31,9 +31,9 @@ export default function TopBar({ title, sub, onSubPress, subLabel, right }: Prop
         <View style={styles.text}>
           <Text style={styles.title}>{title}</Text>
           {line && onSubPress ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={subLabel} hitSlop={10} style={styles.bump} onPress={onSubPress}>
+            <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={subLabel} hitSlop={10} style={styles.bump} onPress={onSubPress}>
               {line}
-            </Pressable>
+            </Press>
           ) : line}
         </View>
         {right ? <View style={styles.right}>{right}</View> : null}

@@ -1,14 +1,14 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import Button from '../../components/Button';
 import { CATEGORY_ICONS } from '../../components/categoryIcon';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { canRetry, errorMessage } from '../../flow/messages';
 import { keepWords } from '../../components/keepWords';
 import { C, F, thumb, FS, R, S } from '../../theme';
-import { FadeImage } from '../../components/motion';
+import { FadeImage, Press } from '../../components/motion';
 
 // 얼마나 됐는지는 알 수 없어서, 막대가 계속 오가며 일하는 중임을 보여준다.
 function Working() {
@@ -79,7 +79,7 @@ export default function Analyze() {
       ) : (
         <>
           <Button title="뒤에서 계속하기" onPress={leave} style={styles.main} />
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel="가져오기 취소"
             style={styles.cancel}
@@ -89,7 +89,7 @@ export default function Analyze() {
             }}
           >
             <Text style={styles.cancelText}>가져오기 취소</Text>
-          </Pressable>
+          </Press>
         </>
       )}
     </View>
