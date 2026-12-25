@@ -39,6 +39,8 @@ import { tick } from '../../flow/haptic';
 
 /** 고정 버튼(48)과 위아래 틈만큼 목록 아래를 더 비운다 */
 const FOOTER_SPACE = 66;
+/** 차례로 담기 상자가 떠 있을 때 비우는 높이 */
+const RUN_SPACE = 190;
 
 export default function Shopping() {
   const db = useSQLiteContext();
@@ -51,6 +53,9 @@ export default function Shopping() {
   const [view, setView] = useState('요리별');
   const [name, setName] = useState('');
   const [channels, setChannels] = useState<Record<string, string>>({});
+  // 쿠팡에서 차례로 담기: 찾을 이름들과 지금 연 자리. 담았다고 누른 것은 '담음'만 붙이고 체크(샀어요)는 하지 않는다.
+  const [run, setRun] = useState<{ names: string[]; at: number }>();
+  const [carted, setCarted] = useState<string[]>([]);
 
   const reload = useCallback(() => {
     listShopping(db).then(setLines);
@@ -113,6 +118,20 @@ export default function Shopping() {
       ],
     });
 
+  const toFind = [...new Set(lines.filter(l => !l.checked && !carted.includes(l.name)).map(l => l.name))];
+  const search = (names: string[], at: number) => {
+    setRun({ names, at });
+    Linking.openURL(coupangSearchUrl(names[at]));
+  };
+  const nextFind = (added: boolean) => {
+    if (!run) return;
+    if (added) setCarted(c => [...c, run.names[run.at]]);
+    if (run.at + 1 < run.names.length) search(run.names, run.at + 1);
+    else setRun(undefined);
+  };
+  // 도는 중에 목록을 비우면 남은 것도 버린다.
+  const running = lines.length > 0 ? run : undefined;
+
   const row = (line: ShoppingLine, showDishes: boolean) => (
     <View key={`${line.name}-${line.checked}`} style={styles.row}>
       <Press
@@ -134,6 +153,7 @@ export default function Shopping() {
           <Text style={[styles.name, line.checked && styles.done]}>{line.name}</Text>
           {showDishes && line.dishes.length > 0 && <Text style={styles.dishes}>{line.dishes.join(', ')}</Text>}
         </View>
+        {!line.checked && carted.includes(line.name) && <Text style={styles.carted}>담음</Text>}
         <Text style={[styles.amount, line.checked && styles.done]}>{line.amount}</Text>
       </Press>
       <Press scaleTo={0.9}
@@ -166,7 +186,7 @@ export default function Shopping() {
     );
   };
   // 산 것이 있으면 냉장고로 옮기는 버튼을 막대 위에 고정한다. 글자를 치는 동안에는 숨긴다.
-  const footer = bought > 0 && !typing;
+  const footer = (bought > 0 || !!running) && !typing;
   useFocusEffect(
     useCallback(() => {
       setFooter(footer);
@@ -201,7 +221,7 @@ export default function Shopping() {
         }
       />
       {total > 0 && <ProgressBar ratio={bought / total} color={C.accent} track={C.line} style={styles.progress} />}
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space + (footer ? FOOTER_SPACE : 0) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space + (footer ? (running ? RUN_SPACE : 0) + (bought > 0 ? FOOTER_SPACE : 0) : 0) }} keyboardShouldPersistTaps="handled">
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
@@ -249,10 +269,24 @@ export default function Shopping() {
             );
           })
         )}
+        {!running && toFind.length > 0 && (
+          <Button kind="sub" title={`쿠팡에서 차례로 담기 · ${toFind.length}개`} style={styles.runStart} onPress={() => search(toFind, 0)} />
+        )}
       </ScrollView>
       {footer && (
         <View style={[styles.footer, { bottom: bottom + TAB_HEIGHT + 10 }]}>
-          <Button kind="accent" size="xl" title={`산 것 ${bought}개 냉장고에 넣기`} onPress={moveBought} />
+          {running && (
+            <View style={styles.run}>
+              <Text style={styles.runTitle}>{`${running.names[running.at]} 찾아봤어요 (${running.at + 1}/${running.names.length})`}</Text>
+              <Button kind="accent" title={running.names[running.at + 1] ? `담았어요 · 다음: ${running.names[running.at + 1]}` : '담았어요 · 끝내기'} oneLine onPress={() => nextFind(true)} />
+              <View style={styles.runRow}>
+                <Button kind="sub" title={running.names[running.at + 1] ? '안 담고 다음' : '안 담고 끝내기'} style={styles.flex} onPress={() => nextFind(false)} />
+                <Button kind="sub" title="그만하기" style={styles.flex} onPress={() => setRun(undefined)} />
+              </View>
+            </View>
+          )}
+          {/* 마트에서 산 것도 넣을 수 있게, 쿠팡을 도는 중에도 그대로 둔다. */}
+          {bought > 0 && <Button kind={running ? 'sub' : 'accent'} size="xl" title={`산 것 ${bought}개 냉장고에 넣기`} onPress={moveBought} />}
         </View>
       )}
     </View>
@@ -282,7 +316,12 @@ const styles = StyleSheet.create({
   shopText: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: C.grip, alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderColor: C.accent, backgroundColor: C.accent },
-  footer: { position: 'absolute', left: S.page, right: S.page },
+  footer: { position: 'absolute', left: S.page, right: S.page, gap: 8 },
+  carted: { fontSize: FS.small, fontFamily: F.b, color: C.verified },
+  runStart: { marginHorizontal: 12, marginBottom: 12 },
+  run: { gap: 8, padding: 14, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 6 },
+  runTitle: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
+  runRow: { flexDirection: 'row', gap: 8 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 },
   groupPhoto: { width: 64, height: 36, borderRadius: 8, backgroundColor: C.band },
   groupName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },

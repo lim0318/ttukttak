@@ -24,7 +24,7 @@ export type Deps = {
   gemini: (videoId: string) => Promise<{ analysis: Analysis; inputTokens: number; outputTokens: number }>;
 };
 
-export type Code = Denied | 'not_cooking' | 'not_public' | 'too_long' | 'analysis_failed' | 'busy';
+export type Code = Denied | 'not_found' | 'not_cooking' | 'not_public' | 'too_long' | 'analysis_failed' | 'busy';
 export type Result = { ok: true; video: VideoDoc; fromCache: boolean } | { ok: false; code: Code };
 
 const fail = (code: Code): Result => ({ ok: false, code });
@@ -70,10 +70,12 @@ async function fromStored(deps: Deps, doc: VideoDoc): Promise<Result> {
   return { ok: true, video: doc, fromCache: true };
 }
 
-export async function analyzeVideo(deps: Deps, { uid, videoId, admin }: { uid: string; videoId: string; admin?: boolean }): Promise<Result> {
+export async function analyzeVideo(deps: Deps, { uid, videoId, admin, cachedOnly }: { uid: string; videoId: string; admin?: boolean; cachedOnly?: boolean }): Promise<Result> {
   const { store } = deps;
   const stored = await getVideo(store, videoId);
   if (stored) return fromStored(deps, stored);
+  // 읽기만 하는 요청(미리보기, 별점). 서버에 없으면 새로 분석하지 않는다(지운 영상이 되살아나고 돈이 든다).
+  if (cachedOnly) return fail('not_found');
 
   const slot = await reserve(store, { uid, videoId, now: deps.now(), admin });
   if (!slot.ok) return fail(slot.reason);
@@ -138,6 +140,8 @@ export async function analyzeVideo(deps: Deps, { uid, videoId, admin }: { uid: s
         return finish(fail('busy'));
       }
       // 퍼가기가 막힌 영상을 Gemini 가 못 읽으면 볼 수 없는 영상이다.
+      // 토큰 값이 없는 실패(시간 초과, 연결 오류)는 잡아 둔 비용을 풀어 준다. 안 풀면 안 쓴 돈으로 하루 한도가 찬다.
+      if (!billed) await settle(store, { now: deps.now(), inputTokens: 0, outputTokens: 0 });
       await refundNews(store, { uid, now: deps.now() });
       await recordFailure(store, { videoId, now: deps.now() });
       return finish(fail(info.status === 'no_embed' && err.code === 'upstream' ? 'not_public' : 'analysis_failed'));

@@ -4,6 +4,7 @@ import { fetchPopular } from '../src/api/community';
 
 const mockTitle: { current?: string } = {};
 jest.mock('expo-router', () => ({
+  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
   useLocalSearchParams: () => ({}),
   router: { push: jest.fn() },
@@ -17,7 +18,7 @@ jest.mock('react-native-safe-area-context', () => {
 });
 jest.mock('../src/api/call', () => ({ callSearch: jest.fn() }));
 jest.mock('../src/api/community', () => ({
-  fetchPopular: jest.fn(async () => [{ videoId: 'z', title: '마라파스타', channel: '무짜', ratingAvg: 4.5, ratingCount: 2, saves: 2 }]),
+  fetchPopular: jest.fn(async () => ({ items: [{ videoId: 'z', title: '마라파스타', channel: '무짜', ratingAvg: 4.5, ratingCount: 2, saves: 2 }], total: 1, next: null, cuisines: [] })),
   fetchRatings: jest.fn(async () => ({})),
   markSaved: jest.fn(),
 }));

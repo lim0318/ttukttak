@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { CardStat } from '../flow/cardStat';
 import { channelLabel } from '../shared/channel';
-import { C, F, FS, thumb } from '../theme';
+import { viewsText } from '../flow/views';
+import { C, F, FS, listThumb } from '../theme';
 import ChannelAvatar from './ChannelAvatar';
 import Icon from './Icon';
 import { Burst, Enter, FadeImage, Press } from './motion';
@@ -12,6 +13,8 @@ type Props = {
   name: string;
   channel: string;
   channelImage?: string;
+  /** 유튜브 조회수. 인기 요리에서만 준다. */
+  views?: number;
   stat?: CardStat;
   /** 냉장고 재료로 지금 만들 수 있으면 사진에 알약을 단다 */
   ready?: boolean;
@@ -24,12 +27,12 @@ type Props = {
 };
 
 // 홈의 큰 카드 한 장. 자르지 않은 16:9 사진 아래에 채널 그림, 이름, 별점과 후기 수를 적는다.
-export default function GridCell({ index = 0, videoId, name, channel, channelImage, stat, ready, heart, verified, label, onPress, onLongPress }: Props) {
+export default function GridCell({ index = 0, videoId, name, channel, channelImage, views, stat, ready, heart, verified, label, onPress, onLongPress }: Props) {
   return (
-    <Enter style={styles.cell} delay={Math.min(index, 8) * 30}>
+    <Enter style={styles.cell} still={index >= 4} delay={Math.min(index, 4) * 30}>
       <Press accessibilityRole="button" accessibilityLabel={label ?? name} onPress={onPress} onLongPress={onLongPress} scaleTo={0.98}>
         <View style={styles.box}>
-          <FadeImage style={styles.photo} source={{ uri: thumb(videoId) }} />
+          <FadeImage style={styles.photo} source={{ uri: listThumb(videoId) }} />
           {ready && (
             <View accessible accessibilityLabel="지금 만들 수 있어요" style={styles.ready}>
               <Text style={styles.readyText}>지금 만들 수 있어요</Text>
@@ -51,7 +54,11 @@ export default function GridCell({ index = 0, videoId, name, channel, channelIma
                 </>
               ) : null}
             </View>
-            <Text style={styles.channel} numberOfLines={1}>{channelLabel(channel)}</Text>
+            <View style={styles.channelRow}>
+              {/* 이름이 길면 이름만 줄고 조회수는 다 보인다. */}
+              <Text style={[styles.channel, styles.channelName]} numberOfLines={1}>{channelLabel(channel)}</Text>
+              {views ? <Text style={styles.channel} numberOfLines={1}>{` · 조회수 ${viewsText(views)}`}</Text> : null}
+            </View>
           </View>
         </View>
       </Press>
@@ -80,6 +87,8 @@ const styles = StyleSheet.create({
   photo: { width: '100%', height: '100%' },
   ready: { position: 'absolute', top: 10, left: 10, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: C.bg },
   readyText: { fontSize: FS.small, fontFamily: F.b, color: C.ink },
+  channelRow: { flexDirection: 'row' },
+  channelName: { flexShrink: 1 },
   info: { flexDirection: 'row', gap: 11, marginTop: 11 },
   text: { flex: 1 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

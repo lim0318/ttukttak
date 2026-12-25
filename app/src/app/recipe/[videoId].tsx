@@ -401,9 +401,7 @@ export default function RecipeScreen() {
                   <Text style={styles.rateAction}>후기 남기기</Text>
                 </>
               )}
-              <View style={styles.rateEnd}>
-                <Icon name="next" size={13} color={C.icon} />
-              </View>
+              <Icon name="next" size={13} color={C.icon} />
             </Press>
           )}
           {!preview && !editing && publicAvg > 0 && <Text style={styles.sub}>{`전체 평균 ${publicAvg.toFixed(1)} (${stats!.ratingCount})`}</Text>}
@@ -588,9 +586,8 @@ const styles = StyleSheet.create({
   foot: { paddingHorizontal: 20 },
   headerSave: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
   input: { fontSize: FS.lead, fontFamily: F.r, color: C.ink, backgroundColor: C.soft, borderRadius: R.md, padding: 12 },
-  rateText: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
-  rateAction: { marginLeft: 'auto', fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
-  rateEnd: { marginLeft: 'auto' },
+  rateText: { flex: 1, fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
+  rateAction: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
   thick: { height: 10, marginTop: 14, backgroundColor: C.soft },
   statusButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.bg },
   time: { marginTop: 4, fontSize: FS.caption, fontFamily: F.b, color: '#b45309' },

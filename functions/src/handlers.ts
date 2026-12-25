@@ -1,3 +1,4 @@
+import type { PopularQuery } from './popular';
 import type { Result } from './analyze';
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -8,14 +9,15 @@ export type AnalyzePayload =
 
 /** 로그인과 입력을 확인하고 분석 결과를 앱이 저장하는 모양으로 바꾼다. */
 export async function handleAnalyze(
-  run: (input: { uid: string; videoId: string }) => Promise<Result>,
+  run: (input: { uid: string; videoId: string; cachedOnly?: boolean }) => Promise<Result>,
   uid: string | undefined,
   data: unknown,
 ): Promise<AnalyzePayload> {
   if (!uid) return { ok: false, code: 'unauthenticated' };
   const videoId = (data as { videoId?: unknown } | null)?.videoId;
   if (typeof videoId !== 'string' || !VIDEO_ID.test(videoId)) return { ok: false, code: 'invalid' };
-  const r = await run({ uid, videoId });
+  const cachedOnly = (data as { cachedOnly?: unknown }).cachedOnly === true;
+  const r = await run({ uid, videoId, ...(cachedOnly && { cachedOnly }) });
   if (!r.ok) return { ok: false, code: r.code };
   const { video } = r;
   return {
@@ -87,9 +89,31 @@ export async function handleRate(
   return outcome === 'ok' ? { ok: true } : { ok: false, code: outcome };
 }
 
-export async function handlePopular<T>(run: () => Promise<T>, uid: string | undefined): Promise<{ ok: true; items: T } | { ok: false; code: string }> {
+const SORTS = ['popular', 'rating', 'week', 'month'] as const;
+const word = (v: unknown) => (typeof v === 'string' && v && v.length <= 50 ? v : undefined);
+
+/** 조건 없이 부르는 것은 예전 앱이다(legacy). 새 앱은 조건과 시작 위치를 보낸다. */
+export async function handlePopular<T, P extends object>(
+  { legacy, page }: { legacy: () => Promise<T>; page: (q: PopularQuery) => Promise<P> },
+  uid: string | undefined,
+  data: unknown,
+): Promise<({ ok: true; items: T } | ({ ok: true } & P)) | { ok: false; code: string }> {
   if (!uid) return unauth;
-  return { ok: true, items: await run() };
+  if (!data) return { ok: true, items: await legacy() };
+  const d = data as Record<string, unknown>;
+  const offset = Number.isInteger(d.offset) && (d.offset as number) > 0 ? (d.offset as number) : 0;
+  return {
+    ok: true,
+    ...(await page({
+      sort: SORTS.find(s => s === d.sort) ?? 'popular',
+      category: word(d.category),
+      cuisine: word(d.cuisine),
+      query: word(d.query),
+      rated4: d.rated4 === true,
+      verified: d.verified === true,
+      offset,
+    })),
+  };
 }
 
 /** 한 번에 묻는 영상은 100개까지다. */

@@ -143,10 +143,10 @@ describe('analyzeVideo', () => {
     expect(await day(store)).toBeCloseTo(3 * each);
   });
 
-  it('a call that died without tokens keeps its held cost', async () => {
+  it('a call that died without tokens releases its held cost', async () => {
     const { deps, store } = setup({ gemini: vi.fn(async () => { throw geminiError('upstream'); }) });
     await analyzeVideo(deps, { uid: 'u1', videoId: V });
-    expect(await day(store)).toBe(config.reserveKrw);
+    expect(await day(store)).toBe(0);
   });
 
   it("our own quota/busy errors and youtube hiccups do not count against the video", async () => {

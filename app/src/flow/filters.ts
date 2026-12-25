@@ -1,4 +1,4 @@
-import type { PopularItem } from '../api/call';
+import type { PopularQuery, PopularSort } from '../api/call';
 import type { Recipe } from '../shared/recipe';
 import { displayName } from '../shared/title';
 
@@ -39,32 +39,29 @@ export function filterAndSort(recipes: Recipe[], f: Filters, { ratings, viewedAt
   return kept;
 }
 
-export const HOT_SORTS = ['인기순', '별점순', '담은 순'] as const;
+export const HOT_SORTS = ['인기순', '평점순', '이번 주', '이번 달'] as const;
+export type HotSort = (typeof HOT_SORTS)[number];
 export const HOT_RATINGS = ['전체', '4점 이상'] as const;
 
-/** 인기 요리 모드의 필터. 나라는 홈과 같이 따로 둔다. */
+const SORT_KEY: Record<HotSort, PopularSort> = { 인기순: 'popular', 평점순: 'rating', '이번 주': 'week', '이번 달': 'month' };
+
+/** 인기 요리 모드의 필터. 나라는 홈과 같이, 순서는 따로 둔다. */
 export type HotFilters = {
-  sort: (typeof HOT_SORTS)[number];
   rating: (typeof HOT_RATINGS)[number];
   verified: boolean;
 };
 
-export const NO_HOT_FILTERS: HotFilters = { sort: '인기순', rating: '전체', verified: false };
+export const NO_HOT_FILTERS: HotFilters = { rating: '전체', verified: false };
 
 export const hotActiveCount = (f: HotFilters, cuisine = '전체'): number =>
-  (f.sort !== NO_HOT_FILTERS.sort ? 1 : 0) + (f.rating !== '전체' ? 1 : 0) + (f.verified ? 1 : 0) + (cuisine !== '전체' ? 1 : 0);
+  (f.rating !== '전체' ? 1 : 0) + (f.verified ? 1 : 0) + (cuisine !== '전체' ? 1 : 0);
 
-/** 인기 요리를 나라, 별점, 확인됨으로 거르고 순서를 바꾼다. 같은 값끼리는 서버가 준 순서(인기순)를 지킨다. */
-export function filterPopular(items: PopularItem[], f: HotFilters, cuisine = '전체'): PopularItem[] {
-  const kept = items.filter(
-    i =>
-      (cuisine === '전체' || i.cuisine === cuisine) &&
-      (f.rating !== '4점 이상' || (i.ratingCount > 0 && i.ratingAvg >= 4)) &&
-      (!f.verified || i.verified),
-  );
-  const index = new Map(kept.map((i, n) => [i.videoId, n]));
-  const by = (a: PopularItem, b: PopularItem, diff: number) => diff || index.get(a.videoId)! - index.get(b.videoId)!;
-  if (f.sort === '별점순') return [...kept].sort((a, b) => by(a, b, (b.ratingCount ? b.ratingAvg : 0) - (a.ratingCount ? a.ratingAvg : 0)));
-  if (f.sort === '담은 순') return [...kept].sort((a, b) => by(a, b, b.saves - a.saves));
-  return kept;
-}
+/** 화면에서 고른 것을 서버에 보낼 조건으로 바꾼다. 고르지 않은 것은 보내지 않는다. */
+export const popularQuery = (sort: HotSort, category: string, cuisine: string, f: HotFilters, query: string): PopularQuery => ({
+  ...(sort !== '인기순' && { sort: SORT_KEY[sort] }),
+  ...(category !== '전체' && { category }),
+  ...(cuisine !== '전체' && { cuisine }),
+  ...(f.rating !== '전체' && { rated4: true }),
+  ...(f.verified && { verified: true }),
+  ...(query.trim() && { query: query.trim() }),
+});

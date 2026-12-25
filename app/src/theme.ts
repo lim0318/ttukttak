@@ -79,5 +79,7 @@ export const FONTS = {
 };
 
 export const thumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
-/** 고화질 썸네일이 없는 영상은 이 크기로 대신 받는다. */
-export const thumbFallback = (uri: string) => uri.replace('maxresdefault', 'mqdefault');
+/** 목록 카드용. 큰 것(160KB)의 절반이 안 되는 640px 이라 빨리 뜬다. 위아래 검은 띠는 16:9 칸에서 잘린다. */
+export const listThumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/sddefault.jpg`;
+/** 그 크기의 썸네일이 없는 영상은 작은 것으로 대신 받는다. */
+export const thumbFallback = (uri: string) => uri.replace(/(maxres|sd)default/, 'mqdefault');

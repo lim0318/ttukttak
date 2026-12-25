@@ -57,7 +57,8 @@ function tick() {
     Vibration.vibrate([0, 600, 300, 600, 300, 600]);
     done.forEach(t => ring(t).catch(() => {}));
   }
-  publish(next);
+  // 남은 초가 바뀔 때만 알린다. 0.5초마다 알리면 화면들이 계속 다시 그려진다.
+  if (next.some((t, i) => t.left !== timers[i].left)) publish(next);
 }
 
 // 앱 밖에 있어도 알 수 있게 알림을 예약한다. 허락하지 않으면 앱 안에서만 알려준다.

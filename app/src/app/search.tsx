@@ -1,13 +1,16 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { heartPopular } from '../flow/popularHeart';
 import { listRecipes } from '../db/recipes';
 import { listStates } from '../db/meta';
 import GridCell from '../components/GridCell';
 import { GridSkeleton, PopularFailed } from '../components/PopularState';
-import { usePopular } from '../components/usePopular';
+import { nearEnd, usePopular } from '../components/usePopular';
+import PopularMore from '../components/PopularMore';
+import { useIsAdmin } from '../api/admin';
+import { popularAdminMenu } from '../components/popularAdminMenu';
 import { reviewStats } from '../db/reviews';
 import { cardStat, type CardStat } from '../flow/cardStat';
 import Icon from '../components/Icon';
@@ -29,16 +32,22 @@ export default function Search() {
   const db = useSQLiteContext();
   const [text, setText] = useState(q ?? '');
   const [query, setQuery] = useState((q ?? '').trim());
-  const { items: popular, load: loadPopular, retry: retryPopular } = usePopular();
+  const { items: popular, hasMore, moreFailed, load: loadPopular, retry: retryPopular, more, remove: dropPopular } = usePopular();
+  const isAdmin = useIsAdmin();
   const [mine, setMine] = useState<string[]>([]);
   const [stars, setStars] = useState<Record<string, CardStat>>({});
   const loadMine = () =>
     Promise.all([listRecipes(db), listStates(db)]).then(([rs, st]) => setMine(rs.filter(r => st[r.videoId]?.favorite).map(r => r.videoId)));
   useEffect(() => {
     loadPopular();
-    loadMine();
-    reviewStats(db).then(setStars);
   }, []);
+  // 레시피 화면에서 담거나 뺀 것이 돌아왔을 때 하트에 보여야 한다.
+  useFocusEffect(
+    useCallback(() => {
+      loadMine();
+      reviewStats(db).then(setStars);
+    }, [db]),
+  );
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [code, setCode] = useState<string | null>(null);
 
@@ -75,27 +84,47 @@ export default function Search() {
           onSubmitEditing={() => setQuery(text.trim())}
         />
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {!query && popular === null && <PopularFailed onRetry={retryPopular} />}
-        {!query && popular !== null && (
-          <View style={styles.grid}>
-            {popular === undefined && <GridSkeleton />}
-            {popular?.map((item, n) => (
-              <GridCell
-                key={item.videoId}
-                index={n}
-                videoId={item.videoId}
-                name={item.title}
-                label={`인기 요리 ${item.title}`}
-                channel={item.channel}
-                verified={item.verified}
-                stat={cardStat(stars[item.videoId], item)}
-                heart={{ on: mine.includes(item.videoId), onPress: () => heartPopular(db, item, loadMine) }}
-                onPress={() => router.push(`/recipe/${item.videoId}`)}
-              />
-            ))}
+      <FlatList
+        data={query ? [] : popular ?? []}
+        keyExtractor={item => item.videoId}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={64}
+        onScroll={e => !query && !moreFailed && nearEnd(e) && more()}
+        renderItem={({ item, index }) => (
+          // 카드는 화면 끝까지 펴진다.
+          <View style={styles.card}>
+            <GridCell
+              index={index}
+              videoId={item.videoId}
+              name={item.title}
+              label={`인기 요리 ${item.title}`}
+              channel={item.channel}
+              verified={item.verified}
+              views={item.views}
+              stat={cardStat(stars[item.videoId], item)}
+              heart={{ on: mine.includes(item.videoId), onPress: () => heartPopular(db, item, loadMine) }}
+              onPress={() => router.push(`/recipe/${item.videoId}`)}
+              onLongPress={isAdmin ? () => popularAdminMenu(item, dropPopular) : undefined}
+            />
           </View>
         )}
+        ListHeaderComponent={
+          <>
+            {!query && popular === null && <PopularFailed onRetry={retryPopular} />}
+            {!query && popular === undefined && (
+              <View style={styles.grid}>
+                <GridSkeleton />
+              </View>
+            )}
+          </>
+        }
+        ListFooterComponent={
+          <>
+        {!query && <PopularMore hasMore={hasMore} failed={moreFailed} onRetry={more} />}
         {!!query && !items && !code && <ActivityIndicator style={styles.wait} color={C.ink} />}
         {!!query && code && (
           <View style={styles.box}>
@@ -133,7 +162,9 @@ export default function Search() {
           </Press>
         ))}
         {!!query && !!items?.length && <Text style={styles.note}>새로 가져오는 영상은 하루 3개까지예요. 바로 열림은 세지 않아요.</Text>}
-      </ScrollView>
+          </>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -147,6 +178,7 @@ const styles = StyleSheet.create({
   wait: { marginTop: 40 },
   empty: { marginTop: 40, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
   // 큰 카드는 제 여백이 있어서 화면 여백을 되돌린다.
+  card: { marginHorizontal: -20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
   box: { marginTop: 12, padding: 16, borderRadius: R.lg, borderWidth: 1, borderColor: C.line },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },

@@ -60,12 +60,12 @@ describe('reportRecipe', () => {
     await putVideo(s, { ...d, verified: true });
   };
 
-  it('stores the reason, counts the report and drops verified', async () => {
+  it('stores the reason, counts the report and keeps verified after one', async () => {
     const s = new MemoryStore();
     await seed(s);
     expect(await reportRecipe(s, { uid: 'u1', videoId: 'AAAAAAAAAAA', reason: '재료가 틀려요', now: NOON })).toBe('ok');
     const v = await getVideo(s, 'AAAAAAAAAAA');
-    expect(v).toMatchObject({ reports: 1, verified: false });
+    expect(v).toMatchObject({ reports: 1, verified: true });
     const reports = await s.get<{ reason: string; uid: string }>(`reports/AAAAAAAAAAA_u1_2026-12-18`);
     expect(reports).toMatchObject({ reason: '재료가 틀려요', uid: 'u1' });
   });

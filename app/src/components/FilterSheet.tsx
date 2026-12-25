@@ -2,7 +2,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import Sheet from './Sheet';
 import Button from './Button';
 import Chip from './Chip';
-import { HOT_RATINGS, HOT_SORTS, RATINGS, SORTS, type Filters, type HotFilters } from '../flow/filters';
+import { HOT_RATINGS, RATINGS, SORTS, type Filters, type HotFilters } from '../flow/filters';
 import { C, F, FS } from '../theme';
 
 type Props = {
@@ -49,11 +49,11 @@ export default function FilterSheet({ visible, bottomInset, onClose, filters, cu
       title="필터"
       action={{ label: '초기화', accessibilityLabel: '필터 초기화', onPress: onReset }}
     >
-        <Text style={[styles.section, styles.first]}>정렬</Text>
-        {hot ? (
-          <Options items={HOT_SORTS} selected={hot.filters.sort} label={s => s} onSelect={sort => hot.onFilters({ sort })} />
-        ) : (
-          <Options items={SORTS} selected={filters.sort} label={s => s} onSelect={sort => onFilters({ sort })} />
+        {!hot && (
+          <>
+            <Text style={[styles.section, styles.first]}>정렬</Text>
+            <Options items={SORTS} selected={filters.sort} label={s => s} onSelect={sort => onFilters({ sort })} />
+          </>
         )}
 
         {cuisines.length > 1 && (

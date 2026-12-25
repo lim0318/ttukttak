@@ -53,6 +53,21 @@ export const youtubeChannelImage =
     }
   };
 
+/** 영상들의 조회수. 한 번에 50개까지다. 묻지 못했으면 undefined(다음에 다시 묻는다). */
+export const youtubeViews =
+  (apiKey: string, fetchFn: typeof fetch = fetch) =>
+  async (videoIds: string[]): Promise<Record<string, number> | undefined> => {
+    try {
+      const params = new URLSearchParams({ part: 'statistics', id: videoIds.join(','), key: apiKey });
+      const res = await fetchFn(`https://www.googleapis.com/youtube/v3/videos?${params}`, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) return undefined;
+      const body = (await res.json()) as { items?: { id?: string; statistics?: { viewCount?: string } }[] };
+      return Object.fromEntries((body.items ?? []).flatMap(i => (i.id ? [[i.id, Number(i.statistics?.viewCount ?? 0)]] : [])));
+    } catch {
+      return undefined;
+    }
+  };
+
 /** "PT1H2M3S" 같은 ISO 8601 길이를 초로 바꾼다. 읽지 못하면 undefined. */
 export function parseIsoDuration(text: string): number | undefined {
   const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(text);

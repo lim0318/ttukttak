@@ -88,15 +88,17 @@ export function FadeImage({ onLoad, onError, style, source, ...rest }: ImageProp
 }
 
 /** 처음 나타날 때 아래에서 살짝 올라오며 나타난다. delay 로 차례를 준다. */
-export function Enter({ delay = 0, style, children }: { delay?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const t = useRef(new Animated.Value(reduce ? 1 : 0)).current;
+export function Enter({ delay = 0, still, style, children }: { delay?: number; still?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  // 처음 그릴 때 정한 값을 계속 쓴다. 나중에 순서가 바뀌어도 새로 그리지 않는다.
+  const off = useRef(reduce || !!still).current;
+  const t = useRef(new Animated.Value(off ? 1 : 0)).current;
   useEffect(() => {
-    if (reduce) {
+    if (off) {
       t.setValue(1);
       return;
     }
     Animated.timing(t, { toValue: 1, duration: M.enter, delay, useNativeDriver: true }).start();
-  }, [t, delay]);
+  }, [t, delay, off]);
   return (
     <Animated.View style={[style, { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
       {children}

@@ -7,10 +7,11 @@ import { geminiRest } from './adapters/gemini';
 import { oembedFetch } from './adapters/oembed';
 import { analyzeVideo } from './analyze';
 import { config } from './config';
-import { youtubeChannelImage, youtubeDuration, youtubeSearch } from './adapters/youtube';
+import { youtubeChannelImage, youtubeDuration, youtubeSearch, youtubeViews } from './adapters/youtube';
 import { adminCorrections, adminDetail, adminEdit, adminImport, adminQueue, adminRemove, adminStats, adminVerify } from './admin';
 import { IMPORT_PROMPT } from './importPrompt';
-import { channelImages, popularVideos, rateVideo, setSaved, videoRatings } from './community';
+import { popularPage, popularVideos } from './popular';
+import { channelImages, rateVideo, setSaved, videoRatings } from './community';
 import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleRatings, handleReport, handleSaved, handleSearch } from './handlers';
 import { reportRecipe } from './report';
 import { searchVideos } from './search';
@@ -98,9 +99,20 @@ export const ratings = onCall(pictured, request =>
   ),
 );
 
-export const popular = onCall(pictured, request =>
-  handlePopular(() => popularVideos(firestoreStore(getFirestore()), Date.now(), channelImage()), request.auth?.uid),
-);
+// 조회수를 처음 받을 때는 영상 수만큼 저장하므로 시간을 넉넉히 둔다.
+export const popular = onCall({ ...pictured, timeoutSeconds: 60 }, request => {
+  const store = firestoreStore(getFirestore());
+  const image = channelImage();
+  const views = youtubeViews(YOUTUBE_API_KEY.value());
+  return handlePopular(
+    {
+      legacy: () => popularVideos(store, Date.now(), image, views),
+      page: q => popularPage(store, Date.now(), q, { image, views }),
+    },
+    request.auth?.uid,
+    request.data,
+  );
+});
 
 // 운영자 계정 번호(쉼표로 구분). functions/.env 에 적는다. 비밀은 아니지만 저장소에는 올리지 않는다.
 const ADMIN_UIDS = defineString('ADMIN_UIDS', { default: '' });

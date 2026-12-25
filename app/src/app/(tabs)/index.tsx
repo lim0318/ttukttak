@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EMPTY_ART } from '../../components/emptyArt';
 import AddFab from '../../components/AddFab';
@@ -15,7 +15,11 @@ import Icon from '../../components/Icon';
 import GridCell from '../../components/GridCell';
 import { FadeImage, Press } from '../../components/motion';
 import { GridSkeleton, PopularFailed } from '../../components/PopularState';
-import { usePopular } from '../../components/usePopular';
+import { nearEnd, usePopular } from '../../components/usePopular';
+import PopularMore from '../../components/PopularMore';
+import SortSheet from '../../components/SortSheet';
+import { useIsAdmin } from '../../api/admin';
+import { popularAdminMenu } from '../../components/popularAdminMenu';
 import { useRatings } from '../../components/useRatings';
 import { recipeMenu } from '../../components/recipeMenu';
 import { useTabSpace } from '../../components/TabBar';
@@ -27,9 +31,8 @@ import { listRecipes, saveRecipe } from '../../db/recipes';
 import { reviewStats } from '../../db/reviews';
 import { cardStat, type CardStat } from '../../flow/cardStat';
 import { listPantry } from '../../db/shopping';
-import { activeCount, filterAndSort, filterPopular, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS, type Filters, type HotFilters } from '../../flow/filters';
+import { activeCount, filterAndSort, hotActiveCount, NO_FILTERS, NO_HOT_FILTERS, popularQuery, type Filters, type HotFilters, type HotSort } from '../../flow/filters';
 import { homeList } from '../../flow/homeList';
-import { popularList } from '../../flow/popularList';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import Notice from '../../components/Notice';
 import { canRetry, shortErrorMessage } from '../../flow/messages';
@@ -65,6 +68,15 @@ export default function Home() {
   const [hotCategory, setHotCategory] = useState('전체');
   const [hotFilters, setHotFilters] = useState<HotFilters>(NO_HOT_FILTERS);
   const [hotCuisine, setHotCuisine] = useState('전체');
+  const [hotSort, setHotSort] = useState<HotSort>('인기순');
+  const [sorting, setSorting] = useState(false);
+  // 글자를 칠 때마다 서버에 묻지 않게 잠깐 멈춘 뒤의 것을 보낸다.
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    if (!query.trim()) return setAsked('');
+    const id = setTimeout(() => setAsked(query), 300);
+    return () => clearTimeout(id);
+  }, [query]);
   const jobs = useSyncExternalStore(subscribeJobs, getJobs);
   const pending = jobs.filter(j => j.status !== 'done');
   const finished = jobs.length - pending.length;
@@ -79,7 +91,9 @@ export default function Home() {
     setFilters({ ...NO_FILTERS, cookable: true });
   }, [cookable]);
 
-  const { items: received, load: loadPopular, retry: retryPopular } = usePopular();
+  const hotParams = hot ? popularQuery(hotSort, hotCategory, hotCuisine, hotFilters, asked) : {};
+  const { items: received, total, cuisines: served, hasMore, moreFailed, load: loadPopular, retry: retryPopular, more, remove: dropPopular } = usePopular(hotParams);
+  const isAdmin = useIsAdmin();
   const popular = received ?? [];
   useFocusEffect(useCallback(() => loadPopular(), [loadPopular]));
 
@@ -129,10 +143,9 @@ export default function Home() {
   const all = searching ? homeList(recipes, query, '전체') : filtered;
   const filterCount = activeCount(filters, picked);
 
-  const hotCuisines = CUISINES.filter(c => popular.some(i => i.cuisine === c));
-  const hotPicked = hotCuisines.some(c => c === hotCuisine) ? hotCuisine : '전체';
-  const hotItems = filterPopular(popularList(popular, query, hotCategory), hotFilters, hotPicked);
-  const badge = hot ? hotActiveCount(hotFilters, hotPicked) : filterCount;
+  const hotCuisines = CUISINES.filter(c => served.includes(c));
+  const narrowed = Object.keys(hotParams).some(k => k !== 'sort');
+  const badge = hot ? hotActiveCount(hotFilters, hotCuisine) : filterCount;
   // 저장한 것이 하나도 없는 처음 화면. 인기 요리를 바로 보여 주므로 고르는 것들은 숨긴다.
   const firstRun = !hot && loaded && recipes.length === 0 && !searching && popular.length > 0;
   const open = (r: Recipe) => router.push(`/recipe/${r.videoId}`);
@@ -160,7 +173,8 @@ export default function Home() {
               placeholder={hot ? '인기 요리 검색' : '요리 이름이나 재료'}
               placeholderTextColor={C.idle}
               value={query}
-              onChangeText={setQuery}
+              // 첫 화면에서 글자를 치면 검색 상태로 넘어간다. 안 그러면 입력칸이 사라진다.
+              onChangeText={t => { setQuery(t); if (firstRun) setSeeking(true); }}
               autoFocus={seeking}
             />
             {seeking && (
@@ -194,7 +208,55 @@ export default function Home() {
           onSelect={hot ? setHotCategory : setCategory}
         />
       )}
-      <ScrollView contentContainerStyle={{ paddingTop: 16, paddingBottom: space + FAB_SIZE }} keyboardShouldPersistTaps="handled">
+      <FlatList
+        testID="home-scroll"
+        // 보이는 카드만 그린다. 다 올려 두면 내릴수록 사진이 쌓여 버벅인다.
+        data={(hot || firstRun ? popular : all) as ((typeof popular)[number] | (typeof all)[number])[]}
+        keyExtractor={item => item.videoId}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={7}
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: space + FAB_SIZE }}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={64}
+        onScroll={e => (hot || firstRun) && !moreFailed && nearEnd(e) && more()}
+        renderItem={({ item, index }) => {
+          if (!hot && !firstRun) {
+            const r = item as (typeof all)[number];
+            return (
+              <GridCell
+                index={index}
+                videoId={r.videoId}
+                name={displayName(r)}
+                channel={r.channel}
+                channelImage={r.channelImage ?? everyone[r.videoId]?.channelImage}
+                stat={cardStat(mine[r.videoId], everyone[r.videoId] ?? server.get(r.videoId))}
+                ready={canMake(r, pantry)}
+                onPress={() => open(r)}
+                onLongPress={() => menu(r)}
+              />
+            );
+          }
+          const p = item as (typeof popular)[number];
+          return (
+            <GridCell
+              index={index}
+              videoId={p.videoId}
+              name={p.title}
+              label={`인기 요리 ${p.title}`}
+              channel={p.channel}
+              channelImage={p.channelImage}
+              verified={p.verified}
+              views={p.views}
+              stat={cardStat(mine[p.videoId], p)}
+              heart={{ on: saved.includes(p.videoId), onPress: () => heartPopular(db, p, reload) }}
+              onPress={() => router.push(`/recipe/${p.videoId}`)}
+              onLongPress={isAdmin ? () => popularAdminMenu(p, dropPopular) : undefined}
+            />
+          );
+        }}
+        ListHeaderComponent={
+          <>
         {error === 'not_youtube' && (
           <Notice tone="warn" style={styles.noticeBox} onClose={() => router.setParams({ error: undefined })}>
             유튜브 링크가 아니에요
@@ -233,23 +295,6 @@ export default function Home() {
               <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => setAdding(true)} />
             </View>
             <Text style={styles.sectionTitle}>인기 요리</Text>
-            <View style={styles.grid}>
-              {popular.map((item, n) => (
-                <GridCell
-                  key={item.videoId}
-                  index={n}
-                  videoId={item.videoId}
-                  name={item.title}
-                  label={`인기 요리 ${item.title}`}
-                  channel={item.channel}
-                  channelImage={item.channelImage}
-                  verified={item.verified}
-                  stat={cardStat(mine[item.videoId], item)}
-                  heart={{ on: saved.includes(item.videoId), onPress: () => heartPopular(db, item, reload) }}
-                  onPress={() => router.push(`/recipe/${item.videoId}`)}
-                />
-              ))}
-            </View>
           </>
         )}
         {hot && received === undefined && (
@@ -260,43 +305,25 @@ export default function Home() {
         {hot && received === null && <PopularFailed onRetry={retryPopular} />}
         {hot && !!received && (
           <>
-            <View style={styles.grid}>
-              {hotItems.map((item, n) => (
-                <GridCell
-                  key={item.videoId}
-                  index={n}
-                  videoId={item.videoId}
-                  name={item.title}
-                  label={`인기 요리 ${item.title}`}
-                  channel={item.channel}
-                  channelImage={item.channelImage}
-                  verified={item.verified}
-                  stat={cardStat(mine[item.videoId], item)}
-                  heart={{ on: saved.includes(item.videoId), onPress: () => heartPopular(db, item, reload) }}
-                  onPress={() => router.push(`/recipe/${item.videoId}`)}
-                />
-              ))}
+            <View style={styles.sortRow}>
+              <Text style={styles.total}>{`${total}개`}</Text>
+              <Press accessibilityRole="button" accessibilityLabel={`정렬 ${hotSort}`} hitSlop={10} onPress={() => setSorting(true)}>
+                <Text style={styles.sort}>{`${hotSort} ▾`}</Text>
+              </Press>
             </View>
-            {hotItems.length === 0 && <Text style={styles.empty}>{popular.length === 0 ? '아직 인기 요리가 없어요.' : '찾는 인기 요리가 없어요.'}</Text>}
           </>
         )}
-        <View style={styles.grid}>
-          {!hot && !loaded && <GridSkeleton count={6} />}
-          {(hot ? [] : all).map((r, n) => (
-            <GridCell
-              key={r.videoId}
-              index={n}
-              videoId={r.videoId}
-              name={displayName(r)}
-              channel={r.channel}
-              channelImage={r.channelImage ?? everyone[r.videoId]?.channelImage}
-              stat={cardStat(mine[r.videoId], everyone[r.videoId] ?? server.get(r.videoId))}
-              ready={canMake(r, pantry)}
-              onPress={() => open(r)}
-              onLongPress={() => menu(r)}
-            />
-          ))}
-        </View>
+          </>
+        }
+        ListFooterComponent={
+          <>
+        {hot && !!received && popular.length === 0 && <Text style={styles.empty}>{narrowed ? '찾는 인기 요리가 없어요.' : '아직 인기 요리가 없어요.'}</Text>}
+        {(hot || firstRun) && <PopularMore hasMore={hasMore} failed={moreFailed} onRetry={more} />}
+        {!hot && !loaded && (
+          <View style={styles.grid}>
+            <GridSkeleton count={6} />
+          </View>
+        )}
         {!hot && all.length === 0 && !firstRun && (
           <View style={styles.emptyBox}>
             <Image accessibilityIgnoresInvertColors source={favorites && recipes.length > 0 && !searching ? EMPTY_ART.heart : EMPTY_ART.pot} style={styles.emptyMark} />
@@ -313,15 +340,18 @@ export default function Home() {
           </Text>
           </View>
         )}
-      </ScrollView>
+          </>
+        }
+      />
       {!firstRun && <AddFab onPress={() => setAdding(true)} />}
+      <SortSheet visible={sorting} bottomInset={bottom} selected={hotSort} onSelect={setHotSort} onClose={() => setSorting(false)} />
       <AddSheet visible={adding} bottomInset={bottom} onClose={() => setAdding(false)} />
       <FilterSheet
         visible={sheet}
         bottomInset={bottom}
         onClose={() => setSheet(false)}
         filters={filters}
-        cuisine={hot ? hotPicked : picked}
+        cuisine={hot ? hotCuisine : picked}
         cuisines={hot ? hotCuisines : cuisines}
         onFilters={patch => setFilters(f => ({ ...f, ...patch }))}
         onCuisine={hot ? setHotCuisine : setCuisine}
@@ -334,7 +364,7 @@ export default function Home() {
           setFilters(NO_FILTERS);
           setCuisine('전체');
         }}
-        count={hot ? hotItems.length : filtered.length}
+        count={hot ? total : filtered.length}
         hot={hot ? { filters: hotFilters, onFilters: patch => setHotFilters(f => ({ ...f, ...patch })) } : undefined}
       />
     </View>
@@ -363,6 +393,9 @@ const styles = StyleSheet.create({
   jobSub: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  sortRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
+  total: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  sort: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
   sectionTitle: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, fontSize: FS.large, fontFamily: F.b, color: C.ink },
   emptyHome: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, paddingHorizontal: 20, gap: 6 },
   emptyMark: { width: 120, height: 120, marginBottom: 8 },

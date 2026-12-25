@@ -9,7 +9,7 @@ const mockPreview = jest.fn();
 const mockSaved = jest.fn(async () => {});
 jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn(), callSearch: jest.fn(), callReport: jest.fn() }));
 jest.mock('../src/api/analyze', () => ({ fetchPreview: (...a: unknown[]) => mockPreview(...a) }));
-jest.mock('../src/api/community', () => ({ markSaved: (...a: unknown[]) => mockSaved(...(a as [])), sendRating: jest.fn(), fetchPopular: jest.fn(async () => []) }));
+jest.mock('../src/api/community', () => ({ markSaved: (...a: unknown[]) => mockSaved(...(a as [])), sendRating: jest.fn(), fetchPopular: jest.fn(async () => null) }));
 jest.mock('expo-router', () => {
   const { useEffect } = require('react');
   return {

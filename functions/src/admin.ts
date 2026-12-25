@@ -1,3 +1,4 @@
+import { mostlyNoAmount } from './amounts';
 import { isKnownIngredient } from './normalize';
 import { parseVideoId } from './shared/youtube';
 import { dayKey } from './usage';
@@ -8,7 +9,7 @@ import { config } from './config';
 import { validateAnalysis } from './shared/recipe';
 import { getVideo, newVideo, putVideo, updateVideo, type VideoDoc } from './videos';
 
-const SCAN = 500;
+const SCAN = 20_000;
 const score = (v: VideoDoc) => ((v.ratingSum + 8) / (v.ratingCount + 2)) * 10 + v.saves * 2;
 
 export type QueueItem = {
@@ -46,7 +47,7 @@ export async function adminQueue(store: Store): Promise<QueueItem[]> {
 export async function adminDetail(store: Store, videoId: string) {
   const v = await getVideo(store, videoId);
   if (!v) return undefined;
-  const reports = (await store.list<{ videoId: string; reason: string; at: number }>('reports', 500))
+  const reports = (await store.list<{ videoId: string; reason: string; at: number }>('reports', SCAN))
     .filter(r => r.videoId === videoId)
     .sort((a, b) => b.at - a.at)
     .map(r => r.reason);
@@ -97,7 +98,7 @@ export async function adminVerify(store: Store, videoId: string, verified: boole
   const before = await getVideo(store, videoId);
   if (!before) return false;
   if (verified && before.recipe) await recordCorrection(store, before, before.recipe, now, 'verify');
-  await updateVideo(store, videoId, v => ({ ...v, verified, ...(verified && { reports: 0 }) }));
+  await updateVideo(store, videoId, v => ({ ...v, verified, ...(verified && { reports: 0, reporters: [] }) }));
   await store.delete('cache/popular');
   return true;
 }
@@ -192,6 +193,7 @@ async function importOne(
   if (checked.value.durationSec > config.maxDurationSec) return r('invalid', '영상이 너무 길어요.');
   const recipe = cleanRecipe(checked.value);
   if (!recipe) return r('invalid', '정리한 결과가 올바르지 않아요.');
+  if (mostlyNoAmount(recipe.ingredients)) return r('invalid', '분량이 안 나온 재료가 너무 많아요.');
   const info = await deps.oembed(videoId).catch((): OembedResult => ({ status: 'error' }));
   if (info.status === 'not_public') return r('not_public');
   if (info.status === 'error') return r('error');

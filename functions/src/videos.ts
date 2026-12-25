@@ -24,6 +24,13 @@ export type VideoDoc = {
   ratingCount: number;
   saves: number;
   reports: number;
+  /** 신고한 사람. 같은 사람은 한 번만 센다. 확인됨으로 표시하면 비운다. */
+  reporters?: string[];
+  /** 유튜브 조회수와 받은 시각. 인기 순위에 쓴다. */
+  views?: number;
+  viewsAt?: number;
+  /** 날짜(한국 시간)별 점수. 담기 2, 첫 평가 1. 최근 31일만 남긴다. */
+  days?: Record<string, number>;
 };
 
 export function newVideo(input: {

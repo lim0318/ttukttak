@@ -36,9 +36,9 @@ async function ready_() {
 }
 
 /** 서버에 영상 한 개를 가져와 달라고 부탁한다. 저장된 영상이면 바로 돌아온다. */
-export async function callAnalyze(videoId: string): Promise<AnalyzePayload> {
-  const fn = httpsCallable<{ videoId: string }, AnalyzePayload>(await ready_(), 'analyze', { timeout: 300_000 });
-  return (await fn({ videoId })).data;
+export async function callAnalyze(videoId: string, cachedOnly?: boolean): Promise<AnalyzePayload> {
+  const fn = httpsCallable<{ videoId: string; cachedOnly?: boolean }, AnalyzePayload>(await ready_(), 'analyze', { timeout: 300_000 });
+  return (await fn({ videoId, ...(cachedOnly && { cachedOnly }) })).data;
 }
 
 export type SearchItem = { videoId: string; title: string; channel: string; thumb: string; analyzed: boolean; verified?: boolean };
@@ -58,12 +58,16 @@ export async function callReport(videoId: string, reason: string): Promise<{ ok:
   return (await fn({ videoId, reason })).data;
 }
 
-export type PopularItem = { videoId: string; title: string; channel: string; channelImage?: string; ratingAvg: number; ratingCount: number; saves: number; verified?: boolean; category?: string; cuisine?: string };
+export type PopularItem = { videoId: string; title: string; channel: string; channelImage?: string; ratingAvg: number; ratingCount: number; saves: number; verified?: boolean; category?: string; cuisine?: string; views?: number };
 
-/** 인기 요리 목록 */
-export async function callPopular(): Promise<{ ok: boolean; items?: PopularItem[] }> {
-  const fn = httpsCallable<undefined, { ok: boolean; items?: PopularItem[] }>(await ready_(), 'popular', { timeout: 30_000 });
-  return (await fn()).data;
+export type PopularSort = 'popular' | 'rating' | 'week' | 'month';
+export type PopularQuery = { sort?: PopularSort; category?: string; cuisine?: string; rated4?: boolean; verified?: boolean; query?: string; offset?: number };
+export type PopularReply = { ok: boolean; items?: PopularItem[]; total?: number; next?: number | null; cuisines?: string[] };
+
+/** 인기 요리 20개. 거르기와 순서는 서버가 한다. */
+export async function callPopular(query: PopularQuery): Promise<PopularReply> {
+  const fn = httpsCallable<PopularQuery, PopularReply>(await ready_(), 'popular', { timeout: 30_000 });
+  return (await fn(query)).data;
 }
 
 /** 영상들의 전체 평점과 평가한 사람 수. 평가가 없는 영상은 빠진다. */

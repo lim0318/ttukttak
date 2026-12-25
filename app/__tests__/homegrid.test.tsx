@@ -18,10 +18,15 @@ jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('../src/api/call', () => ({ callAnalyze: jest.fn() }));
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
 jest.mock('../src/api/community', () => ({
-  fetchPopular: jest.fn(async () => [
-    { videoId: 'b', title: '목살덮밥', channel: '뚝딱이형', ratingAvg: 4.5, ratingCount: 3, saves: 7 },
-    { videoId: 'z', title: '마라파스타', channel: '무짜', ratingAvg: 0, ratingCount: 0, saves: 2 },
-  ]),
+  fetchPopular: jest.fn(async () => ({
+    items: [
+      { videoId: 'b', title: '목살덮밥', channel: '뚝딱이형', ratingAvg: 4.5, ratingCount: 3, saves: 7 },
+      { videoId: 'z', title: '마라파스타', channel: '무짜', ratingAvg: 0, ratingCount: 0, saves: 2 },
+    ],
+    total: 2,
+    next: null,
+    cuisines: [],
+  })),
   markSaved: jest.fn(),
   sendRating: jest.fn(),
   fetchRatings: jest.fn(async () => ({})),
@@ -212,4 +217,40 @@ test('윗줄의 내 레시피 앞에 뚝딱 로고가 있다', async () => {
   await render(<Home />);
   await screen.findByRole('button', { name: '콩국수' });
   screen.getByLabelText('뚝딱');
+});
+
+const item = (videoId: string, title: string) => ({ videoId, title, channel: 'c', ratingAvg: 0, ratingCount: 0, saves: 0 });
+const atEnd = { nativeEvent: { contentOffset: { y: 900 }, contentSize: { height: 1500 }, layoutMeasurement: { height: 600 } } };
+
+test('인기 요리는 끝까지 내리면 다음 묶음을 붙이고, 겹친 것은 한 번만 보인다', async () => {
+  (fetchPopular as jest.Mock)
+    .mockResolvedValueOnce({ items: [item('p1', '하나')], total: 3, next: 20, cuisines: [] })
+    .mockResolvedValueOnce({ items: [item('p1', '하나'), item('p2', '둘')], total: 3, next: null, cuisines: [] });
+  await hot();
+  screen.getByText('3개');
+  await fireEvent.scroll(screen.getByTestId('home-scroll'), atEnd);
+  await screen.findByRole('button', { name: '인기 요리 둘' });
+  expect(screen.getAllByRole('button', { name: '인기 요리 하나' })).toHaveLength(1);
+  expect(fetchPopular).toHaveBeenLastCalledWith({ offset: 20 });
+});
+
+test('다음 묶음을 못 받으면 버튼으로 다시 받는다', async () => {
+  (fetchPopular as jest.Mock)
+    .mockResolvedValueOnce({ items: [item('p1', '하나')], total: 2, next: 20, cuisines: [] })
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ items: [item('p2', '둘')], total: 2, next: null, cuisines: [] });
+  await hot();
+  await fireEvent.scroll(screen.getByTestId('home-scroll'), atEnd);
+  await fireEvent.press(await screen.findByRole('button', { name: '다시 불러오기' }));
+  await screen.findByRole('button', { name: '인기 요리 둘' });
+});
+
+test('순서와 종류를 고르면 서버에 그 조건으로 묻는다', async () => {
+  await hot();
+  await fireEvent.press(screen.getByRole('button', { name: '정렬 인기순' }));
+  await fireEvent.press(screen.getByRole('button', { name: '이번 주' }));
+  await screen.findByRole('button', { name: '정렬 이번 주' });
+  expect(fetchPopular).toHaveBeenLastCalledWith({ sort: 'week' });
+  await fireEvent.press(screen.getByRole('button', { name: '밥' }));
+  expect(fetchPopular).toHaveBeenLastCalledWith({ sort: 'week', category: '밥' });
 });

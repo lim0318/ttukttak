@@ -57,7 +57,7 @@ async function fetchRecipe(videoId: string, deps: Deps): Promise<{ recipe: Recip
 /** 내 폰에 없는 레시피를 서버에서 읽어 온다(미리보기). 이미 저장된 영상이라 새 분석은 하지 않는다. */
 export async function fetchPreview(
   videoId: string,
-  deps: Deps = { call: callAnalyze },
+  deps: Deps = { call: id => callAnalyze(id, true) },
 ): Promise<{ recipe: Recipe; stats?: Stats } | null> {
   try {
     return await fetchRecipe(videoId, deps);

@@ -1,12 +1,14 @@
-import { callPopular, callRate, callRatings, callSaved, type PopularItem } from './call';
+import { callPopular, callRate, callRatings, callSaved, type PopularItem, type PopularQuery, type PopularSort } from './call';
 
-export type { PopularItem };
+export type { PopularItem, PopularQuery, PopularSort };
 
-/** 인기 요리. 실패하면 null 이다("아직 없어요"와 구별한다). */
-export async function fetchPopular(call: typeof callPopular = callPopular): Promise<PopularItem[] | null> {
+export type PopularPage = { items: PopularItem[]; total: number; next: number | null; cuisines: string[] };
+
+/** 인기 요리 한 묶음. 실패하면 null 이다("아직 없어요"와 구별한다). */
+export async function fetchPopular(query: PopularQuery = {}, call: typeof callPopular = callPopular): Promise<PopularPage | null> {
   try {
-    const r = await call();
-    return r.ok && r.items ? r.items : null;
+    const r = await call(query);
+    return r.ok && r.items ? { items: r.items, total: r.total ?? r.items.length, next: r.next ?? null, cuisines: r.cuisines ?? [] } : null;
   } catch {
     return null;
   }

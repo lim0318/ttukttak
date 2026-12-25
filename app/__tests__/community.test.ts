@@ -3,9 +3,11 @@ import { fetchPopular, fetchRatings, markSaved, sendRating } from '../src/api/co
 
 test('인기 요리는 실패하면 null 이라 "없음"과 구별된다', async () => {
   const item = { videoId: 'a', title: 't', channel: 'c', ratingAvg: 4, ratingCount: 2, saves: 3 };
-  expect(await fetchPopular(async () => ({ ok: true, items: [item] }))).toEqual([item]);
-  expect(await fetchPopular(async () => ({ ok: false }))).toBeNull();
-  expect(await fetchPopular(async () => { throw new Error('x'); })).toBeNull();
+  expect(await fetchPopular({}, async () => ({ ok: true, items: [item], total: 41, next: 20, cuisines: ['한식'] }))).toEqual({ items: [item], total: 41, next: 20, cuisines: ['한식'] });
+  // 아직 새로 배포하지 않은 서버는 목록만 준다.
+  expect(await fetchPopular({}, async () => ({ ok: true, items: [item] }))).toEqual({ items: [item], total: 1, next: null, cuisines: [] });
+  expect(await fetchPopular({}, async () => ({ ok: false }))).toBeNull();
+  expect(await fetchPopular({}, async () => { throw new Error('x'); })).toBeNull();
 });
 
 test('별점은 먼저 담았다고 알리고 1~5로 맞춰 올린다', async () => {

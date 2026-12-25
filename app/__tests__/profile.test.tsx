@@ -11,7 +11,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('expo-image-picker', () => ({}));
 const mockDb = {};
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
-jest.mock('../src/api/community', () => ({ markSaved: jest.fn(), fetchPopular: jest.fn(async () => []), fetchRatings: jest.fn(async () => ({})) }));
+jest.mock('../src/api/community', () => ({ markSaved: jest.fn(), fetchPopular: jest.fn(async () => null), fetchRatings: jest.fn(async () => ({})) }));
 jest.mock('../src/db/meta', () => ({ getSettings: jest.fn(async () => ({ name: '러셀' })), listStates: jest.fn(async () => ({ a: { favorite: true } })), setSetting: jest.fn(), setState: jest.fn() }));
 jest.mock('../src/db/recipes', () => ({
   listRecipes: jest.fn(async () => [{ videoId: 'a', title: '두부조림', channel: '채널', createdAt: 1, durationSec: 1, ingredients: [{ name: '두부' }], steps: [] }]),

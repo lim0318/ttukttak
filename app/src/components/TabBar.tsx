@@ -77,8 +77,9 @@ export default function TabBar({ state, emitter, navigateToTab }: Props) {
 /** 아래 막대, 타이머 줄, 휴대폰 아래 영역에 가리지 않게 목록 아래에 두는 여백 */
 export function useTabSpace(): number {
   const { bottom } = useSafeAreaInsets();
-  const timers = useSyncExternalStore(subscribeTimers, getTimers);
-  return bottom + TAB_HEIGHT + 24 + (timers.length ? STRIP_SPACE : 0);
+  // 타이머가 있는지만 본다. 초가 줄 때마다 탭 화면을 다시 그리지 않는다.
+  const running = useSyncExternalStore(subscribeTimers, () => getTimers().length > 0);
+  return bottom + TAB_HEIGHT + 24 + (running ? STRIP_SPACE : 0);
 }
 
 const styles = StyleSheet.create({
