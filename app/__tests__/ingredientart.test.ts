@@ -18,7 +18,7 @@ test('가족끼리는 그림 한 장을 같이 쓴다', () => {
 test('전용 그림이 없으면 분류 그림, 사전에도 없으면 기타 그림이다', () => {
   expect(artName('연근')).toBe('g-veg');
   expect(artName('문어다리')).toBe('g-etc');
-  expect(artName('굴소스')).toBe('g-sauce');
+  expect(artName('두반장')).toBe('g-sauce');
 });
 
 test('사전의 모든 재료에 그림 파일이 있다', () => {

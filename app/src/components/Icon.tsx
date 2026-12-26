@@ -29,6 +29,8 @@ import {
   Leaf,
   LinkSimple,
   MagnifyingGlass,
+  Microphone,
+  MicrophoneSlash,
   Minus,
   Play,
   Plus,
@@ -50,6 +52,8 @@ import { PLAIN_BASKET_BOX, plainBasket } from './navShapes';
 // 메뉴(식판), 장보기(바구니), 요리 모자는 아래 막대와 같은 그림을 쓴다.
 const ICONS = {
   search: MagnifyingGlass,
+  mic: Microphone,
+  'mic-off': MicrophoneSlash,
   plus: Plus,
   minus: Minus,
   x: X,

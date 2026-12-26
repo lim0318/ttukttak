@@ -12,6 +12,7 @@ import { INGREDIENT_IMAGES } from '../../components/ingredientImages';
 import { FadeImage, Press } from '../../components/motion';
 import Sheet from '../../components/Sheet';
 import { useTabSpace } from '../../components/TabBar';
+import TodaySheet from '../../components/TodaySheet';
 import TopBar from '../../components/TopBar';
 import { useShop } from '../../components/useShop';
 import { listStates, type RecipeState } from '../../db/meta';
@@ -46,6 +47,7 @@ export default function Fridge() {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [today, setToday] = useState(false);
   const [list, setList] = useState<'ready' | 'short' | null>(null);
 
   const reload = useCallback(() => {
@@ -228,7 +230,14 @@ export default function Fridge() {
             )}
             {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
           </View>
-        ) : !loaded ? null : pantry.length === 0 ? (
+        ) : null}
+        {!query && loaded && (
+          <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel="오늘 뭐 먹지" style={[styles.box, styles.today]} onPress={() => setToday(true)}>
+            <Text style={[styles.head, styles.flex]}>오늘 뭐 먹지?</Text>
+            <Text style={styles.chevron}>›</Text>
+          </Press>
+        )}
+        {query || !loaded ? null : pantry.length === 0 ? (
           <>
           <View style={styles.box}>
             <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridge} style={styles.emptyArt} />
@@ -270,6 +279,7 @@ export default function Fridge() {
           </>
         )}
       </ScrollView>
+      {today && <TodaySheet onClose={() => setToday(false)} />}
       <Sheet visible={list !== null} onClose={() => setList(null)} bottomInset={insets.bottom} title={list === 'short' ? '재료가 조금 부족한 요리' : '바로 만들 수 있는 요리'} scrolls>
         <ScrollView style={{ maxHeight: height * 0.6 }}>
           {list === 'ready' && ready.map(dishRow)}
@@ -309,6 +319,7 @@ const styles = StyleSheet.create({
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   // 연회색 바탕 위에 흰 상자로 묶는다.
   box: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg },
+  today: { flexDirection: 'row', alignItems: 'center' },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryLabel: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   summaryCount: { fontSize: FS.hero, fontFamily: F.b, color: C.ink },

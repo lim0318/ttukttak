@@ -124,6 +124,8 @@ describe('youtube search adapter', () => {
     expect(out).toEqual([{ videoId: 'AAAAAAAAAAA', title: '김치 & 찌개 "맛"', channel: '채널', thumb: 'http://t' }]);
     const url = String((f.mock.calls[0] as unknown[])[0]);
     expect(url).toContain('videoEmbeddable=true');
+    // 10개나 50개나 검색 한도는 똑같이 한 번이라 최대로 받는다.
+    expect(new URL(url).searchParams.get('maxResults')).toBe('50');
     expect(new URL(url).searchParams.get('q')).toBe('김치찌개 레시피');
   });
   it('throws code quota on quotaExceeded and upstream otherwise', async () => {

@@ -25,9 +25,11 @@ export default function Cook() {
       setRecipe(r ?? recallPreview(videoId));
       setPreviewOnly(!r);
     });
-    Promise.all([getSettings(db), getState(db, videoId)]).then(([settings, state]) =>
-      setOptions({ ...settings, servings: state.servings }),
-    );
+    Promise.all([getSettings(db), getState(db, videoId)]).then(([settings, state]) => {
+      setOptions({ ...settings, servings: state.servings });
+      // 말풍선은 처음 요리할 때 한 번만 보인다.
+      if (!settings.voiceTipSeen) setSetting(db, 'voiceTipSeen', true);
+    });
   }, [db, videoId]);
 
   const keepAwake = options?.keepAwake;
@@ -57,6 +59,12 @@ export default function Cook() {
         loop={options.autoLoop}
         fontScale={options.fontScale}
         rate={options.playbackRate}
+        voiceTip={!options.voiceTipSeen}
+        askVoice={!options.voiceAgreed}
+        onVoiceAgree={() => {
+          setOptions({ ...options, voiceAgreed: true });
+          setSetting(db, 'voiceAgreed', true);
+        }}
         onRate={rate => {
           setOptions({ ...options, playbackRate: rate });
           setSetting(db, 'playbackRate', rate);

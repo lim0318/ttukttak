@@ -9,10 +9,10 @@ type SearchDeps = { call: typeof callSearch };
 export async function searchYoutube(
   query: string,
   deps: SearchDeps = { call: callSearch },
-): Promise<{ items: SearchItem[] } | { code: string }> {
+): Promise<{ items: SearchItem[]; left?: number } | { code: string }> {
   try {
     const r = await deps.call(query);
-    if (r.ok) return { items: r.items };
+    if (r.ok) return { items: r.items, left: r.left };
     if (r.code === 'unauthenticated') return { code: 'unauthorized' };
     return { code: r.code === 'search_quota' || r.code === 'search_limit' ? 'search_limit' : 'search_failed' };
   } catch (e) {

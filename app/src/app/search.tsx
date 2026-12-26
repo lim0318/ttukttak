@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { heartPopular } from '../flow/popularHeart';
@@ -24,6 +24,11 @@ import { youtubeSearchUrl } from '../shared/youtube';
 import { FadeImage, Press } from '../components/motion';
 import { keepWords } from '../components/keepWords';
 import { C, F, FS, R, S, thumb } from '../theme';
+
+// 결과는 한꺼번에 그리면 버벅여서 이만큼씩 보인다.
+const PAGE = 20;
+// 하루에 새로 가져올 수 있는 수. 서버(config.newPerUserPerDay)와 같다.
+const DAILY = 3;
 
 // 유튜브에서 요리 영상을 찾는 화면. 서버에 이미 있는 영상은 "바로 열림", 아니면 "가져오기".
 export default function Search() {
@@ -50,16 +55,36 @@ export default function Search() {
   );
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE);
+  const [left, setLeft] = useState<number>();
+  // 영상을 가져오고 돌아오면 남은 수와 "바로 열림"이 바뀌어 있다. 같은 검색어는 저장해 둔 결과라 검색 횟수를 쓰지 않는다.
+  const asked = useRef('');
+  useFocusEffect(
+    useCallback(() => {
+      const q = asked.current;
+      if (!q) return;
+      searchYoutube(q).then(r => {
+        if (asked.current !== q || !('items' in r)) return;
+        setItems(r.items);
+        setLeft(r.left);
+      });
+    }, []),
+  );
 
   useEffect(() => {
     let alive = true;
+    asked.current = query;
     if (!query) return;
+    setLeft(undefined);
     setItems(null);
     setCode(null);
+    setShown(PAGE);
     searchYoutube(query).then(r => {
       if (!alive) return;
-      if ('items' in r) setItems(r.items);
-      else setCode(r.code);
+      if ('items' in r) {
+        setItems(r.items);
+        setLeft(r.left);
+      } else setCode(r.code);
     });
     return () => {
       alive = false;
@@ -84,6 +109,16 @@ export default function Search() {
           onSubmitEditing={() => setQuery(text.trim())}
         />
       </View>
+      {!!query && !!items?.length && left !== undefined && (
+        <View accessible accessibilityLabel={`오늘 가져올 수 있는 영상 ${left}개`} style={styles.left}>
+          <Text style={styles.leftText}>
+            {left > 0 ? <>오늘 가져올 수 있는 영상 <Text style={styles.leftCount}>{`${left}개`}</Text></> : '오늘은 바로 열림 영상만 볼 수 있어요'}
+          </Text>
+          <View style={styles.dots}>
+            {Array.from({ length: DAILY }, (_, i) => <View key={i} style={[styles.dot, i < left && styles.dotOn]} />)}
+          </View>
+        </View>
+      )}
       <FlatList
         data={query ? [] : popular ?? []}
         keyExtractor={item => item.videoId}
@@ -140,7 +175,7 @@ export default function Search() {
           </View>
         )}
         {!!query && items?.length === 0 && <Text style={styles.empty}>찾은 영상이 없어요.</Text>}
-        {!!query && items?.map(item => (
+        {!!query && items?.slice(0, shown).map(item => (
           <Press scaleTo={0.98}
             key={item.videoId}
             accessibilityRole="button"
@@ -161,7 +196,11 @@ export default function Search() {
             </View>
           </Press>
         ))}
-        {!!query && !!items?.length && <Text style={styles.note}>새로 가져오는 영상은 하루 3개까지예요. 바로 열림은 세지 않아요.</Text>}
+        {!!query && !!items?.length && (items.length > shown ? (
+          <Button title="더 보기" kind="sub" onPress={() => setShown(n => n + PAGE)} />
+        ) : (
+          <Button title="유튜브에서 더 찾기" kind="sub" icon={<YoutubeMark />} onPress={() => Linking.openURL(youtubeSearchUrl(query))} />
+        ))}
           </>
         }
       />
@@ -194,5 +233,10 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: C.accent },
   chipText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
   chipTextOn: { color: C.ink },
-  note: { marginTop: 12, fontSize: FS.small, lineHeight: 18, fontFamily: F.r, color: C.sub },
+  left: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, marginBottom: 14 },
+  leftText: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  leftCount: { fontFamily: F.b, color: C.ink },
+  dots: { flexDirection: 'row', gap: 4 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.line },
+  dotOn: { backgroundColor: C.accent },
 });

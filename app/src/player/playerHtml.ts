@@ -11,7 +11,7 @@ export function playerHtml(videoId: string, debug = false): string {
 <div id="player"></div>
 ${debug ? '<div id="dbg" style="position:fixed;left:0;top:0;right:0;padding:14px;font:40px monospace;color:#0f0;background:rgba(0,0,0,.65);z-index:9;pointer-events:none"></div>' : ''}
 <script id="app">
-  var player, segment, ready = false, loop = true, rate = 1;
+  var player, segment, ready = false, loop = true, rate = 1, muted = false;
   function post(m) { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
   function from() { return Math.max(0, segment[0] - 1); }
   function to() { var d = player.getDuration() || Infinity; return Math.min(d, segment[1] + 1); }
@@ -32,6 +32,14 @@ ${debug ? '<div id="dbg" style="position:fixed;left:0;top:0;right:0;padding:14px
   function noCaptions() { if (player.unloadModule) { player.unloadModule('captions'); player.unloadModule('cc'); } }
   window.setLoop = function (on) { loop = on; };
   window.setRate = function (r) { rate = r; if (ready) player.setPlaybackRate(rate); };
+  function applyMute() { if (muted) player.mute(); else player.unMute(); }
+  window.setMuted = function (on) { muted = on; if (ready) applyMute(); };
+  window.control = function (name) {
+    if (!ready || !segment) return;
+    if (name === 'replay') restart();
+    else if (name === 'pause') player.pauseVideo();
+    else player.playVideo();
+  };
   window.setSegment = function (start, end) {
     segment = [start, end];
     if (ready) restart();
@@ -43,7 +51,7 @@ ${debug ? '<div id="dbg" style="position:fixed;left:0;top:0;right:0;padding:14px
       height: '100%',
       playerVars: { controls: 0, autoplay: 1, playsinline: 1, rel: 0 },
       events: {
-        onReady: function () { ready = true; noCaptions(); if (rate !== 1) player.setPlaybackRate(rate); if (segment) restart(); },
+        onReady: function () { ready = true; noCaptions(); if (muted) applyMute(); if (rate !== 1) player.setPlaybackRate(rate); if (segment) restart(); },
         onApiChange: noCaptions,
         onStateChange: function (e) { events = ('st' + e.data + ' ' + events).slice(0, 60); if (e.data === 1) { noCaptions(); if (!loop && segment && player.getCurrentTime() >= to()) restart(); } if (e.data === YT.PlayerState.ENDED && segment && loop) restart(); },
         onError: function (e) { post({ type: 'error', code: e.data }); }

@@ -15,7 +15,8 @@ export const youtubeSearch =
     const params = new URLSearchParams({
       part: 'snippet',
       type: 'video',
-      maxResults: '10',
+      // 몇 개를 받든 검색 한도는 한 번이라 최대로 받는다.
+      maxResults: '50',
       videoEmbeddable: 'true',
       regionCode: 'KR',
       relevanceLanguage: 'ko',

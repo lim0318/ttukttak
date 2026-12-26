@@ -42,7 +42,7 @@ export async function callAnalyze(videoId: string, cachedOnly?: boolean): Promis
 }
 
 export type SearchItem = { videoId: string; title: string; channel: string; thumb: string; analyzed: boolean; verified?: boolean };
-export type SearchPayload = { ok: true; items: SearchItem[] } | { ok: false; code: string };
+export type SearchPayload = { ok: true; items: SearchItem[]; left?: number } | { ok: false; code: string };
 
 /** 유튜브에서 요리 영상을 찾는다. 이미 서버에 있는 영상은 analyzed 가 true 다. */
 export async function callSearch(query: string): Promise<SearchPayload> {

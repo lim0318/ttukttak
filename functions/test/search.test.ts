@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { reportRecipe } from '../src/report';
 import { searchVideos, type SearchItem } from '../src/search';
 import { config } from '../src/config';
+import { dayKey } from '../src/usage';
 import { MemoryStore } from '../src/store';
 import { getVideo, newVideo, putVideo } from '../src/videos';
 
@@ -18,6 +20,30 @@ describe('searchVideos', () => {
     expect(fetchSearch).toHaveBeenCalledTimes(1);
     await searchVideos({ store: s, fetchSearch }, { query: '김치찌개', uid: 'u1', now: NOON + config.searchCacheMs });
     expect(fetchSearch).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores results cached when only 10 were fetched', async () => {
+    const s = new MemoryStore();
+    const old = createHash('sha1').update('김치찌개').digest('hex');
+    await s.set(`searchCache/${old}`, { at: NOON, items: [item('AAAAAAAAAAA')] });
+    const fetchSearch = vi.fn(async () => [item('BBBBBBBBBBB')]);
+    const r = await searchVideos({ store: s, fetchSearch }, { query: '김치찌개', uid: 'u1', now: NOON + 1 });
+    expect(r.ok && r.items.map(i => i.videoId)).toEqual(['BBBBBBBBBBB']);
+  });
+
+  it('tells how many new videos the user can still import today, except for admins', async () => {
+    const s = new MemoryStore();
+    const fetchSearch = vi.fn(async () => [item('AAAAAAAAAAA')]);
+    const ask = async (uid: string, admin?: boolean) => {
+      const r = await searchVideos({ store: s, fetchSearch }, { query: 'x', uid, now: NOON, admin });
+      return r.ok ? r.left : -1;
+    };
+    expect(await ask('u1')).toBe(config.newPerUserPerDay);
+    await s.set(`usage/u1_${dayKey(NOON)}`, { attempts: 2, news: 2 });
+    expect(await ask('u1')).toBe(config.newPerUserPerDay - 2);
+    await s.set(`usage/u1_${dayKey(NOON)}`, { attempts: 9, news: 9 });
+    expect(await ask('u1')).toBe(0);
+    expect(await ask('boss', true)).toBeUndefined();
   });
 
   it('flags videos that are already stored', async () => {

@@ -3,9 +3,9 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { playerHtml } from './playerHtml';
 
-type Props = { videoId: string; startSec: number; endSec: number; loop?: boolean; rate?: number; onError: (code: number) => void };
+type Props = { videoId: string; startSec: number; endSec: number; loop?: boolean; rate?: number; muted?: boolean; control?: { name: 'replay' | 'pause' | 'play'; n: number }; onError: (code: number) => void };
 
-export default function Player({ videoId, startSec, endSec, loop = true, rate = 1, onError }: Props) {
+export default function Player({ videoId, startSec, endSec, loop = true, rate = 1, muted = false, control, onError }: Props) {
   const web = useRef<WebView<object>>(null);
   const { width } = useWindowDimensions();
   // baseUrl 이 Referer 가 된다. 없으면 유튜브 오류 153 이 난다.
@@ -18,6 +18,12 @@ export default function Player({ videoId, startSec, endSec, loop = true, rate = 
     web.current?.injectJavaScript(`window.setRate(${rate});true;`);
   }, [rate]);
   useEffect(apply, [apply]);
+  useEffect(() => {
+    web.current?.injectJavaScript(`window.setMuted(${muted});true;`);
+  }, [muted]);
+  useEffect(() => {
+    if (control) web.current?.injectJavaScript(`window.control('${control.name}');true;`);
+  }, [control]);
 
   return (
     <View style={[styles.box, { height: Math.max(200, (width * 9) / 16) }]}>
@@ -26,7 +32,7 @@ export default function Player({ videoId, startSec, endSec, loop = true, rate = 
         source={source}
         originWhitelist={['*']}
         onLoadEnd={() => {
-          web.current?.injectJavaScript(`window.setRate(${rate});true;`);
+          web.current?.injectJavaScript(`window.setRate(${rate});window.setMuted(${muted});true;`);
           apply();
         }}
         onMessage={e => {

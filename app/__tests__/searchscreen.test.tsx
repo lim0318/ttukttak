@@ -1,10 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import Search from '../src/app/search';
+import { callSearch } from '../src/api/call';
+import { youtubeSearchUrl } from '../src/shared/youtube';
 import { fetchPopular } from '../src/api/community';
 
+const mockFocus: (() => void)[] = [];
 const mockTitle: { current?: string } = {};
 jest.mock('expo-router', () => ({
-  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void) => { mockFocus.push(cb); require('react').useEffect(cb, [cb]); },
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
   useLocalSearchParams: () => ({}),
   router: { push: jest.fn() },
@@ -32,6 +36,36 @@ test('제목은 "유튜브에서 찾기"이고, 검색 전에는 홈과 같은 �
   await screen.findByRole('button', { name: '인기 요리 마라파스타' });
   screen.getByText('(2)');
   screen.getByRole('button', { name: '내 레시피에 담기' });
+});
+
+test('검색 결과는 20개씩 보이고, 끝까지 보면 유튜브에서 더 찾을 수 있다', async () => {
+  const items = Array.from({ length: 45 }, (_, i) => ({ videoId: `v${i}`, title: `찌개 ${i + 1}`, channel: 'c', thumb: '', analyzed: false }));
+  (callSearch as jest.Mock).mockResolvedValueOnce({ ok: true, items });
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await render(<Search />);
+  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름'), '찌개');
+  await fireEvent(screen.getByPlaceholderText('요리 이름'), 'submitEditing');
+  await screen.findByRole('button', { name: '찌개 20' });
+  expect(screen.queryByRole('button', { name: '찌개 21' })).toBeNull();
+  expect(screen.queryByRole('button', { name: '유튜브에서 더 찾기' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '더 보기' }));
+  screen.getByRole('button', { name: '찌개 40' });
+  await fireEvent.press(screen.getByRole('button', { name: '더 보기' }));
+  screen.getByRole('button', { name: '찌개 45' });
+  expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '유튜브에서 더 찾기' }));
+  expect(open).toHaveBeenCalledWith(youtubeSearchUrl('찌개'));
+});
+
+test('오늘 가져올 수 있는 영상 수를 검색창 아래에 보이고, 돌아오면 다시 확인한다', async () => {
+  const items = [{ videoId: 'v', title: '찌개', channel: 'c', thumb: '', analyzed: false }];
+  (callSearch as jest.Mock).mockResolvedValueOnce({ ok: true, items, left: 2 }).mockResolvedValueOnce({ ok: true, items, left: 0 });
+  await render(<Search />);
+  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름'), '찌개');
+  await fireEvent(screen.getByPlaceholderText('요리 이름'), 'submitEditing');
+  await screen.findByLabelText('오늘 가져올 수 있는 영상 2개');
+  await act(async () => mockFocus.at(-1)!());
+  await screen.findByText('오늘은 바로 열림 영상만 볼 수 있어요');
 });
 
 test('인기 요리를 못 불러오면 다시 불러올 수 있다', async () => {

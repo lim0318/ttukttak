@@ -44,7 +44,14 @@
       ],
       "@react-native-firebase/app",
       "@react-native-firebase/app-check",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "요리 중에 말로 단계를 넘기려면 마이크가 필요해요.",
+          "speechRecognitionPermission": "요리 중에 말한 명령을 알아듣는 데 써요."
+        }
+      ]
     ],
     "scheme": "ttukttak"
   }

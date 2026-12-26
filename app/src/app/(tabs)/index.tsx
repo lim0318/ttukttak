@@ -165,7 +165,7 @@ export default function Home() {
   return (
     <View style={[styles.screen, { paddingTop: top + 8 }]}>
       {firstRun || seeking ? (
-        <View style={styles.searchRow}>
+        <View style={[styles.searchRow, !firstRun && styles.searchRowTool]}>
           <View style={styles.search}>
             <Icon name="search" size={21} color={C.ink} />
             <TextInput
@@ -373,8 +373,10 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingBottom: 6 },
-  search: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: 26, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 3 },
+  // 검색을 열어도 아래가 밀리지 않게 제목 줄(head)과 높이, 필터 버튼 자리를 맞춘다.
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 20 },
+  searchRowTool: { paddingRight: 12 },
+  search: { flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: 23, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 3 },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
   tool: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },

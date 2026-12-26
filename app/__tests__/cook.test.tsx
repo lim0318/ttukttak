@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
+import { emitSpeech } from '../__mocks__/expo-speech-recognition';
 import CookView from '../src/components/CookView';
+import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
 import type { Recipe } from '../src/shared/recipe';
 
 jest.mock('react-native-webview', () => ({ WebView: () => null }));
@@ -31,6 +34,41 @@ test('walks through the steps and shows details', async () => {
   await fireEvent.press(screen.getByRole('button', { name: '다 만들었어요' }));
   expect(onFinish).toHaveBeenCalledTimes(1);
 });
+test('마이크를 켜면 말로 단계를 넘기고, 끄면 듣지 않는다', async () => {
+  await render(<CookView recipe={{ ...recipe, videoId: 'voicevoice1' }} onChange={() => {}} />);
+  await fireEvent.press(screen.getByRole('button', { name: '말로 넘기기 켜기' }));
+  expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledWith(expect.objectContaining({ lang: 'ko-KR' }));
+  const say = (transcript: string) => act(async () => emitSpeech('result', { isFinal: true, results: [{ transcript }] }));
+  await say('다음');
+  screen.getByText('3단계 중 2단계');
+  await say('이전');
+  screen.getByText('3단계 중 1단계');
+  await fireEvent.press(screen.getByRole('button', { name: '말로 넘기기 끄기' }));
+  expect(ExpoSpeechRecognitionModule.abort).toHaveBeenCalled();
+  await say('다음');
+  screen.getByText('3단계 중 1단계');
+});
+
+test('처음에는 말풍선으로 알리고, 처음 켤 때는 설명 창에서 확인받은 뒤 듣는다', async () => {
+  (ExpoSpeechRecognitionModule.start as jest.Mock).mockClear();
+  const onAgree = jest.fn();
+  await render(<CookView recipe={{ ...recipe, videoId: 'voicevoice2' }} onChange={() => {}} voiceTip askVoice onVoiceAgree={onAgree} />);
+  screen.getByText('손 안 대고 말로 넘겨 보세요');
+  await fireEvent.press(screen.getByRole('button', { name: '말로 넘기기 켜기' }));
+  expect(ExpoSpeechRecognitionModule.start).not.toHaveBeenCalled();
+  const dialog = currentDialog() as Extract<Dialog, { kind: 'confirm' }>;
+  expect(dialog.message).toContain('구글');
+  await act(async () => {
+    closeDialog();
+    dialog.onConfirm();
+  });
+  expect(onAgree).toHaveBeenCalled();
+  expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalled();
+  screen.getByText('듣는 중');
+  screen.getByText('말로 넘기는 중');
+  expect(screen.queryByText('손 안 대고 말로 넘겨 보세요')).toBeNull();
+});
+
 test('nudging the start reports the changed recipe', async () => {
   const onChange = jest.fn();
   await render(<CookView recipe={recipe} onChange={onChange} />);

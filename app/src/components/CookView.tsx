@@ -12,9 +12,11 @@ import { NO_EMBED_NOTICE } from '../shared/notice';
 import { keepWords } from './keepWords';
 import { Pop, Press } from './motion';
 import Button from './Button';
-import { currentSnack, hideSnack, showSnack } from './dialogs';
+import { currentSnack, hideSnack, showConfirm, showSnack } from './dialogs';
 import { displayName } from '../shared/title';
 import Icon from './Icon';
+import { useVoice } from './useVoice';
+import type { Command } from '../flow/voiceCommand';
 import { amountLabel } from './format';
 import Sheet, { SheetRow } from './Sheet';
 import { tick } from '../flow/haptic';
@@ -31,7 +33,15 @@ type Props = {
   onFinish?: () => void;
   /** 왼쪽 위의 ✕ */
   onClose?: () => void;
+  /** 말로 넘기기를 알리는 말풍선을 보인다 */
+  voiceTip?: boolean;
+  /** 켜기 전에 설명 창에서 확인받는다(처음 한 번) */
+  askVoice?: boolean;
+  onVoiceAgree?: () => void;
 };
+
+// 듣는 동안 보여주는, 알아듣는 말
+const SAY = ['다음', '이전', '다시', '타이머', '멈춰', '재생'];
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5];
 
@@ -55,7 +65,7 @@ const NUDGES = [
   ['끝 +2초', 'endSec', 2],
 ] as const;
 
-export default function CookView({ recipe, onChange, factor = 1, loop = true, fontScale = 1, rate = 1, onRate, onFinish, onClose }: Props) {
+export default function CookView({ recipe, onChange, factor = 1, loop = true, fontScale = 1, rate = 1, onRate, onFinish, onClose, voiceTip, askVoice, onVoiceAgree }: Props) {
   const [picking, setPicking] = useState(false);
   const [index, setIndex] = useState(() => Math.min(reached.get(recipe.videoId) ?? 0, Math.max(0, recipe.steps.length - 1)));
   const go = (next: number) => {
@@ -112,6 +122,37 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   const lines = showAll
     ? recipe.ingredients.map(i => line(i.name, i))
     : step.ingredients.map(name => line(name, recipe.ingredients.find(i => i.name === name && i.dish === step.dish)));
+  const time = (seconds: number) => startTimer(`${index + 1}단계`, seconds, { videoId: recipe.videoId, dish: displayName(recipe) });
+  // 말로 시킨 영상 조작. 같은 말을 두 번 해도 다시 전해지게 번호를 매긴다.
+  const [control, setControl] = useState<{ name: 'replay' | 'pause' | 'play'; n: number }>();
+  const obey = (command: Command) => {
+    if (command === 'next') {
+      if (index < recipe.steps.length - 1) go(index + 1);
+      else showSnack('마지막 단계예요');
+    } else if (command === 'prev') {
+      if (index > 0) go(index - 1);
+    } else if (command === 'timer') {
+      if (times.length > 0) time(times[0]);
+      else showSnack('이 단계에는 타이머가 없어요');
+    } else setControl(c => ({ name: command, n: (c?.n ?? 0) + 1 }));
+  };
+  const voice = useVoice(obey);
+  const [tip, setTip] = useState(!!voiceTip);
+  const [agreed, setAgreed] = useState(!askVoice);
+  const pressVoice = () => {
+    setTip(false);
+    if (agreed || voice.listening) return void voice.toggle();
+    showConfirm({
+      title: '말로 넘기기',
+      message: '손 안 대고 “다음”이라고 말해 단계를 넘겨요. 듣는 동안 영상 소리는 꺼지고, 음성은 휴대폰의 음성 인식(구글 등)이 처리해요.',
+      confirmLabel: '켜기',
+      onConfirm: () => {
+        setAgreed(true);
+        onVoiceAgree?.();
+        voice.toggle();
+      },
+    });
+  };
   // 도는 타이머는 잘못 지우면 다시 잴 수 없어서 되돌릴 수 있게 한다.
   const removeTimer = (timer: Timer) => {
     cancelTimer(timer.id);
@@ -135,12 +176,35 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           <Icon name="x" size={24} color={DARK.ink} />
         </Press>
         <Text style={styles.dish} numberOfLines={1}>{displayName(recipe)}</Text>
+        <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={voice.listening ? '말로 넘기기 끄기' : '말로 넘기기 켜기'} hitSlop={8} style={[styles.voice, voice.listening && styles.voiceOn]} onPress={pressVoice}>
+          <Icon name="mic" size={15} weight="bold" color={voice.listening ? C.ink : DARK.ink} />
+          <Text style={[styles.voiceText, voice.listening && styles.voiceTextOn]}>{voice.listening ? '말로 넘기는 중' : '말로 넘기기'}</Text>
+        </Press>
         {!blocked && (
           <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`재생 속도 ${rate}배`} hitSlop={12} onPress={() => setPicking(true)}>
             <Text style={styles.rate}>{`${rate}배`}</Text>
           </Press>
         )}
       </View>
+      {/* 영상 위에는 아무것도 겹치지 않으므로 말풍선도 한 줄을 차지한다. */}
+      {tip && (
+        <Press scaleTo={0.95} accessibilityRole="button" accessibilityLabel="안내 닫기" style={styles.tip} onPress={() => setTip(false)}>
+          <Text style={styles.tipText}>손 안 대고 말로 넘겨 보세요</Text>
+          <Icon name="x" size={12} weight="bold" color={C.ink} />
+        </Press>
+      )}
+      {voice.listening && (
+        <View style={styles.listening}>
+          <View style={styles.listenHead}>
+            <Icon name="mic" size={16} weight="bold" color={C.accent} />
+            <Text style={styles.listenTitle}>듣는 중</Text>
+            {!blocked && <Text style={styles.listenNote}>영상 소리 꺼짐</Text>}
+          </View>
+          <View style={styles.words}>
+            {SAY.map(word => <Text key={word} style={styles.word}>{word}</Text>)}
+          </View>
+        </View>
+      )}
       {blocked ? (
         <View style={styles.failed}>
           <View style={styles.why}>
@@ -162,6 +226,9 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
             endSec={step.endSec}
             loop={loop}
             rate={rate}
+            // 영상 속 말을 명령으로 듣지 않게 듣는 동안은 소리를 끈다.
+            muted={voice.listening}
+            control={control}
             onError={() => setFailed(true)}
           />
         </View>
@@ -192,7 +259,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
                 icon={<Icon name="clock" size={16} color={DARK.ink} />}
                 title={`${spoken(seconds)} 타이머`}
                 style={styles.grow}
-                onPress={() => startTimer(`${index + 1}단계`, seconds, { videoId: recipe.videoId, dish: displayName(recipe) })}
+                onPress={() => time(seconds)}
               />
             ))}
             {!blocked && <Button kind="dark" title="장면 맞추기" style={styles.grow} onPress={() => setNudging(!nudging)} />}
@@ -266,6 +333,18 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: DARK.bg },
   head: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: S.page },
   dish: { flex: 1, fontSize: FS.lead, fontFamily: F.b, color: DARK.ink },
+  voice: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 6, borderRadius: R.pill, borderWidth: 1, borderColor: DARK.box },
+  voiceOn: { borderColor: C.accent, backgroundColor: C.accent },
+  voiceText: { fontSize: FS.caption, fontFamily: F.b, color: DARK.ink },
+  voiceTextOn: { color: C.ink },
+  tip: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: S.page, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: R.md, backgroundColor: C.accent },
+  tipText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
+  listening: { marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.lg, backgroundColor: DARK.card },
+  listenHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  listenTitle: { flex: 1, fontSize: FS.body - 1, fontFamily: F.b, color: DARK.ink },
+  listenNote: { fontSize: FS.small, fontFamily: F.r, color: DARK.sub },
+  words: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 10 },
+  word: { overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 5, borderRadius: R.pill, backgroundColor: DARK.rest, fontSize: FS.caption, fontFamily: F.sb, color: DARK.ink },
   rate: { fontSize: FS.body, fontFamily: F.b, color: DARK.ink },
   failed: { paddingHorizontal: S.page, paddingTop: 8, gap: 12 },
   why: { flexDirection: 'row', gap: 8 },

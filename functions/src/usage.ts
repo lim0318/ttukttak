@@ -67,6 +67,12 @@ async function releaseBudget(store: Store, now: number) {
   await Promise.all([store.update<Spend>(spendDay(now), add(-config.reserveKrw)), store.update<Spend>(spendMonth(now), add(-config.reserveKrw))]);
 }
 
+/** 오늘 새로 가져올 수 있는 영상 수. */
+export async function newsLeft(store: Store, { uid, now }: { uid: string; now: number }): Promise<number> {
+  const used = await store.get<Counts>(usagePath(uid, now));
+  return Math.max(0, config.newPerUserPerDay - (used?.news ?? 0));
+}
+
 /** 새 분석 한 자리만 돌려준다(분석이 저장되지 않았을 때). 시도 횟수는 그대로 둔다. */
 export async function refundNews(store: Store, { uid, now }: { uid: string; now: number }) {
   await store.update<Counts>(usagePath(uid, now), cur => ({ attempts: cur?.attempts ?? 0, news: Math.max(0, (cur?.news ?? 0) - 1) }));
