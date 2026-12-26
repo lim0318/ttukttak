@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { keepWords } from './keepWords';
 import type { CardStat } from '../flow/cardStat';
 import { channelLabel } from '../shared/channel';
 import { viewsText } from '../flow/views';
@@ -33,6 +34,8 @@ export default function GridCell({ index = 0, videoId, name, channel, channelIma
       <Press accessibilityRole="button" accessibilityLabel={label ?? name} onPress={onPress} onLongPress={onLongPress} scaleTo={0.98}>
         <View style={styles.box}>
           <FadeImage style={styles.photo} source={{ uri: listThumb(videoId) }} />
+          {/* 흰 사진도 바탕과 갈리게 얇은 테두리를 덧댄다. */}
+          <View pointerEvents="none" style={styles.edge} />
           {ready && (
             <View accessible accessibilityLabel="지금 만들 수 있어요" style={styles.ready}>
               <Text style={styles.readyText}>지금 만들 수 있어요</Text>
@@ -43,14 +46,14 @@ export default function GridCell({ index = 0, videoId, name, channel, channelIma
           <ChannelAvatar channel={channel} image={channelImage} />
           <View style={styles.text}>
             <View style={styles.nameRow}>
-              <Text style={styles.name} numberOfLines={1}>{name}</Text>
+              <Text style={styles.name} numberOfLines={2}>{keepWords(name)}</Text>
               {verified ? <Icon name="check-circle" size={16} weight="fill" color={C.verified} /> : null}
               <View style={styles.flex} />
               {stat ? (
                 <>
-                  <Text style={styles.star}>★</Text>
+                  <Icon name="star" size={13} weight="fill" color={C.ink} />
                   <Text style={styles.score}>{stat.avg.toFixed(1)}</Text>
-                  <Text style={styles.score}>{`(${stat.count})`}</Text>
+                  <Text style={styles.count}>{`(${stat.count})`}</Text>
                 </>
               ) : null}
             </View>
@@ -83,10 +86,11 @@ export default function GridCell({ index = 0, videoId, name, channel, channelIma
 
 const styles = StyleSheet.create({
   cell: { width: '100%', paddingHorizontal: 20, paddingBottom: 28 },
-  box: { aspectRatio: 16 / 9, borderRadius: 18, overflow: 'hidden', backgroundColor: C.band },
+  edge: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' },
+  box: { aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.band },
   photo: { width: '100%', height: '100%' },
-  ready: { position: 'absolute', top: 10, left: 10, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: C.bg },
-  readyText: { fontSize: FS.small, fontFamily: F.b, color: C.ink },
+  ready: { position: 'absolute', top: 10, left: 10, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(25,31,40,0.8)' },
+  readyText: { fontSize: FS.small, fontFamily: F.sb, color: C.onAcc },
   channelRow: { flexDirection: 'row' },
   channelName: { flexShrink: 1 },
   info: { flexDirection: 'row', gap: 11, marginTop: 11 },
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   name: { flexShrink: 1, fontSize: FS.large, letterSpacing: -0.2, fontFamily: F.b, color: C.ink },
   flex: { flex: 1 },
-  star: { fontSize: FS.body, color: C.star },
+  count: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
   score: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   channel: { marginTop: 1, fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
   heart: { position: 'absolute', top: 10, right: 30, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },

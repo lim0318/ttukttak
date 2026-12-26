@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { StatusBar } from 'react-native';
 import { useAuthState } from '../api/auth';
 import DialogHost from '../components/dialogs';
+import Intro from '../components/Intro';
 import LoginScreen from '../components/LoginScreen';
 import { bottomSpace } from '../flow/bottomSpace';
 import { useFooter } from '../flow/footer';
@@ -80,6 +81,7 @@ export default function Layout() {
       </SQLiteProvider>
       )}
       <Overlays />
+      <Intro />
     </ShareIntentProvider>
   );
 }

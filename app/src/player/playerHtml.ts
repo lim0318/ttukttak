@@ -36,8 +36,9 @@ ${debug ? '<div id="dbg" style="position:fixed;left:0;top:0;right:0;padding:14px
   window.setMuted = function (on) { muted = on; if (ready) applyMute(); };
   window.control = function (name) {
     if (!ready || !segment) return;
-    if (name === 'replay') restart();
-    else if (name === 'pause') player.pauseVideo();
+    if (name === 'pause') player.pauseVideo();
+    // 반복을 끄면 장면 끝에서 멈춰 있다. 그때의 "재생"은 처음부터 다시 튼다.
+    else if (!loop && player.getCurrentTime() >= to()) restart();
     else player.playVideo();
   };
   window.setSegment = function (start, end) {

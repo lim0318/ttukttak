@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { keepWords } from '../../components/keepWords';
 import { EMPTY_ART } from '../../components/emptyArt';
 import Button from '../../components/Button';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
@@ -238,11 +239,7 @@ export default function Shopping() {
           <View style={styles.emptyBox}>
             <Image accessibilityIgnoresInvertColors source={EMPTY_ART.basket} style={styles.emptyArt} />
             <Text style={styles.emptyTitle}>살 것이 없어요</Text>
-            <Text style={styles.empty}>레시피에서</Text>
-            <View style={styles.emptyIcon}>
-              <Icon name="basket" size={20} color={C.ink} />
-            </View>
-            <Text style={styles.empty}>를 누르면 여기에 모여요.</Text>
+            <Text style={styles.empty}>{keepWords('레시피에서 담으면 여기에 모여요.')}</Text>
           </View>
         )}
         {view === '합쳐 보기' ? (
@@ -297,7 +294,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.gray },
   emptyBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },
   empty: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
-  emptyIcon: { alignItems: 'center', justifyContent: 'center' },
   progress: { marginHorizontal: 20, marginBottom: 14 },
   addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: 20, marginBottom: 12 },
   input: { flex: 1, paddingHorizontal: 15, paddingVertical: 12, borderRadius: R.md, backgroundColor: C.bg, fontSize: FS.body, fontFamily: F.r, color: C.ink },

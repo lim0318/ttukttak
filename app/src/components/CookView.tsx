@@ -41,7 +41,9 @@ type Props = {
 };
 
 // 듣는 동안 보여주는, 알아듣는 말
-const SAY = ['다음', '이전', '다시', '타이머', '멈춰', '재생'];
+const SAY = ['다음', '이전', '타이머', '멈춰', '재생'];
+
+const HEARD: Record<Command, string> = { next: '다음', prev: '이전', timer: '타이머', pause: '멈춰', play: '재생' };
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5];
 
@@ -124,8 +126,16 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
     : step.ingredients.map(name => line(name, recipe.ingredients.find(i => i.name === name && i.dish === step.dish)));
   const time = (seconds: number) => startTimer(`${index + 1}단계`, seconds, { videoId: recipe.videoId, dish: displayName(recipe) });
   // 말로 시킨 영상 조작. 같은 말을 두 번 해도 다시 전해지게 번호를 매긴다.
-  const [control, setControl] = useState<{ name: 'replay' | 'pause' | 'play'; n: number }>();
+  const [control, setControl] = useState<{ name: 'pause' | 'play'; n: number }>();
+  // 방금 알아들은 말. 카드에서 잠깐 알려 준다. 같은 말이 잇달아 와도 다시 1초를 센다.
+  const [heard, setHeard] = useState<{ word: string }>();
+  useEffect(() => {
+    if (!heard) return;
+    const id = setTimeout(() => setHeard(undefined), 1000);
+    return () => clearTimeout(id);
+  }, [heard]);
   const obey = (command: Command) => {
+    setHeard({ word: HEARD[command] });
     if (command === 'next') {
       if (index < recipe.steps.length - 1) go(index + 1);
       else showSnack('마지막 단계예요');
@@ -194,14 +204,14 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
         </Press>
       )}
       {voice.listening && (
-        <View style={styles.listening}>
+        <View style={[styles.listening, heard && styles.hit]}>
           <View style={styles.listenHead}>
-            <Icon name="mic" size={16} weight="bold" color={C.accent} />
-            <Text style={styles.listenTitle}>듣는 중</Text>
+            <Icon name={heard ? 'check' : 'mic'} size={16} weight="bold" color={C.accent} />
+            <Text style={[styles.listenTitle, heard && styles.hitTitle]}>{heard ? `“${heard.word}” 알아들었어요` : '듣는 중'}</Text>
             {!blocked && <Text style={styles.listenNote}>영상 소리 꺼짐</Text>}
           </View>
           <View style={styles.words}>
-            {SAY.map(word => <Text key={word} style={styles.word}>{word}</Text>)}
+            {SAY.map(word => <Text key={word} style={[styles.word, heard?.word === word && styles.wordHit]}>{word}</Text>)}
           </View>
         </View>
       )}
@@ -339,7 +349,10 @@ const styles = StyleSheet.create({
   voiceTextOn: { color: C.ink },
   tip: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: S.page, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: R.md, backgroundColor: C.accent },
   tipText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
-  listening: { marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.lg, backgroundColor: DARK.card },
+  listening: { marginHorizontal: 12, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.lg, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: DARK.card },
+  hit: { borderColor: C.accent },
+  hitTitle: { color: C.accent },
+  wordHit: { backgroundColor: C.accent, color: C.ink },
   listenHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   listenTitle: { flex: 1, fontSize: FS.body - 1, fontFamily: F.b, color: DARK.ink },
   listenNote: { fontSize: FS.small, fontFamily: F.r, color: DARK.sub },

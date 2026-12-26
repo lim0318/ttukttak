@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { keepWords } from '../../components/keepWords';
 import { EMPTY_ART } from '../../components/emptyArt';
 import AddFab from '../../components/AddFab';
 import AddSheet from '../../components/AddSheet';
@@ -162,6 +163,18 @@ export default function Home() {
     </Press>
   );
 
+  // 빈 화면의 제목과 그 아래 한 줄
+  const [emptyTitle, emptyLine] =
+    recipes.length === 0
+      ? ['아직 레시피가 없어요', '+ 를 눌러 링크를 넣어 보세요.']
+      : !searching && filters.cookable
+        ? ['지금 만들 수 있는 요리가 없어요', '냉장고에 재료를 더 넣어 보세요.']
+        : !searching && favorites
+          ? ['아직 관심 요리가 없어요', '관심을 누른 요리가 모여요.']
+          : !searching && filterCount > 0
+            ? ['조건에 맞는 레시피가 없어요', '필터를 풀어 보세요.']
+            : ['찾는 레시피가 없어요', ''];
+
   return (
     <View style={[styles.screen, { paddingTop: top + 8 }]}>
       {firstRun || seeking ? (
@@ -291,7 +304,7 @@ export default function Home() {
             <View style={styles.emptyHome}>
               <Image accessibilityIgnoresInvertColors source={EMPTY_ART.pot} style={styles.emptyMark} />
               <Text style={styles.emptyTitle}>아직 레시피가 없어요</Text>
-              <Text style={styles.emptyNote}>{'유튜브 링크를 공유하거나\n아래 인기 요리를 담아 보세요.'}</Text>
+              <Text style={styles.emptyNote}>{'유튜브 링크를 공유해 보세요.'}</Text>
               <Button title="레시피 추가하기" size="lg" style={styles.emptyButton} onPress={() => setAdding(true)} />
             </View>
             <Text style={styles.sectionTitle}>인기 요리</Text>
@@ -308,7 +321,10 @@ export default function Home() {
             <View style={styles.sortRow}>
               <Text style={styles.total}>{`${total}개`}</Text>
               <Press accessibilityRole="button" accessibilityLabel={`정렬 ${hotSort}`} hitSlop={10} onPress={() => setSorting(true)}>
-                <Text style={styles.sort}>{`${hotSort} ▾`}</Text>
+                <View style={styles.sortPick}>
+                <Text style={styles.sort}>{hotSort}</Text>
+                <Icon name="down" size={14} weight="bold" color={C.ink} />
+              </View>
               </Press>
             </View>
           </>
@@ -327,17 +343,8 @@ export default function Home() {
         {!hot && all.length === 0 && !firstRun && (
           <View style={styles.emptyBox}>
             <Image accessibilityIgnoresInvertColors source={favorites && recipes.length > 0 && !searching ? EMPTY_ART.heart : EMPTY_ART.pot} style={styles.emptyMark} />
-          <Text style={styles.empty}>
-            {recipes.length === 0
-              ? "유튜브에서 요리 영상을 공유하거나\n+ 를 눌러 링크를 붙여넣어 보세요."
-              : !searching && filters.cookable
-                ? '지금 만들 수 있는 요리가 없어요.\n냉장고에 있는 재료를 더 골라 보세요.'
-                : !searching && favorites
-                  ? '레시피 화면에서 관심을 누르면 여기에 모여요.'
-                  : !searching && filterCount > 0
-                    ? '조건에 맞는 레시피가 없어요.\n필터를 풀어 보세요.'
-                    : '찾는 레시피가 없어요.'}
-          </Text>
+            <Text style={styles.emptyTitle}>{emptyTitle}</Text>
+            {!!emptyLine && <Text style={styles.empty}>{keepWords(emptyLine)}</Text>}
           </View>
         )}
           </>
@@ -379,8 +386,8 @@ const styles = StyleSheet.create({
   search: { flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: 23, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 3 },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
   tool: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
-  badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.ink },
+  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ink },
+  badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.onAcc },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingLeft: 20, paddingRight: 12 },
   logo: { width: 30, height: 30, marginRight: 10, resizeMode: 'contain' },
   modes: { flex: 1, flexDirection: 'row', gap: 16 },
@@ -397,6 +404,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   sortRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
   total: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  sortPick: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   sort: { fontSize: FS.body, fontFamily: F.b, color: C.ink },
   sectionTitle: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, fontSize: FS.large, fontFamily: F.b, color: C.ink },
   emptyHome: { alignItems: 'center', paddingTop: 24, paddingBottom: 16, paddingHorizontal: 20, gap: 6 },

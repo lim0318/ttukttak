@@ -268,7 +268,7 @@ export default function RecipeScreen() {
           </View>
         </Pop>
         <View style={styles.flex}>
-          <Text style={styles.name}>{name}</Text>
+          <Text style={styles.name}>{keepWords(name)}</Text>
           {instead ? <Text style={styles.instead}>{`${ro(instead)} 대체 가능`}</Text> : null}
         </View>
         <Text style={styles.amount} numberOfLines={2}>{amount}</Text>
@@ -344,7 +344,7 @@ export default function RecipeScreen() {
           ) : (
             <View>
               <Text style={styles.title}>
-                {displayName(recipe)}
+                {keepWords(displayName(recipe))}
                 {isEdited(recipe) ? <Text style={styles.edited}>{'  수정됨'}</Text> : null}
               </Text>
               <Text style={styles.sub}>{`${cuisineOf(recipe)} · ${categoryOf(recipe)}`}</Text>
@@ -501,7 +501,7 @@ export default function RecipeScreen() {
             </>
           )}
         </View>
-        <Text style={[styles.note, styles.foot]}>영상을 보고 정리한 거라 틀린 곳이 있을 수 있어요.</Text>
+        <Text style={[styles.note, styles.foot]}>{keepWords('영상을 보고 정리한 거라 틀린 곳이 있을 수 있어요.')}</Text>
       </ScrollView>
       {!editing && (
         <View style={styles.bar}>

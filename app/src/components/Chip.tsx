@@ -12,12 +12,14 @@ type Props = {
   variant?: 'fill' | 'line' | 'tag';
   /** 글자 앞에 붙는 작은 그림 */
   icon?: ReactNode;
+  /** 글자 뒤에 붙는 작은 그림 */
+  trail?: ReactNode;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
 
 // 알약 모양 선택 칸. 냉장고 재료, 필터, 종류 고르기가 모두 이 하나를 쓴다.
-export default function Chip({ label, onPress, on, variant = 'fill', icon, accessibilityLabel, style }: Props) {
+export default function Chip({ label, onPress, on, variant = 'fill', icon, trail, accessibilityLabel, style }: Props) {
   return (
     <Press
       scaleTo={0.94}
@@ -29,6 +31,7 @@ export default function Chip({ label, onPress, on, variant = 'fill', icon, acces
     >
       {icon}
       <Text style={[styles.label, on && variant !== 'tag' && styles.onLabel]}>{label}</Text>
+      {trail}
     </Press>
   );
 }

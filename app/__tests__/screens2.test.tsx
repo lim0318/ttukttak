@@ -101,7 +101,7 @@ test('만들 수 있는 것만 보면 필터에 표시가 뜨고, 알약은 없�
 test('냉장고는 지금 만들 수 있는 요리 수와 가진 재료 수를 상자에 적는다', async () => {
   await render(<Fridge />);
   await screen.findByText('바로 만들 수 있는 요리');
-  screen.getByText('1개 ›');
+  screen.getByText('1개');
   screen.getByText('가진 재료 1');
   for (const label of ['지금 가능', '하나만 더']) expect(screen.queryByText(label)).toBeNull();
 });

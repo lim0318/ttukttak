@@ -135,7 +135,7 @@ export default function Profile() {
             <View style={styles.emptyBox}>
               <Image accessibilityIgnoresInvertColors source={EMPTY_ART.note} style={styles.emptyArt} />
               <Text style={styles.emptyTitle}>아직 후기가 없어요</Text>
-              <Text style={styles.empty}>{keepWords('레시피 화면에서 별점을 눌러 후기를 남겨 보세요.')}</Text>
+              <Text style={styles.empty}>{keepWords('별점을 누르면 여기에 남아요.')}</Text>
             </View>
           ) : (
             <View style={styles.list}>
@@ -164,7 +164,7 @@ export default function Profile() {
             <View style={styles.emptyBox}>
               <Image accessibilityIgnoresInvertColors source={EMPTY_ART.heart} style={styles.emptyArt} />
               <Text style={styles.emptyTitle}>아직 관심 요리가 없어요</Text>
-              <Text style={styles.empty}>{keepWords('레시피 화면에서 관심을 누르면 여기에 모여요.')}</Text>
+              <Text style={styles.empty}>{keepWords('관심을 누른 요리가 모여요.')}</Text>
             </View>
           ) : (
             <View style={styles.list}>

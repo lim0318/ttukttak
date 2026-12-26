@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { emitSpeech } from '../__mocks__/expo-speech-recognition';
+import { Vibration } from 'react-native';
 import CookView from '../src/components/CookView';
 import { closeDialog, currentDialog, type Dialog } from '../src/components/dialogs';
 import type { Recipe } from '../src/shared/recipe';
@@ -67,6 +68,33 @@ test('처음에는 말풍선으로 알리고, 처음 켤 때는 설명 창에서
   screen.getByText('듣는 중');
   screen.getByText('말로 넘기는 중');
   expect(screen.queryByText('손 안 대고 말로 넘겨 보세요')).toBeNull();
+});
+
+test('첫 후보가 빗나가도 다음 후보의 명령을 따르고, 알아들으면 진동한다', async () => {
+  const buzz = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  // 테스트 설정에서 이미 가짜라 앞 테스트의 호출이 남아 있다.
+  buzz.mockClear();
+  await render(<CookView recipe={{ ...recipe, videoId: 'voicevoice3' }} onChange={() => {}} />);
+  await fireEvent.press(screen.getByRole('button', { name: '말로 넘기기 켜기' }));
+  expect(ExpoSpeechRecognitionModule.start).toHaveBeenCalledWith(expect.objectContaining({ maxAlternatives: 5 }));
+  await act(async () => emitSpeech('result', { isFinal: true, results: [{ transcript: '다움' }, { transcript: '다음' }] }));
+  screen.getByText('3단계 중 2단계');
+  expect(buzz).toHaveBeenCalledTimes(1);
+  await act(async () => emitSpeech('result', { isFinal: true, results: [{ transcript: '배고파' }] }));
+  expect(buzz).toHaveBeenCalledTimes(1);
+  buzz.mockRestore();
+});
+
+test('알아들은 말은 카드에서 1초 동안 알려 준다', async () => {
+  await render(<CookView recipe={{ ...recipe, videoId: 'voicevoice4' }} onChange={() => {}} />);
+  await fireEvent.press(screen.getByRole('button', { name: '말로 넘기기 켜기' }));
+  jest.useFakeTimers();
+  await act(async () => emitSpeech('result', { isFinal: true, results: [{ transcript: '다음 단계' }] }));
+  screen.getByText('“다음” 알아들었어요');
+  await act(async () => jest.advanceTimersByTime(1100));
+  expect(screen.queryByText('“다음” 알아들었어요')).toBeNull();
+  screen.getByText('듣는 중');
+  jest.useRealTimers();
 });
 
 test('nudging the start reports the changed recipe', async () => {

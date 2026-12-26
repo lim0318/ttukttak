@@ -125,7 +125,8 @@ test('가진 재료는 그림과 함께 양념을 뒤로 해서 열다섯 개까
 test('냉장고가 비면 기본 양념을 바로 넣을 수 있다', async () => {
   mockPantry = [];
   await render(<Fridge />);
-  await screen.findByText(/집에 있는 재료를 넣으면/);
+  await screen.findByText('가진 재료를 넣어 보세요.');
+  screen.getByText('냉장고가 비어 있어요');
   expect(screen.queryByText('바로 만들 수 있는 요리')).toBeNull();
   expect(screen.queryByRole('button', { name: '편집' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '소금 넣기' }));

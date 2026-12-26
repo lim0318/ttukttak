@@ -120,7 +120,9 @@ export default function Fridge() {
       {items.map(item => (
         <Chip
           key={item}
-          label={have ? `${item} ✕` : `＋ ${item}`}
+          label={item}
+          icon={have ? undefined : <Icon name="plus" size={13} weight="bold" color={C.ink} />}
+          trail={have ? <Icon name="x" size={13} weight="bold" color={C.ink} /> : undefined}
           accessibilityLabel={`${item} ${have ? '빼기' : '넣기'}`}
           variant="tag"
           on={have}
@@ -219,13 +221,19 @@ export default function Fridge() {
                   <Text style={styles.resultName}>{item.name}</Text>
                   {item.dishes.length > 0 && <Text style={styles.note}>{item.dishes.join(', ')}</Text>}
                 </View>
-                <Text style={styles.put}>＋ 넣기</Text>
+                <View style={styles.putRow}>
+                  <Icon name="plus" size={14} weight="bold" color={C.acc} />
+                  <Text style={styles.put}>넣기</Text>
+                </View>
               </Press>
             ))}
             {!exact && (
               <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${query} 그대로 넣기`} style={styles.result} onPress={add}>
                 <Text style={[styles.resultName, styles.flex]}>{`'${query}' 그대로 넣기`}</Text>
-                <Text style={styles.put}>＋ 넣기</Text>
+                <View style={styles.putRow}>
+                  <Icon name="plus" size={14} weight="bold" color={C.acc} />
+                  <Text style={styles.put}>넣기</Text>
+                </View>
               </Press>
             )}
             {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
@@ -234,14 +242,15 @@ export default function Fridge() {
         {!query && loaded && (
           <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel="오늘 뭐 먹지" style={[styles.box, styles.today]} onPress={() => setToday(true)}>
             <Text style={[styles.head, styles.flex]}>오늘 뭐 먹지?</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Icon name="next" size={18} color={C.idle} />
           </Press>
         )}
         {query || !loaded ? null : pantry.length === 0 ? (
           <>
           <View style={styles.box}>
             <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridge} style={styles.emptyArt} />
-            <Text style={styles.empty}>{'집에 있는 재료를 넣으면\n만들 수 있는 요리를 알려 드려요.'}</Text>
+            <Text style={styles.emptyTitle}>냉장고가 비어 있어요</Text>
+            <Text style={styles.empty}>{'가진 재료를 넣어 보세요.'}</Text>
           </View>
           <View style={styles.box}>
             <Text style={[styles.head, styles.emptyHead]}>기본 양념</Text>
@@ -263,14 +272,17 @@ export default function Fridge() {
                 >
                   <View style={styles.flex}>
                     <Text style={styles.summaryLabel}>바로 만들 수 있는 요리</Text>
-                    <Text style={styles.summaryCount}>{count === 0 ? '0개' : `${count}개 ›`}</Text>
+                    <View style={styles.countRow}>
+                      <Text style={styles.summaryCount}>{`${count}개`}</Text>
+                      {count > 0 && <Icon name="next" size={24} weight="bold" color={C.ink} />}
+                    </View>
                   </View>
                   <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridgeFull} style={styles.art} />
                 </Press>
                 {short.length > 0 && (
                   <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`재료가 조금 부족한 요리 ${short.length}개`} style={styles.shortRow} onPress={() => setList('short')}>
                     <Text style={[styles.shortText, styles.flex]}>{`재료가 조금 부족한 요리 ${short.length}개`}</Text>
-                    <Text style={styles.chevron}>›</Text>
+                    <Icon name="next" size={18} color={C.idle} />
                   </Press>
                 )}
               </View>
@@ -292,7 +304,7 @@ export default function Fridge() {
             ))}
         </ScrollView>
       </Sheet>
-      <Sheet visible={editing} onClose={() => setEditing(false)} bottomInset={insets.bottom} title="재료 편집" subtitle="누르면 바로 넣고 빼요" scrolls>
+      <Sheet visible={editing} onClose={() => setEditing(false)} bottomInset={insets.bottom} title="재료 편집" scrolls>
         <ScrollView style={{ maxHeight: height * 0.6 }}>
           <Text style={styles.editHead}>{`가진 재료 ${pantry.length}`}</Text>
           {chips(pantry, true)}
@@ -300,7 +312,6 @@ export default function Fridge() {
           {chips(missingBasics, false)}
           <Text style={styles.editHead}>{fromRecipes.length > 0 ? '레시피에 나온 재료' : '자주 쓰는 재료'}</Text>
           {chips(fromRecipes.length > 0 ? fromRecipes.map(i => i.name).filter(n => !has(BASICS, n)) : COMMON.filter(item => !has(pantry, item)), false)}
-          <Text style={[styles.note, styles.water]}>물은 따로 넣지 않아도 돼요.</Text>
         </ScrollView>
       </Sheet>
     </View>
@@ -327,7 +338,8 @@ const styles = StyleSheet.create({
   emptyArt: { width: 120, height: 120, alignSelf: 'center' },
   shortRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.band },
   shortText: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
-  chevron: { fontSize: FS.title, fontFamily: F.r, color: C.idle },
+  putRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  countRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   dishPhoto: { width: 72, height: 41, borderRadius: 9, backgroundColor: C.band },
@@ -344,9 +356,9 @@ const styles = StyleSheet.create({
   haveText: { fontSize: FS.small, fontFamily: F.r, color: C.ink },
   more: { alignSelf: 'flex-start', marginTop: 10 },
   moreText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
+  emptyTitle: { marginTop: 8, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink },
   empty: { marginVertical: 12, textAlign: 'center', fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
   emptyHead: { marginBottom: 10 },
   all: { marginTop: 14 },
   editHead: { marginTop: 12, marginBottom: 8, fontSize: FS.caption, fontFamily: F.b, color: C.ink },
-  water: { marginTop: 14 },
 });

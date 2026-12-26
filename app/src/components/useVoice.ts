@@ -1,6 +1,6 @@
 import { ExpoSpeechRecognitionModule as Speech } from 'expo-speech-recognition';
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Vibration } from 'react-native';
 import { parseCommand, type Command } from '../flow/voiceCommand';
 import { showSnack } from './dialogs';
 
@@ -21,9 +21,11 @@ export function useVoice(onCommand: (command: Command) => void) {
       Speech.start({
         lang: 'ko-KR',
         interimResults: false,
+        // 첫 후보가 빗나가도 다른 후보에서 명령을 찾는다.
+        maxAlternatives: 5,
         // 안드로이드 12 이하는 이어 듣기가 없어서 끝날 때마다 다시 켠다.
         continuous: Platform.OS !== 'android' || Number(Platform.Version) >= 33,
-        contextualStrings: ['다음', '이전', '다시', '타이머', '멈춰', '재생'],
+        contextualStrings: ['다음', '이전', '타이머', '멈춰', '재생'],
       });
     const stop = (message: string) => {
       showSnack(message);
@@ -33,8 +35,11 @@ export function useVoice(onCommand: (command: Command) => void) {
       Speech.addListener('result', event => {
         if (!event.isFinal) return;
         errors = 0;
-        const command = parseCommand(event.results[0]?.transcript ?? '');
-        if (command) handler.current(command);
+        const command = event.results.map(r => parseCommand(r.transcript)).find(c => c !== null);
+        if (!command) return;
+        // 화면을 안 봐도 알아들은 것을 알 수 있게 떤다.
+        Vibration.vibrate(60);
+        handler.current(command);
       }),
       Speech.addListener('error', event => {
         if (event.error === 'not-allowed') stop('마이크 권한이 필요해요');

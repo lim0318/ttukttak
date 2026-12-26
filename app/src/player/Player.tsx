@@ -3,7 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { playerHtml } from './playerHtml';
 
-type Props = { videoId: string; startSec: number; endSec: number; loop?: boolean; rate?: number; muted?: boolean; control?: { name: 'replay' | 'pause' | 'play'; n: number }; onError: (code: number) => void };
+type Props = { videoId: string; startSec: number; endSec: number; loop?: boolean; rate?: number; muted?: boolean; control?: { name: 'pause' | 'play'; n: number }; onError: (code: number) => void };
 
 export default function Player({ videoId, startSec, endSec, loop = true, rate = 1, muted = false, control, onError }: Props) {
   const web = useRef<WebView<object>>(null);

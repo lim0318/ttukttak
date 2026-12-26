@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
 import Button from '../../components/Button';
-import { CATEGORY_ICONS } from '../../components/categoryIcon';
+import { EMPTY_ART } from '../../components/emptyArt';
 import { cancelJob, getJobs, startJob, subscribeJobs } from '../../flow/jobs';
 import { canRetry, errorMessage } from '../../flow/messages';
 import { keepWords } from '../../components/keepWords';
@@ -54,7 +54,7 @@ export default function Analyze() {
       <View style={styles.body}>
         <Image
           accessibilityIgnoresInvertColors
-          source={CATEGORY_ICONS[!failed ? '국·찌개' : job.error === 'daily_limit' ? '간식·디저트' : '기타']}
+          source={failed && job.error === 'daily_limit' ? EMPTY_ART.dish : EMPTY_ART.pot}
           style={styles.mark}
         />
         {failed ? (
