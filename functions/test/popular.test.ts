@@ -64,6 +64,11 @@ describe('popularPage', () => {
     expect(asked).toEqual([50, 10]);
   });
 
+  it('orders by youtube views alone when asked', async () => {
+    const s = await fill([video(1, { saves: 99, views: 10, viewsAt: NOW }), video(2, { views: 5000, viewsAt: NOW }), video(3)]);
+    expect(ids(await popularPage(s, NOW, { sort: 'views' }))).toEqual([id(2), id(1), id(3)]);
+  });
+
   it('puts rated videos first in the rating order', async () => {
     const s = await fill([video(1, { saves: 99 }), video(2, { ratingSum: 3, ratingCount: 1 }), video(3, { ratingSum: 25, ratingCount: 5 })]);
     expect(ids(await popularPage(s, NOW, { sort: 'rating' }))).toEqual([id(3), id(2), id(1)]);

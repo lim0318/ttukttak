@@ -13,7 +13,7 @@ export default function AddFab({ onPress }: { onPress: () => void }) {
   if (typing) return null;
   return (
     <Press accessibilityRole="button" accessibilityLabel="레시피 추가" style={[styles.fab, { bottom: bottom + FAB_BOTTOM }]} onPress={onPress}>
-      <Icon name="plus" size={26} weight="bold" color={C.ink} />
+      <Icon name="plus" size={26} weight="bold" color={C.onAcc} />
     </Press>
   );
 }
@@ -21,6 +21,6 @@ export default function AddFab({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute', right: 16, width: FAB_SIZE, height: FAB_SIZE, alignItems: 'center', justifyContent: 'center',
-    borderRadius: FAB_SIZE / 2, backgroundColor: C.accent, elevation: 4,
+    borderRadius: FAB_SIZE / 2, backgroundColor: C.ink, elevation: 4,
   },
 });

@@ -43,3 +43,10 @@ test('관심은 한 줄씩 보이고, 누르면 레시피, 길게 누르면 홈�
   await fireEvent(cell, 'longPress');
   screen.getByRole('button', { name: '관심 빼기' });
 });
+
+test('프로필 수정은 따로 열린다', async () => {
+  closeDialog();
+  await render(<Profile />);
+  await fireEvent.press(await screen.findByRole('button', { name: /프로필 수정/ }));
+  expect(mockRouter.push).toHaveBeenCalledWith('/profile-edit');
+});

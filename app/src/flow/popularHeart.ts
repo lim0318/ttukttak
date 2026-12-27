@@ -42,14 +42,20 @@ export async function heartPopular(db: SQLiteDatabase, item: PopularItem, after:
   busy.add(item.videoId);
   showSnack('담는 중…', undefined, true);
   try {
-    const p = await fetchPreview(item.videoId);
-    if (!p) return showSnack('담지 못했어요. 인터넷을 확인해 주세요.');
-    await saveRecipe(db, { ...p.recipe, source: 'heart', createdAt: Date.now() });
-    await setState(db, item.videoId, { favorite: true });
-    markSaved(item.videoId, true);
+    if (!(await keepPopular(db, item.videoId))) return showSnack('담지 못했어요. 인터넷을 확인해 주세요.');
     showSnack('내 레시피에 담았어요', { label: '보기', onPress: () => router.push(`/recipe/${item.videoId}`) });
     after();
   } finally {
     busy.delete(item.videoId);
   }
+}
+
+/** 서버에서 받아 와 관심(♡)으로 담는다. 못 받으면 false. */
+export async function keepPopular(db: SQLiteDatabase, videoId: string): Promise<boolean> {
+  const p = await fetchPreview(videoId);
+  if (!p) return false;
+  await saveRecipe(db, { ...p.recipe, source: 'heart', createdAt: Date.now() });
+  await setState(db, videoId, { favorite: true });
+  markSaved(videoId, true);
+  return true;
 }

@@ -50,7 +50,7 @@ import NavIcon, { Shapes } from './NavIcon';
 import { PLAIN_BASKET_BOX, plainBasket } from './navShapes';
 
 // 앱 안의 아이콘은 모두 여기서 고른다. Phosphor 아이콘 세트를 쓰고,
-// 메뉴(식판), 장보기(바구니), 요리 모자는 아래 막대와 같은 그림을 쓴다.
+// 캘린더(달력), 장보기(바구니), 요리 모자는 아래 막대와 같은 그림을 쓴다.
 const ICONS = {
   search: MagnifyingGlass,
   mic: Microphone,
@@ -98,7 +98,7 @@ const ICONS = {
   novideo: VideoCameraSlash,
 } as const;
 
-export type IconName = keyof typeof ICONS | 'fridge' | 'tray' | 'basket' | 'chef';
+export type IconName = keyof typeof ICONS | 'fridge' | 'calendar' | 'basket' | 'chef';
 
 type Props = { name: IconName; size?: number; color: string; weight?: IconWeight };
 
@@ -126,7 +126,7 @@ function Fridge({ size, color, weight }: { size: number; color: string; weight: 
 export default function Icon({ name, size = 24, color, weight = 'regular' }: Props) {
   if (name === 'fridge') return <Fridge size={size} color={color} weight={weight} />;
   // 직접 딴 그림은 칸을 거의 꽉 채워서, 옆의 Phosphor 아이콘과 비슷해 보이게 조금 키운다.
-  if (name === 'tray' || name === 'chef') return <NavIcon name={name} on={weight === 'fill'} color={color} size={Math.round(size * 1.1)} />;
+  if (name === 'calendar' || name === 'chef') return <NavIcon name={name} on={weight === 'fill'} color={color} size={Math.round(size * 1.1)} />;
   if (name === 'basket') return <Shapes box={PLAIN_BASKET_BOX} layers={plainBasket(color)} size={Math.round(size * 1.15)} />;
   const Phosphor = ICONS[name];
   return <Phosphor size={size} color={color} weight={weight} />;

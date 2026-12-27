@@ -7,7 +7,7 @@ import { scaleAmount, scaleText } from '../shared/amount';
 import { clock, findTimes, spoken } from '../shared/time';
 import { adjustStep } from '../db/recipes';
 import type { Ingredient, Recipe } from '../shared/recipe';
-import { C, DARK, F, FS, R, S } from '../theme';
+import { C, DARK, F, FS, R, S, fz } from '../theme';
 import { NO_EMBED_NOTICE } from '../shared/notice';
 import { keepWords } from './keepWords';
 import { Pop, Press } from './motion';
@@ -175,7 +175,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
   };
   // 퍼가기가 막힌 영상은 저장할 때 알았거나, 재생하다가 알게 된다.
   const blocked = recipe.noEmbed || failed;
-  const size = (n: number) => ({ fontSize: n * fontScale, lineHeight: n * fontScale * 1.45 });
+  const size = (n: number) => ({ fontSize: fz(n) * fontScale, lineHeight: fz(n) * fontScale * 1.45 });
 
   const toggleAll = <Button kind="dark" title={showAll ? '재료 접기' : '재료 전체 보기'} style={styles.all} onPress={() => setShowAll(!showAll)} />;
 
@@ -223,7 +223,7 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           </View>
           <Button
             size="xl"
-            kind="accent"
+            kind="light"
             title="이 장면 유튜브에서 보기"
             onPress={() => Linking.openURL(`https://youtu.be/${recipe.videoId}?t=${step.startSec}`)}
           />
@@ -243,7 +243,8 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
           />
         </View>
       )}
-      <ScrollView contentContainerStyle={styles.content}>
+      {/* 단계를 넘기면 맨 위부터 보인다. */}
+      <ScrollView key={index} contentContainerStyle={styles.content}>
         {!blocked && (
           <View style={styles.loop}>
             <Text style={styles.loopText}>{`↻ ${clock(step.startSec)} – ${clock(step.endSec)}${loop ? ' 반복 중' : ''}`}</Text>
@@ -309,9 +310,9 @@ export default function CookView({ recipe, onChange, factor = 1, loop = true, fo
       <View style={styles.nav}>
         <Button title="이전" kind="dark" style={styles.prev} disabled={index === 0} onPress={() => go(index - 1)} />
         {index === recipe.steps.length - 1 ? (
-          <Button title="다 만들었어요" kind="accent" style={styles.next} onPress={finish} />
+          <Button title="다 만들었어요" kind="light" style={styles.next} onPress={finish} />
         ) : (
-          <Button title="다음 단계" kind="accent" style={styles.next} onPress={() => go(index + 1)} />
+          <Button title="다음 단계" kind="light" style={styles.next} onPress={() => go(index + 1)} />
         )}
       </View>
       {picking && <SpeedSheet rate={rate} onPick={r => onRate?.(r)} onClose={() => setPicking(false)} />}
@@ -371,11 +372,11 @@ const styles = StyleSheet.create({
   title: { fontFamily: F.b, color: DARK.ink },
   body: { fontFamily: F.r, color: DARK.sub },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  grow: { flex: 1, minHeight: 48, borderRadius: R.md },
-  nudge: { flexBasis: '47%', flexGrow: 1, minHeight: 42, borderRadius: R.md },
-  all: { minHeight: 48, borderRadius: R.md },
+  grow: { flex: 1, minHeight: 48 },
+  nudge: { flexBasis: '47%', flexGrow: 1, minHeight: 42 },
+  all: { minHeight: 48 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: DARK.box, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, borderRadius: R.sm, borderWidth: 2, borderColor: DARK.box, alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderColor: C.accent, backgroundColor: C.accent },
   ingredient: { fontFamily: F.b, color: DARK.ink },
   amount: { maxWidth: '45%', textAlign: 'right', fontFamily: F.r, color: DARK.sub },
@@ -384,12 +385,12 @@ const styles = StyleSheet.create({
   loopText: { fontSize: FS.caption, fontFamily: F.sb, color: DARK.ink },
   card: { paddingHorizontal: 16, paddingVertical: 2, borderRadius: R.lg, backgroundColor: DARK.card },
   added: { color: DARK.box, textDecorationLine: 'line-through' },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: S.page, marginTop: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, backgroundColor: C.bg },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: S.page, marginTop: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: R.md, backgroundColor: C.bg },
   timerDone: { backgroundColor: C.danger },
   timerLabel: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
   timerLeft: { flex: 1, fontSize: FS.head, fontFamily: F.b, color: C.ink },
   onDanger: { color: C.onAcc },
   nav: { flexDirection: 'row', gap: 10, paddingHorizontal: S.page, paddingVertical: 10 },
-  prev: { width: 104, minHeight: 54, borderRadius: R.lg },
-  next: { flex: 1, minHeight: 54, borderRadius: R.lg },
+  prev: { width: 104, minHeight: 54 },
+  next: { flex: 1, minHeight: 54 },
 });

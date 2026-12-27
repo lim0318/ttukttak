@@ -3,7 +3,7 @@ import { keepWords } from './keepWords';
 import type { CardStat } from '../flow/cardStat';
 import { channelLabel } from '../shared/channel';
 import { viewsText } from '../flow/views';
-import { C, F, FS, listThumb } from '../theme';
+import { C, R, F, FS, listThumb } from '../theme';
 import ChannelAvatar from './ChannelAvatar';
 import Icon from './Icon';
 import { Burst, Enter, FadeImage, Press } from './motion';
@@ -86,12 +86,13 @@ export default function GridCell({ index = 0, videoId, name, channel, channelIma
 
 const styles = StyleSheet.create({
   cell: { width: '100%', paddingHorizontal: 20, paddingBottom: 28 },
-  edge: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' },
-  box: { aspectRatio: 16 / 9, borderRadius: 12, overflow: 'hidden', backgroundColor: C.band },
+  edge: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderRadius: R.md, borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)' },
+  box: { aspectRatio: 16 / 9, borderRadius: R.md, overflow: 'hidden', backgroundColor: C.band },
   photo: { width: '100%', height: '100%' },
   ready: { position: 'absolute', top: 10, left: 10, paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(25,31,40,0.8)' },
   readyText: { fontSize: FS.small, fontFamily: F.sb, color: C.onAcc },
-  channelRow: { flexDirection: 'row' },
+  // 조회수의 '·' 가 다른 글꼴로 그려져도 채널 이름과 밑줄이 맞게 한다.
+  channelRow: { flexDirection: 'row', alignItems: 'baseline' },
   channelName: { flexShrink: 1 },
   info: { flexDirection: 'row', gap: 11, marginTop: 11 },
   text: { flex: 1 },
@@ -100,6 +101,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   count: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
   score: { fontSize: FS.body, fontFamily: F.sb, color: C.ink },
-  channel: { marginTop: 1, fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
+  channel: { marginTop: 1, fontSize: FS.body - 1, lineHeight: Math.round((FS.body - 1) * 1.3), fontFamily: F.r, color: C.sub },
   heart: { position: 'absolute', top: 10, right: 30, width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
 });

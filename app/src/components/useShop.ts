@@ -10,6 +10,6 @@ export function useShop(db: Db) {
   const router = useRouter();
   return async (recipe: Recipe, state?: RecipeState) => {
     const count = await addToShopping(db, recipe, state);
-    showSnack(`장보기에 담았어요 (재료 ${count}개)`, { label: '보기', onPress: () => router.dismissTo('/shopping') });
+    showSnack(`재료 ${count}개를 장보기에 담았어요`, { label: '보기', onPress: () => router.dismissTo('/shopping') });
   };
 }

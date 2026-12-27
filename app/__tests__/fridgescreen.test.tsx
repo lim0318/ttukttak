@@ -6,7 +6,6 @@ import { BASICS } from '../src/shared/pantry';
 
 const mockRouter = { push: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 const mockDb = {};
-let mockReviews: { videoId: string; createdAt: number }[] = [];
 let mockPantry: string[] = [];
 let mockRecipes: { videoId: string; title: string; ingredients: { name: string }[] }[] = [];
 jest.mock('expo-router', () => {
@@ -21,9 +20,6 @@ jest.mock('../src/db/shopping', () => ({
   setPantry: jest.fn(async () => {}),
   clearPantry: jest.fn(async () => {}),
 }));
-jest.mock('../src/db/reviews', () => ({ listAllReviews: jest.fn(async () => mockReviews) }));
-jest.mock('../src/db/plan', () => ({ listPlan: jest.fn(async () => []) }));
-jest.mock('../src/api/community', () => ({ fetchPopular: jest.fn(async () => ({ items: [{ videoId: 'p', title: '마라파스타' }], total: 1, next: null, cuisines: [] })) }));
 jest.mock('../src/db/meta', () => ({ listStates: jest.fn(async () => ({})) }));
 jest.mock('../src/db/recipes', () => ({ listRecipes: jest.fn(async () => mockRecipes) }));
 
@@ -40,40 +36,16 @@ beforeEach(() => {
 });
 afterAll(() => hideSnack());
 
-test('오늘 뭐 먹지는 만들 수 있는 요리 하나를 권하고 바로 시작할 수 있다', async () => {
-  mockReviews = [];
-  await render(<Fridge />);
-  await fireEvent.press(await screen.findByRole('button', { name: '오늘 뭐 먹지' }));
-  await screen.findByText('목살덮밥');
-  await fireEvent.press(screen.getByRole('button', { name: '요리 시작' }));
-  expect(mockRouter.push).toHaveBeenCalledWith('/cook/a');
-});
+const openShort = async () => fireEvent.press(await screen.findByRole('button', { name: /^조금 부족한 요리 \d+개$/ }));
 
-test('최근에 만든 것뿐이면 모자란 요리를 권하고, 그것도 없으면 인기 요리를 권한다', async () => {
-  mockReviews = [{ videoId: 'a', createdAt: Date.now() }];
-  // 권하는 순서는 열 때마다 달라서 첫 번째로 고정한다.
-  const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+test('바로 만드는 요리는 숫자를 눌러 창에서 본다', async () => {
   await render(<Fridge />);
-  await fireEvent.press(await screen.findByRole('button', { name: '오늘 뭐 먹지' }));
-  await screen.findByText('두부만 사면 돼요');
-  mockReviews = ['a', 'b', 'c'].map(videoId => ({ videoId, createdAt: Date.now() }));
-  await fireEvent.press(screen.getByLabelText('닫기'));
-  await fireEvent.press(screen.getByRole('button', { name: '오늘 뭐 먹지' }));
-  await screen.findByText('마라파스타');
-  screen.getByText('인기 요리에서 골랐어요');
-  random.mockRestore();
-});
-
-const openShort = async () => fireEvent.press(await screen.findByRole('button', { name: /^재료가 조금 부족한 요리 \d+개$/ }));
-
-test('바로 만들 수 있는 요리는 숫자를 눌러 창에서 본다', async () => {
-  await render(<Fridge />);
-  const open = await screen.findByRole('button', { name: '바로 만들 수 있는 요리 1개 보기' });
+  const open = await screen.findByRole('button', { name: '바로 만드는 요리 1개 보기' });
   expect(screen.queryByRole('button', { name: '목살덮밥' })).toBeNull();
   await fireEvent.press(open);
   screen.getByText('가진 재료로 충분해요');
   expect(screen.queryByRole('button', { name: '두부조림' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: '목살덮밥 요리 시작' }));
+  await fireEvent.press(screen.getByRole('button', { name: '목살덮밥 뚝딱 만들기' }));
   expect(mockRouter.push).toHaveBeenCalledWith('/cook/a');
   expect(screen.queryByRole('button', { name: '목살덮밥' })).toBeNull();
 });
@@ -81,8 +53,8 @@ test('바로 만들 수 있는 요리는 숫자를 눌러 창에서 본다', asy
 test('조금 부족한 요리는 창에서 모자란 수가 적은 것부터 묶어 보여준다', async () => {
   await render(<Fridge />);
   await openShort();
-  screen.getByText('1개만 사면 돼요');
-  screen.getByText('2개를 사면 돼요');
+  screen.getByText('1개 부족');
+  screen.getByText('2개 부족');
   screen.getByText('김치, 마요네즈');
   const names = screen.getAllByRole('button', { name: /^(두부조림|김치볶음밥)$/ }).map(b => b.props.accessibilityLabel);
   expect(names).toEqual(['두부조림', '김치볶음밥']);
@@ -91,14 +63,14 @@ test('조금 부족한 요리는 창에서 모자란 수가 적은 것부터 묶
 test('여섯 개 넘게 모자란 요리는 빼고, 부족한 요리가 없으면 줄을 숨긴다', async () => {
   mockRecipes = [recipe('f', '잡채', '당면', '시금치', '당근', '양파', '간장', '설탕'), recipe('a', '목살덮밥', '목살')];
   await render(<Fridge />);
-  await screen.findByRole('button', { name: '바로 만들 수 있는 요리 1개 보기' });
-  expect(screen.queryByRole('button', { name: /^재료가 조금 부족한 요리/ })).toBeNull();
+  await screen.findByRole('button', { name: '바로 만드는 요리 1개 보기' });
+  expect(screen.queryByRole('button', { name: /^조금 부족한 요리/ })).toBeNull();
 });
 
 test('다섯 개 모자란 요리까지는 모두 센다', async () => {
   mockRecipes = ['1', '2', '3', '4', '5', '6', '7'].map(n => recipe(n, `요리${n}`, '당면', '시금치', '당근', '양파', '간장'));
   await render(<Fridge />);
-  await screen.findByRole('button', { name: '재료가 조금 부족한 요리 7개' });
+  await screen.findByRole('button', { name: '조금 부족한 요리 7개' });
 });
 
 test('담기를 누르면 모자란 재료만 장보기에 담고 창을 닫는다', async () => {
@@ -127,7 +99,7 @@ test('냉장고가 비면 기본 양념을 바로 넣을 수 있다', async () =
   await render(<Fridge />);
   await screen.findByText('가진 재료를 넣어 보세요.');
   screen.getByText('냉장고가 비어 있어요');
-  expect(screen.queryByText('바로 만들 수 있는 요리')).toBeNull();
+  expect(screen.queryByText('바로 만드는 요리')).toBeNull();
   expect(screen.queryByRole('button', { name: '편집' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '소금 넣기' }));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '소금', true);

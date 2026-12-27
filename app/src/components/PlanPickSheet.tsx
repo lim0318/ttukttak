@@ -5,7 +5,7 @@ import { canMake } from '../shared/pantry';
 import type { Recipe } from '../shared/recipe';
 import { displayName } from '../shared/title';
 import { dayLabel } from '../shared/week';
-import { C, F, FS, field, thumb } from '../theme';
+import { C, R, F, FS, field, thumb } from '../theme';
 import Icon from './Icon';
 import { FadeImage } from './motion';
 import Sheet, { SheetRow } from './Sheet';
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   list: { maxHeight: 360 },
   label: { marginTop: 14, marginBottom: 2, fontSize: FS.caption, fontFamily: F.b, color: C.sub },
-  photo: { width: 64, height: 36, borderRadius: 8, backgroundColor: C.band },
+  photo: { width: 64, height: 36, borderRadius: R.sm, backgroundColor: C.band },
   empty: { paddingVertical: 28, textAlign: 'center', fontSize: FS.body, fontFamily: F.r, color: C.sub },
 });

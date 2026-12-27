@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Image, Keyboard, KeyboardAvoidingView, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { rubberband, shouldClose } from '../flow/drag';
-import { C, F, FS, R, spring } from '../theme';
+import { C, F, FS, R, spring, thumbFallback } from '../theme';
 import Icon from './Icon';
+import { soft } from '../flow/haptic';
 import { reduced, Press } from './motion';
 
 /** 위로 끌 때 아래가 비어 보이지 않게 창 아래를 늘려 둔 높이. 고무줄도 이 이상은 따라오지 않는다. */
@@ -87,6 +88,7 @@ function Panel({ visible, onClose, bottomInset, closeLabel = '닫기', title, su
         back(velocity);
         return;
       }
+      soft();
       Keyboard.dismiss();
       const done = () => {
         busy.current = false;
@@ -150,7 +152,7 @@ function Panel({ visible, onClose, bottomInset, closeLabel = '닫기', title, su
         <View testID="sheet-head" {...(scrolls ? grab : null)}>
           <View style={styles.grip} />
           <View style={styles.head}>
-            {photo ? <Image accessibilityIgnoresInvertColors source={{ uri: photo }} style={styles.photo} /> : null}
+            {photo ? <Image accessibilityIgnoresInvertColors source={{ uri: thumbFallback(photo) }} style={styles.photo} /> : null}
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.title}>{title}</Text>
               {subtitle ? <Text numberOfLines={1} style={styles.sub}>{subtitle}</Text> : null}
@@ -212,5 +214,6 @@ const styles = StyleSheet.create({
   icon: { minWidth: 30, alignItems: 'center' },
   label: { fontSize: FS.lead, fontFamily: F.sb, color: C.ink },
   danger: { color: C.danger },
-  note: { marginTop: 1, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
+  // '→' 처럼 글꼴에 없는 글자가 있어도 줄마다 높이가 같게 한다.
+  note: { marginTop: 1, fontSize: FS.caption, lineHeight: Math.round(FS.caption * 1.3), fontFamily: F.r, color: C.sub },
 });

@@ -3,13 +3,16 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { sendRating } from '../../api/community';
+import { queueRating } from '../../flow/ratingSync';
 import { EMPTY_ART } from '../../components/emptyArt';
 import Button from '../../components/Button';
 import { showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { FadeImage, Press } from '../../components/motion';
-import { StarPicker } from '../../components/Reviews';
+import { PublicNote, StarPicker } from '../../components/Reviews';
+import { getSettings } from '../../db/meta';
+import { addCooked } from '../../db/cooked';
+import { cheer, tick } from '../../flow/haptic';
 import { getRecipe } from '../../db/recipes';
 import { addReview, averageStars, listReviews } from '../../db/reviews';
 import { recallPreview } from '../../flow/previewCache';
@@ -29,11 +32,18 @@ export default function Done() {
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [nick, setNick] = useState('');
+  useEffect(() => { getSettings(db).then(v => setNick(v.name)).catch(() => {}); }, [db]);
+
+  useEffect(() => { cheer(); }, []);
 
   useEffect(() => {
     getRecipe(db, videoId).then(r => {
       setMine(!!r);
-      setRecipe(r ?? recallPreview(videoId));
+      const made = r ?? recallPreview(videoId);
+      setRecipe(made);
+      // 별점을 남기지 않아도 만든 것은 달력에 남는다. 적지 못해도 화면은 그대로 쓴다.
+      if (made) addCooked(db, made).catch(() => {});
     });
   }, [db, videoId]);
 
@@ -41,8 +51,8 @@ export default function Done() {
   const save = async () => {
     setSaving(true);
     await addReview(db, videoId, stars, text);
-    // 서버에는 글 없이 별점 평균만 올린다.
-    sendRating(videoId, averageStars(await listReviews(db, videoId)));
+    // 별점 평균과 후기를 서버에 올린다.
+    void queueRating(db, videoId, averageStars(await listReviews(db, videoId)));
     showSnack('후기를 남겼어요');
     leave();
   };
@@ -64,14 +74,16 @@ export default function Done() {
             {mine && (
               <>
                 <Text style={styles.ask}>어땠어요?</Text>
-                <StarPicker stars={stars} onPick={setStars} />
+                <StarPicker stars={stars} onPick={n => { tick(); setStars(n); }} />
                 <MultilineInput
                   style={styles.input}
                   placeholder="다음엔 어떻게 만들지 적어 두세요"
                   placeholderTextColor={C.sub}
                   value={text}
                   onChangeText={setText}
+                  maxLength={500}
                 />
+                <PublicNote name={nick || '요리사'} />
               </>
             )}
           </ScrollView>

@@ -50,7 +50,7 @@ test('지우기 전에 후기와 이번 주부터의 메뉴가 함께 없어진�
   const remove = jest.fn();
   await confirmDelete(db, recipe, remove);
   expect(title()).toBe('"두부조림"을 삭제할까요?');
-  expect(message()).toBe('후기 1개, 메뉴 2일도 삭제돼요.');
+  expect(message()).toBe('후기 1개, 캘린더에 넣은 2일도 삭제돼요.');
   expect(remove).not.toHaveBeenCalled();
 });
 
@@ -71,7 +71,7 @@ test('길게 눌러 지울 때도 고친 내용이 지워진다고 알린다', a
   expect(message()).toBe('수정 내용, 후기 1개도 삭제돼요.');
 });
 
-test('인기에서 담은 것을 빼면 알려 주고, 되돌리면 메뉴에 넣은 것까지 돌아온다', async () => {
+test('인기에서 담은 것을 빼면 알려 주고, 되돌리면 캘린더에 넣은 것까지 돌아온다', async () => {
   const mine: Recipe = { ...recipe, source: 'heart' };
   await saveRecipe(db, mine);
   await setState(db, id, { favorite: true, servings: 3 });
@@ -82,7 +82,7 @@ test('인기에서 담은 것을 빼면 알려 주고, 되돌리면 메뉴에 �
   expect(currentDialog()).toBeNull();
   expect(await getRecipe(db, id)).toBeNull();
   expect(after).toHaveBeenCalled();
-  expect(currentSnack()?.text).toBe('내 레시피와 메뉴에서 뺐어요');
+  expect(currentSnack()?.text).toBe('내 레시피와 캘린더에서 뺐어요');
   expect(currentSnack()?.action?.label).toBe('되돌리기');
   currentSnack()!.action!.onPress();
   await settle();

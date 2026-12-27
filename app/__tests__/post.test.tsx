@@ -69,7 +69,7 @@ test('더보기에서 내용 수정과 삭제를 고른다', async () => {
     </>,
   );
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
-  for (const name of ['메뉴에 넣기', '내용 수정', '틀린 곳 알리기', '삭제']) screen.getByRole('button', { name });
+  for (const name of ['캘린더에 넣기', '내용 수정', '틀린 곳 알리기', '삭제']) screen.getByRole('button', { name });
   expect(screen.queryByRole('button', { name: '원본으로 되돌리기' })).toBeNull();
 });
 
@@ -90,6 +90,6 @@ test('떠 있는 아래 막대에서 화면을 옮긴다', async () => {
   expect(navigate).toHaveBeenCalledWith('shopping');
   // 레시피 추가는 탭이 아니라 홈의 + 버튼이다.
   expect(screen.getAllByRole('tab')).toHaveLength(5);
-  screen.getByRole('tab', { name: '메뉴' });
+  screen.getByRole('tab', { name: '캘린더' });
   expect(screen.queryByRole('tab', { name: '레시피 추가' })).toBeNull();
 });

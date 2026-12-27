@@ -15,7 +15,7 @@ export function recipeMenu(db: Db, recipe: Recipe, favorite: boolean, reload: ()
     subtitle: recipe.channel,
     photo: thumb(recipe.videoId),
     items: [
-      { label: '메뉴에 넣기', icon: 'tray', onPress: () => openAddToPlan(db, recipe) },
+      { label: '캘린더에 넣기', icon: 'calendar', onPress: () => openAddToPlan(db, recipe) },
       {
         label: favorite ? '관심 빼기' : '관심 넣기',
         icon: 'heart',

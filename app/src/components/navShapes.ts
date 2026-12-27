@@ -1,13 +1,13 @@
 // 아래 막대의 그림 다섯 개. Gemini 시안을 따라 선으로 다시 땄고, 첫 칸은 앱 로고다.
 // 좌표는 시안 그림의 좌표 그대로라, 그림마다 보는 칸(box)이 다르다.
 
-export const NAV_ICONS = ['logo', 'fridge', 'tray', 'basket', 'chef'] as const;
+export const NAV_ICONS = ['logo', 'fridge', 'calendar', 'basket', 'chef'] as const;
 export type NavName = (typeof NAV_ICONS)[number];
 
 export const NAV_BOX: Record<NavName, string> = {
   logo: '224 243 960 960',
   fridge: '642 307 360 360',
-  tray: '1108 305 360 360',
+  calendar: '1626 325 260 260',
   basket: '0 0 1440 1440',
   chef: '2038 305 360 360',
 };
@@ -50,15 +50,20 @@ export function navLayers(name: NavName, on: boolean, color: string): Layer[] {
         body('M752 335H892a30 30 0 0 1 30 30V594a30 30 0 0 1-30 30H752a30 30 0 0 1-30-30V365a30 30 0 0 1 30-30Z'),
         inner('M722 457H922M760 388v30M760 494v30'),
       ];
-    case 'tray': {
-      const cell = (x: number, y: number, w: number, h: number) =>
-        `M${x + 16} ${y}h${w - 32}a16 16 0 0 1 16 16v${h - 32}a16 16 0 0 1-16 16h-${w - 32}a16 16 0 0 1-16-16v-${h - 32}a16 16 0 0 1 16-16Z`;
+    case 'calendar': {
+      // Gemini 시안의 달력을 그대로 땄다. 고리 둘, 머리 선 하나, 점 여섯.
+      const w = 14;
+      const ring = (x: number) => `M${x} 356a13 13 0 0 1 13 13v18a13 13 0 0 1-26 0v-18a13 13 0 0 1 13-13Z`;
+      // 점은 작은 원을 두꺼운 선으로 둘러 꽉 채운다(고르지 않았을 때도 칠한 층은 없어야 한다).
+      const dot = (x: number, y: number) => `M${x - 6} ${y}a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z`;
+      const dots = [469, 515].flatMap(y => [1705, 1756, 1807].map(x => dot(x, y))).join('');
       return [
-        body('M1170 362H1406a34 34 0 0 1 34 34V574a34 34 0 0 1-34 34H1170a34 34 0 0 1-34-34V396a34 34 0 0 1 34-34Z'),
-        inner(
-          [1167, 1259, 1351].map(x => cell(x, 394, 58, 68)).join('') + cell(1167, 494, 105, 82) + cell(1304, 494, 105, 82),
-          18,
-        ),
+        { ...body('M1681 379H1831a26 26 0 0 1 26 26V528a26 26 0 0 1-26 26H1681a26 26 0 0 1-26-26V405a26 26 0 0 1 26-26Z'), width: w },
+        inner('M1655 430H1857', w),
+        { d: dots, fill: 'none', stroke: on ? GAP : color, width: 13 },
+        // 채워졌을 때 고리가 몸통에 묻히지 않게 흰 테를 두른다.
+        ...(on ? [{ d: ring(1707) + ring(1805), fill: 'none', stroke: GAP, width: 38 }] : []),
+        { d: ring(1707) + ring(1805), fill: on ? color : GAP, stroke: color, width: w },
       ];
     }
     case 'basket': {

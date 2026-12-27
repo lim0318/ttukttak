@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { closeDialog, currentDialog, currentSnack, hideSnack, type Dialog } from '../src/components/dialogs';
 import Shopping from '../src/app/(tabs)/shopping';
-import { clearChecked, listByDish, listPantry, listShopping, setChecked, setPantry } from '../src/db/shopping';
+import { addManual, clearChecked, listByDish, listPantry, listShopping, setChecked, setPantry } from '../src/db/shopping';
 
 afterAll(() => hideSnack());
 const mockRouter = { push: jest.fn() };
@@ -55,12 +55,12 @@ test('더보기에서 산 것 지우기와 전체 지우기를 고른다', async
   await render(<Shopping />);
   await fireEvent.press(await screen.findByRole('button', { name: '더보기' }));
   const menu = currentDialog() as Extract<Dialog, { kind: 'menu' }>;
-  expect(menu.items.map(b => b.label)).toEqual(['구매한 것 냉장고에 넣기', '구매한 것 삭제하기', '전체 삭제']);
+  expect(menu.items.map(b => b.label)).toEqual(['산 것 냉장고에 넣기', '산 것 삭제하기', '전체 삭제']);
   menu.items[1].onPress();
   expect(clearChecked).toHaveBeenCalled();
 });
 
-test('구매한 것 냉장고에 넣기는 없는 재료만 넣고 장보기에서 지운다', async () => {
+test('산 것 냉장고에 넣기는 없는 재료만 넣고 장보기에서 지운다', async () => {
   closeDialog();
   (clearChecked as jest.Mock).mockClear();
   (setPantry as jest.Mock).mockClear();
@@ -89,4 +89,15 @@ test('모두 지우기와 묶음 빼기는 무엇이 몇 개 지워지는지 묻
   closeDialog();
   await fireEvent.press(screen.getByRole('button', { name: '파스타 빼기' }));
   expect(currentDialog()).toMatchObject({ title: '"파스타"를 뺄까요?', message: '이 묶음의 재료 2개를 장보기에서 빼요.' });
+});
+
+test('직접 추가의 추가 버튼은 글자를 입력했을 때만 나온다', async () => {
+  await render(<Shopping />);
+  const input = await screen.findByPlaceholderText('＋ 직접 추가');
+  expect(screen.queryByRole('button', { name: '추가' })).toBeNull();
+  await fireEvent.changeText(input, '  ');
+  expect(screen.queryByRole('button', { name: '추가' })).toBeNull();
+  await fireEvent.changeText(input, '두부');
+  await fireEvent.press(screen.getByRole('button', { name: '추가' }));
+  expect(addManual).toHaveBeenCalledWith(mockDb, '두부');
 });

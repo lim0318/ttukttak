@@ -84,12 +84,12 @@ export async function handleRate(
   if (!uid) return unauth;
   const { videoId, stars } = (data ?? {}) as { videoId?: unknown; stars?: unknown };
   if (typeof videoId !== 'string' || !VIDEO_ID.test(videoId)) return invalid;
-  if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 1 || stars > 5) return invalid;
+  if (typeof stars !== 'number' || !Number.isInteger(stars) || stars < 0 || stars > 5) return invalid;
   const outcome = await run({ uid, videoId, stars });
   return outcome === 'ok' ? { ok: true } : { ok: false, code: outcome };
 }
 
-const SORTS = ['popular', 'rating', 'week', 'month'] as const;
+const SORTS = ['popular', 'rating', 'week', 'month', 'views'] as const;
 const word = (v: unknown) => (typeof v === 'string' && v && v.length <= 50 ? v : undefined);
 
 /** 조건 없이 부르는 것은 예전 앱이다(legacy). 새 앱은 조건과 시작 위치를 보낸다. */

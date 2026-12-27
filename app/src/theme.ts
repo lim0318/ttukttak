@@ -2,8 +2,8 @@ export const C = {
   bg: '#ffffff',
   /** 홈 밖의 화면 바탕. 그 위에 흰 카드를 올린다 */
   page: '#ffffff',
-  /** 냉장고, 메뉴, 장보기, 설정의 연회색 바탕. 그 위에 흰 묶음을 올린다 */
-  gray: '#f2f4f6',
+  /** 흰 바탕 위에서 내용을 묶는 아주 연한 회색 상자 */
+  group: '#f7f8fa',
   ink: '#191f28',
   sub: '#6b7684',
   soft: '#f2f4f6',
@@ -46,10 +46,15 @@ export const C = {
 export const DARK = { bg: '#17171c', ink: '#ffffff', sub: '#b0b0ba', card: '#24242b', button: '#2c2c34', rest: '#383840', box: '#71717a' };
 
 /** 글자 크기 단계. 화면에서 숫자를 직접 쓰지 않고 이 이름으로 고른다. */
-export const FS = { micro: 11, small: 12, caption: 13, body: 15, lead: 16, large: 18, title: 20, head: 22, display: 26, hero: 36 } as const;
+// 지금 글꼴(학교안심 나드리)에 맞춘 배율. 글꼴을 바꾸면 여기만 고친다.
+export const fz = (n: number) => Math.round(n * 1.08);
+export const FS = {
+  micro: fz(11), small: fz(12), caption: fz(13), body: fz(15), lead: fz(16),
+  large: fz(18), title: fz(20), head: fz(22), display: fz(26), hero: fz(36),
+} as const;
 
 /** 모서리 둥글기 단계 */
-export const R = { sm: 10, md: 14, lg: 16, sheet: 26, pill: 999 } as const;
+export const R = { sm: 10, md: 14, lg: 16, xl: 22, sheet: 26, pill: 999 } as const;
 
 /** 간격. page 는 화면 양옆 여백이라 제목, 카드, 입력칸의 왼쪽 선이 모두 같다. */
 export const S = { page: 16, card: 14, gap: 8, section: 10 } as const;
@@ -69,13 +74,12 @@ export const M = { press: 0.96, fade: 220, enter: 260, step: 40, bar: 300, pop: 
 /** 회색 입력칸(검색, 직접 추가). 그림자나 테두리 없이 채움 하나만 쓴다. */
 export const field = { backgroundColor: C.soft, borderRadius: R.md } as const;
 
-// 직접 넣은 글꼴은 fontWeight 대신 굵기별 이름을 쓴다.
-export const F = { r: 'Pretendard-Regular', sb: 'Pretendard-SemiBold', b: 'Pretendard-Bold' };
+// 직접 넣은 글꼴은 fontWeight 대신 굵기별 이름을 쓴다. 나드리는 가는 것과 굵은 것 두 가지다.
+export const F = { r: 'Nadeuri', sb: 'NadeuriBold', b: 'NadeuriBold' };
 
 export const FONTS = {
-  [F.r]: require('../assets/fonts/Pretendard-Regular.otf'),
-  [F.sb]: require('../assets/fonts/Pretendard-SemiBold.otf'),
-  [F.b]: require('../assets/fonts/Pretendard-Bold.otf'),
+  [F.r]: require('../assets/fonts/HakgyoansimNadeuri-L.ttf'),
+  [F.b]: require('../assets/fonts/HakgyoansimNadeuri-B.ttf'),
 };
 
 export const thumb = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;

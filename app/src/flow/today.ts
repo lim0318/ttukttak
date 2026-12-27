@@ -19,3 +19,13 @@ export function pickToday(recipes: Recipe[], pantry: string[], skip: Set<string>
   const ready = picks.filter(p => p.missing.length === 0);
   return ready.length > 0 ? ready : picks;
 }
+
+/**
+ * 메뉴의 "뽑기". 이번 주에 아직 없는 것 중에서, 지금 만들 수 있거나 조금만 모자란 것을 먼저 뽑는다.
+ * 그런 것이 없으면 아직 없는 아무 것이나 뽑고, 모두 넣었으면 null 이다.
+ */
+export function rollDish(recipes: Recipe[], pantry: string[], skip: Set<string>, random: () => number = Math.random): Recipe | null {
+  const near = pickToday(recipes, pantry, skip).map(p => p.recipe);
+  const list = near.length > 0 ? near : recipes.filter(r => !skip.has(r.videoId));
+  return list[Math.floor(random() * list.length)] ?? null;
+}

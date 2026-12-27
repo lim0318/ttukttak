@@ -8,7 +8,7 @@ export type DishGroup = { videoId: string | null; dish: string; lines: ShoppingL
 
 export type Row = { id: number; name: string; amount: string | null; videoId: string | null; dish: string | null; checked: number };
 
-async function insert(db: Db, name: string, amount?: string, videoId?: string, dish?: string): Promise<void> {
+async function insert(db: Db, name: string, amount?: string, videoId?: string, dish?: string, bought = false): Promise<void> {
   const trimmed = name.trim();
   if (!trimmed) return;
   // 손으로 적은 것은 사려고 적은 것이라 그대로 살 것으로 넣는다.
@@ -20,7 +20,7 @@ async function insert(db: Db, name: string, amount?: string, videoId?: string, d
     amount ?? null,
     videoId ?? null,
     dish ?? null,
-    owned ? 1 : 0,
+    owned || bought ? 1 : 0,
   );
 }
 
@@ -45,11 +45,19 @@ async function replaceRecipe(
   items: { name: string; amount?: string }[],
 ): Promise<void> {
   // 다시 담으면 지금 분량으로 바꾼다.
+  // 분량이 그대로인 것은 이미 산 표시를 남긴다.
+  const bought = new Set((await select(db)).filter(r => r.videoId === videoId && r.checked).map(r => JSON.stringify([r.name, r.amount])));
   await db.runAsync('DELETE FROM shopping WHERE videoId = ?', videoId);
-  for (const item of items) await insert(db, item.name, item.amount, videoId, dish);
+  for (const item of items) {
+    const had = bought.has(JSON.stringify([item.name.trim(), item.amount ?? null]));
+    await insert(db, item.name, item.amount, videoId, dish, had);
+  }
 }
 
 export const addManual = (db: Db, name: string) => insert(db, name);
+
+/** 장보기의 줄을 합치지 않고 그대로 */
+export const listRows = (db: Db) => select(db);
 
 const select = (db: Db) =>
   db.getAllAsync<Row>('SELECT id, name, amount, videoId, dish, checked FROM shopping ORDER BY id');

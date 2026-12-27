@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EMPTY_ART } from '../../components/emptyArt';
 import Button from '../../components/Button';
 import Chip from '../../components/Chip';
+import MakeButton from '../../components/MakeButton';
 import { showConfirm, showMenu, showSnack } from '../../components/dialogs';
 import Icon from '../../components/Icon';
 import { INGREDIENT_IMAGES } from '../../components/ingredientImages';
 import { FadeImage, Press } from '../../components/motion';
 import Sheet from '../../components/Sheet';
 import { useTabSpace } from '../../components/TabBar';
-import TodaySheet from '../../components/TodaySheet';
 import TopBar from '../../components/TopBar';
 import { useShop } from '../../components/useShop';
 import { listStates, type RecipeState } from '../../db/meta';
@@ -31,7 +31,7 @@ const MAX_MISSING = 5;
 /** 처음에 보여주는 가진 재료의 수(5칸 세 줄) */
 const MAX_OWNED = 15;
 
-const groupTitle = (missing: number) => (missing === 1 ? '1개만 사면 돼요' : `${missing}개를 사면 돼요`);
+const groupTitle = (missing: number) => `${missing}개 부족`;
 
 export default function Fridge() {
   const db = useSQLiteContext();
@@ -47,7 +47,6 @@ export default function Fridge() {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const [today, setToday] = useState(false);
   const [list, setList] = useState<'ready' | 'short' | null>(null);
 
   const reload = useCallback(() => {
@@ -145,7 +144,7 @@ export default function Fridge() {
           </View>
         </Press>
         {missing.length === 0 ? (
-          <Button size="sm" kind="accent" title="요리 시작" accessibilityLabel={`${dish} 요리 시작`} onPress={() => leave(() => router.push(`/cook/${recipe.videoId}`))} />
+          <MakeButton size="sm" accessibilityLabel={`${dish} 뚝딱 만들기`} onPress={() => leave(() => router.push(`/cook/${recipe.videoId}`))} />
         ) : (
           <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel={`${dish} 모자란 재료 담기`} hitSlop={12} onPress={() => leave(() => shop(recipe, states[recipe.videoId]))}>
             <Text style={styles.link}>담기</Text>
@@ -206,19 +205,21 @@ export default function Fridge() {
         </View>
         {query ? (
           <View style={styles.found}>
-            {found.map(item => (
+            {/* 어느 재료 얘기인지 이름을 붙여 맨 위에 둔다. 아래에 두면 마지막 검색 결과의 설명처럼 읽힌다. */}
+            {owned && <Text style={styles.note}>{`냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
+            {found.map((item, n) => (
               <Press scaleTo={0.98}
                 key={item.name}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name} 넣기`}
-                style={styles.result}
+                style={[styles.result, n > 0 && styles.divided]}
                 onPress={() => {
                   put(item.name, true);
                   setName('');
                 }}
               >
                 <View style={styles.flex}>
-                  <Text style={styles.resultName}>{item.name}</Text>
+                  <Text style={styles.resultName}>{item.alias ? `${item.name} (${item.alias})` : item.name}</Text>
                   {item.dishes.length > 0 && <Text style={styles.note}>{item.dishes.join(', ')}</Text>}
                 </View>
                 <View style={styles.putRow}>
@@ -228,7 +229,7 @@ export default function Fridge() {
               </Press>
             ))}
             {!exact && (
-              <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${query} 그대로 넣기`} style={styles.result} onPress={add}>
+              <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`${query} 그대로 넣기`} style={[styles.result, found.length > 0 && styles.divided]} onPress={add}>
                 <Text style={[styles.resultName, styles.flex]}>{`'${query}' 그대로 넣기`}</Text>
                 <View style={styles.putRow}>
                   <Icon name="plus" size={14} weight="bold" color={C.acc} />
@@ -236,15 +237,8 @@ export default function Fridge() {
                 </View>
               </Press>
             )}
-            {owned && <Text style={styles.note}>{flat(owned) === flat(query) ? '이미 냉장고에 있어요.' : `냉장고에 '${owned}'${igaOf(owned)} 이미 있어요.`}</Text>}
           </View>
         ) : null}
-        {!query && loaded && (
-          <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel="오늘 뭐 먹지" style={[styles.box, styles.today]} onPress={() => setToday(true)}>
-            <Text style={[styles.head, styles.flex]}>오늘 뭐 먹지?</Text>
-            <Icon name="next" size={18} color={C.idle} />
-          </Press>
-        )}
         {query || !loaded ? null : pantry.length === 0 ? (
           <>
           <View style={styles.box}>
@@ -265,13 +259,13 @@ export default function Fridge() {
               <View style={styles.box}>
                 <Press scaleTo={0.98}
                   accessibilityRole="button"
-                  accessibilityLabel={`바로 만들 수 있는 요리 ${count}개 보기`}
+                  accessibilityLabel={`바로 만드는 요리 ${count}개 보기`}
                   disabled={count === 0}
                   style={styles.summary}
                   onPress={() => setList('ready')}
                 >
                   <View style={styles.flex}>
-                    <Text style={styles.summaryLabel}>바로 만들 수 있는 요리</Text>
+                    <Text style={styles.summaryLabel}>바로 만드는 요리</Text>
                     <View style={styles.countRow}>
                       <Text style={styles.summaryCount}>{`${count}개`}</Text>
                       {count > 0 && <Icon name="next" size={24} weight="bold" color={C.ink} />}
@@ -280,8 +274,8 @@ export default function Fridge() {
                   <Image accessibilityIgnoresInvertColors source={EMPTY_ART.fridgeFull} style={styles.art} />
                 </Press>
                 {short.length > 0 && (
-                  <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`재료가 조금 부족한 요리 ${short.length}개`} style={styles.shortRow} onPress={() => setList('short')}>
-                    <Text style={[styles.shortText, styles.flex]}>{`재료가 조금 부족한 요리 ${short.length}개`}</Text>
+                  <Press scaleTo={0.98} accessibilityRole="button" accessibilityLabel={`조금 부족한 요리 ${short.length}개`} style={styles.shortRow} onPress={() => setList('short')}>
+                    <Text style={[styles.shortText, styles.flex]}>{`조금 부족한 요리 ${short.length}개`}</Text>
                     <Icon name="next" size={18} color={C.idle} />
                   </Press>
                 )}
@@ -291,8 +285,7 @@ export default function Fridge() {
           </>
         )}
       </ScrollView>
-      {today && <TodaySheet onClose={() => setToday(false)} />}
-      <Sheet visible={list !== null} onClose={() => setList(null)} bottomInset={insets.bottom} title={list === 'short' ? '재료가 조금 부족한 요리' : '바로 만들 수 있는 요리'} scrolls>
+      <Sheet visible={list !== null} onClose={() => setList(null)} bottomInset={insets.bottom} title={list === 'short' ? '조금 부족한 요리' : '바로 만드는 요리'} scrolls>
         <ScrollView style={{ maxHeight: height * 0.6 }}>
           {list === 'ready' && ready.map(dishRow)}
           {list === 'short' &&
@@ -319,18 +312,19 @@ export default function Fridge() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.gray },
+  screen: { flex: 1, backgroundColor: C.bg },
   flex: { flex: 1 },
-  search: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 15, borderRadius: R.md, backgroundColor: C.bg },
+  search: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 15, borderRadius: R.md, backgroundColor: C.group },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.body, fontFamily: F.r, color: C.ink },
-  found: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg },
-  result: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: C.line },
+  found: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: R.xl, backgroundColor: C.group },
+  result: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13 },
+  // 한 줄뿐일 때 밑줄이 남지 않게 줄 사이에만 긋는다.
+  divided: { borderTopWidth: 1, borderTopColor: C.line },
   resultName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   put: { fontSize: FS.body, fontFamily: F.b, color: C.acc },
   note: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   // 연회색 바탕 위에 흰 상자로 묶는다.
-  box: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg },
-  today: { flexDirection: 'row', alignItems: 'center' },
+  box: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: R.xl, backgroundColor: C.group },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryLabel: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   summaryCount: { fontSize: FS.hero, fontFamily: F.b, color: C.ink },
@@ -342,7 +336,7 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dish: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   dishMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dishPhoto: { width: 72, height: 41, borderRadius: 9, backgroundColor: C.band },
+  dishPhoto: { width: 72, height: 41, borderRadius: R.sm, backgroundColor: C.band },
   dishName: { fontSize: FS.lead - 1, fontFamily: F.b, color: C.ink },
   link: { fontSize: FS.body - 1, fontFamily: F.sb, color: C.icon },
   sectionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
@@ -359,6 +353,6 @@ const styles = StyleSheet.create({
   emptyTitle: { marginTop: 8, textAlign: 'center', fontSize: FS.lead, lineHeight: 26, fontFamily: F.b, color: C.ink },
   empty: { marginVertical: 12, textAlign: 'center', fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.sub },
   emptyHead: { marginBottom: 10 },
-  all: { marginTop: 14 },
+  all: { marginTop: 14, backgroundColor: C.bg },
   editHead: { marginTop: 12, marginBottom: 8, fontSize: FS.caption, fontFamily: F.b, color: C.ink },
 });

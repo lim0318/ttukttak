@@ -70,15 +70,15 @@ export default function Analyze() {
       {failed ? (
         canRetry(job.error) ? (
           <>
-            <Button title="다시 시도" onPress={() => startJob(db, videoId)} style={styles.main} />
-            <Button title="돌아가기" kind="sub" onPress={leave} style={styles.main} />
+            <Button title="다시 시도" onPress={() => startJob(db, videoId)} style={styles.button} />
+            <Button title="돌아가기" kind="sub" onPress={leave} style={styles.button} />
           </>
         ) : (
-          <Button title="돌아가기" onPress={leave} style={styles.main} />
+          <Button title="돌아가기" onPress={leave} style={styles.button} />
         )
       ) : (
         <>
-          <Button title="뒤에서 계속하기" onPress={leave} style={styles.main} />
+          <Button title="뒤에서 계속하기" onPress={leave} style={styles.button} />
           <Press
             accessibilityRole="button"
             accessibilityLabel="가져오기 취소"
@@ -104,8 +104,9 @@ const styles = StyleSheet.create({
   title: { fontSize: FS.large, lineHeight: 26, fontFamily: F.b, color: C.ink, textAlign: 'center' },
   sub: { fontSize: FS.body - 1, fontFamily: F.r, color: C.sub, textAlign: 'center' },
   track: { alignSelf: 'stretch', height: 6, marginTop: 8, borderRadius: 3, overflow: 'hidden', backgroundColor: C.band },
-  bar: { width: 120, height: 6, borderRadius: 3, backgroundColor: C.accent },
+  bar: { width: 120, height: 6, borderRadius: 3, backgroundColor: C.ink },
   main: { marginHorizontal: S.page, borderRadius: R.md },
+  button: { marginHorizontal: S.page },
   cancel: { alignItems: 'center', paddingVertical: 12 },
   cancelText: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
 });

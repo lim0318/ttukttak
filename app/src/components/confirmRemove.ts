@@ -17,7 +17,7 @@ export async function confirmRemove(db: Db, recipe: Recipe, after: () => void, u
     await deleteRecipe(db, recipe.videoId);
     after();
     showSnack(
-      days ? '내 레시피와 메뉴에서 뺐어요' : '내 레시피에서 뺐어요',
+      days ? '내 레시피와 캘린더에서 뺐어요' : '내 레시피에서 뺐어요',
       kept ? { label: '되돌리기', onPress: () => void restoreRecipe(db, kept).then(() => {
         recipesChanged();
         undone?.();

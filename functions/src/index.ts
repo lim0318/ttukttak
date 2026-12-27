@@ -1,5 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { deleteAccountData } from './account';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { onCall } from 'firebase-functions/v2/https';
 import { firestoreStore } from './adapters/firestore';
@@ -14,6 +16,7 @@ import { popularPage, popularVideos } from './popular';
 import { channelImages, rateVideo, setSaved, videoRatings } from './community';
 import { handleAdmin, handleAnalyze, handlePopular, handleRate, handleRatings, handleReport, handleSaved, handleSearch } from './handlers';
 import { reportRecipe } from './report';
+import { handleReviews } from './reviews';
 import { searchVideos } from './search';
 import { withChannelImage } from './videos';
 
@@ -86,6 +89,17 @@ export const save = onCall(light, request =>
 export const rate = onCall(light, request =>
   handleRate(input => rateVideo(firestoreStore(getFirestore()), input), request.auth?.uid, request.data),
 );
+
+export const reviews = onCall(light, request => handleReviews(firestoreStore(getFirestore()), request.auth?.uid, request.data));
+
+// 로그인 계정까지 서버에서 지운다(폰에서 지우면 방금 로그인한 것이 아니라고 거절될 수 있다).
+export const deleteAccount = onCall({ ...light, timeoutSeconds: 120 }, async request => {
+  const uid = request.auth?.uid;
+  if (!uid) return { ok: false, code: 'unauthenticated' };
+  await deleteAccountData(firestoreStore(getFirestore()), uid);
+  await getAuth().deleteUser(uid);
+  return { ok: true };
+});
 
 const channelImage = () => youtubeChannelImage(YOUTUBE_API_KEY.value());
 const pictured = { ...light, secrets: [YOUTUBE_API_KEY] };

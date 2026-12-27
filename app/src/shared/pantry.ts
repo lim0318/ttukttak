@@ -94,7 +94,8 @@ export function missingOne(recipes: Recipe[], pantry: string[]): { recipe: Recip
   });
 }
 
-export type Found = { name: string; dishes: string[] };
+/** alias: 이름이 아니라 별칭으로 걸렸을 때 그 별칭 */
+export type Found = { name: string; dishes: string[]; alias?: string };
 
 /** 저장한 레시피에 나온 재료. 많이 쓰인 순이고, 물 종류와 냉장고로 채울 수 있는 것은 뺀다. */
 export function recipeIngredients(recipes: Recipe[], pantry: string[]): Found[] {
@@ -113,14 +114,19 @@ export function recipeIngredients(recipes: Recipe[], pantry: string[]): Found[] 
 
 const MAX_FOUND = 30;
 
-/** 이름이나 별칭에 글자가 들어 있는 재료. 한 글자는 이름 앞에서 시작할 때만 친다. 레시피에 나온 것을 먼저, 그 밖의 이름은 요리 없이 뒤에 둔다. */
+/** 이름에 글자가 들어 있거나 별칭이 그 글자로 시작하는 재료. 별칭 가운데까지 보면 "후추"에 유자후추(유즈코쇼)가 딸려 나온다. 한 글자는 이름도 앞에서 시작할 때만 친다. 레시피에 나온 것을 먼저, 그 밖의 이름은 요리 없이 뒤에 둔다. */
 export function findIngredients(fromRecipes: Found[], others: string[], query: string): Found[] {
   const q = flat(query);
   if (!q) return [];
   const hit = (text: string): boolean => (q.length === 1 ? flat(text).startsWith(q) : flat(text).includes(q));
-  const match = (name: string): boolean => hit(name) || (ALIASES.get(key(name)) ?? []).some(hit);
+  // 친 말이 그대로 재료 이름이면 별칭은 보지 않는다. "감자"에 뇨끼(감자뇨끼)가 딸려 나온다.
+  const named = DICT.some(e => flat(e.name) === q);
   const all = [...fromRecipes, ...others.filter(o => !fromRecipes.some(f => flat(f.name) === flat(o))).map(name => ({ name, dishes: [] }))];
-  const found = all.filter(i => match(i.name));
+  const found = all.flatMap((i): Found[] => {
+    if (hit(i.name)) return [i];
+    const alias = named ? undefined : (ALIASES.get(key(i.name)) ?? []).find(a => flat(a).startsWith(q));
+    return alias ? [{ ...i, alias }] : [];
+  });
   // 글자로 시작하는 이름이 앞에 오게 한다(순서는 그대로 유지).
   return [...found.filter(i => flat(i.name).startsWith(q)), ...found.filter(i => !flat(i.name).startsWith(q))].slice(0, MAX_FOUND);
 }

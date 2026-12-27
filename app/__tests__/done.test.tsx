@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Done from '../src/app/done/[videoId]';
-import { sendRating } from '../src/api/community';
+import { queueRating } from '../src/flow/ratingSync';
 import { currentSnack, hideSnack } from '../src/components/dialogs';
 import { addReview } from '../src/db/reviews';
 import { getRecipe } from '../src/db/recipes';
@@ -15,7 +15,7 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
-jest.mock('../src/api/community', () => ({ sendRating: jest.fn() }));
+jest.mock('../src/flow/ratingSync', () => ({ queueRating: jest.fn() }));
 jest.mock('../src/db/reviews', () => ({
   ...jest.requireActual('../src/db/reviews'),
   addReview: jest.fn(async () => {}),
@@ -45,7 +45,7 @@ test('별을 골라야 남길 수 있고, 남기면 평균을 서버에 올리�
   await fireEvent.press(screen.getByRole('button', { name: '후기 남기기' }));
   expect(addReview).toHaveBeenCalledWith(mockDb, 'abcdefghijk', 4, '맛있다');
   await waitFor(() => expect(mockBack).toHaveBeenCalled());
-  expect(sendRating).toHaveBeenCalledWith('abcdefghijk', 4.5);
+  expect(queueRating).toHaveBeenCalledWith(mockDb, 'abcdefghijk', 4.5);
   expect(currentSnack()?.text).toBe('후기를 남겼어요');
 });
 

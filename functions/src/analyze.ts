@@ -131,7 +131,8 @@ export async function analyzeVideo(deps: Deps, { uid, videoId, admin, cachedOnly
       out = await deps.gemini(videoId);
     } catch (e) {
       const err = e as GeminiFailure;
-      const billed = err.inputTokens !== undefined || err.outputTokens !== undefined;
+      // 429 처럼 부르기 전에 막힌 것은 토큰 0 을 달고 온다. 그건 비용이 든 것이 아니다.
+      const billed = !!(err.inputTokens || err.outputTokens);
       if (billed) await settle(store, { now: deps.now(), inputTokens: err.inputTokens ?? 0, outputTokens: err.outputTokens ?? 0 });
       if (err.code === 'quota' || err.code === 'busy') {
         // 우리 쪽 한도나 서버 사정이다. 영상의 실패로 세지 않는다.

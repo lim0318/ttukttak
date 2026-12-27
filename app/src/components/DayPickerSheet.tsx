@@ -37,7 +37,7 @@ export default function DayPickerSheet({ title, subtitle, marked, today = new Da
             <Press
               key={day}
               accessibilityRole="button"
-              accessibilityLabel={`${dayLabel(day)}${has ? ' 메뉴 있음' : ''}`}
+              accessibilityLabel={`${dayLabel(day)}${has ? ' 예정 있음' : ''}`}
               accessibilityState={{ selected: on, disabled: past }}
               disabled={past}
               style={[styles.cell, on && styles.on, past && styles.past]}

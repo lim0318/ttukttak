@@ -12,7 +12,12 @@ export async function initDb(db: Db): Promise<void> {
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
     CREATE TABLE IF NOT EXISTS shopping (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, amount TEXT, videoId TEXT, dish TEXT, checked INTEGER DEFAULT 0);
     CREATE TABLE IF NOT EXISTS pantry (name TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS review_queue (id TEXT PRIMARY KEY, videoId TEXT NOT NULL, stars INTEGER NOT NULL, text TEXT NOT NULL, createdAt INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS blocked_users (uid TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS rating_queue (videoId TEXT PRIMARY KEY, stars REAL NOT NULL);
     CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, videoId TEXT NOT NULL, stars INTEGER NOT NULL, text TEXT NOT NULL, createdAt INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS cook_log (id INTEGER PRIMARY KEY AUTOINCREMENT, videoId TEXT NOT NULL, name TEXT NOT NULL, cookedAt INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS cook_hidden (day TEXT NOT NULL, videoId TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS meal_plan (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, videoId TEXT NOT NULL);
   `);
 }
@@ -65,6 +70,9 @@ export async function restoreRecipe(db: Db, { recipe, state, days }: Snapshot): 
 export async function deleteRecipe(db: Db, videoId: string): Promise<void> {
   await db.runAsync('DELETE FROM recipes WHERE videoId = ?', videoId);
   await db.runAsync('DELETE FROM recipe_state WHERE videoId = ?', videoId);
+  // 후기가 같이 지워지므로 서버에 올린 내 별점도 거두게 적어 둔다.
+  await db.runAsync('INSERT OR REPLACE INTO rating_queue (videoId, stars) SELECT videoId, 0 FROM reviews WHERE videoId = ? LIMIT 1', videoId);
+  await db.runAsync("INSERT OR REPLACE INTO review_queue (id, videoId, stars, text, createdAt) SELECT id, videoId, 0, '', createdAt FROM reviews WHERE videoId = ?", videoId);
   await db.runAsync('DELETE FROM reviews WHERE videoId = ?', videoId);
   await db.runAsync('DELETE FROM meal_plan WHERE videoId = ?', videoId);
 }

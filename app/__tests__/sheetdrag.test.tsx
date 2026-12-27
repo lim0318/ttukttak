@@ -57,7 +57,7 @@ const layout = async (node: { props: Record<string, any> }, height = 300) => {
 const open = async (onClose = jest.fn(), scrolls = false) => {
   await render(
     <Sheet visible onClose={onClose} bottomInset={0} title="제목" scrolls={scrolls}>
-      <SheetRow label="메뉴에 넣기" onPress={() => {}} />
+      <SheetRow label="캘린더에 넣기" onPress={() => {}} />
       <Text>내용</Text>
     </Sheet>,
   );

@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 import Home from '../src/app/(tabs)/index';
 import { ApiError } from '../src/api/analyze';
 import { fetchPopular, fetchRatings } from '../src/api/community';
-import { listRecipes, saveRecipe } from '../src/db/recipes';
+import { getRecipe, listRecipes, saveRecipe } from '../src/db/recipes';
 import { resetJobs, startJob } from '../src/flow/jobs';
 import { cardStat } from '../src/flow/cardStat';
 
@@ -195,6 +196,7 @@ test('인기 목록에 없는 요리도 서버의 전체 후기 수를 쓴다', 
 });
 
 test('서버에서 받은 채널 그림을 카드에 보이고 레시피에 저장한다', async () => {
+  (getRecipe as jest.Mock).mockResolvedValueOnce({ videoId: 'a', title: '두부부침' });
   (fetchRatings as jest.Mock).mockResolvedValueOnce({ a: { ratingAvg: 0, ratingCount: 0, channelImage: 'https://i/img' } });
   await render(<Home />);
   expect((await screen.findByTestId('channel-image')).props.source).toEqual({ uri: 'https://i/img' });
@@ -253,4 +255,17 @@ test('순서와 종류를 고르면 서버에 그 조건으로 묻는다', async
   expect(fetchPopular).toHaveBeenLastCalledWith({ sort: 'week' });
   await fireEvent.press(screen.getByRole('button', { name: '밥' }));
   expect(fetchPopular).toHaveBeenLastCalledWith({ sort: 'week', category: '밥' });
+});
+
+test('검색을 연 채로 뒤로 가기를 누르면 앱을 나가지 않고 검색을 닫는다', async () => {
+  const listen = jest.spyOn(BackHandler, 'addEventListener');
+  await render(<Home />);
+  await screen.findByText('(2)');
+  await fireEvent.press(screen.getByRole('button', { name: '검색' }));
+  const back = listen.mock.calls.at(-1)![1] as () => boolean;
+  let handled = false;
+  await act(async () => void (handled = back()));
+  expect(handled).toBe(true);
+  expect(screen.queryByRole('button', { name: '검색 닫기' })).toBeNull();
+  listen.mockRestore();
 });

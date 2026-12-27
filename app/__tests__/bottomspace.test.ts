@@ -20,13 +20,18 @@ test('메뉴 탭은 "장보기에 담기" 버튼 위', () => {
   expect(bottomSpace(['(tabs)', 'menu'], 1)).toEqual({ snack: 186, strip: 130, stripRight: 16 });
 });
 
+test('장보기의 고정 버튼이나 쿠팡 담기 창이 떠 있으면 그 높이만큼 위에 뜬다', () => {
+  expect(bottomSpace(['(tabs)', 'shopping'], 0, 66).snack).toBe(130);
+  expect(bottomSpace(['(tabs)', 'shopping'], 1, 256)).toEqual({ snack: 376, strip: 320, stripRight: 16 });
+});
+
 test('요리 화면과 요리 끝 화면에는 타이머 줄이 없고, 요리 화면 스낵바는 버튼과 타이머 위', () => {
   expect(bottomSpace(['cook', '[videoId]'], 0)).toMatchObject({ snack: 80, strip: null, inverse: true });
   expect(bottomSpace(['cook', '[videoId]'], 2)).toMatchObject({ snack: 192, strip: null });
   expect(bottomSpace(['done', '[videoId]'], 1).strip).toBeNull();
 });
 
-test('레시피 화면은 "요리 시작" 줄 위', () => {
+test('레시피 화면은 "뚝딱 만들기" 줄 위', () => {
   expect(bottomSpace(['recipe', '[videoId]'], 0)).toEqual({ snack: 77, strip: 77, stripRight: 16 });
   expect(bottomSpace(['recipe', '[videoId]'], 1)).toEqual({ snack: 133, strip: 77, stripRight: 16 });
 });

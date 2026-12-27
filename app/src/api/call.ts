@@ -60,7 +60,7 @@ export async function callReport(videoId: string, reason: string): Promise<{ ok:
 
 export type PopularItem = { videoId: string; title: string; channel: string; channelImage?: string; ratingAvg: number; ratingCount: number; saves: number; verified?: boolean; category?: string; cuisine?: string; views?: number };
 
-export type PopularSort = 'popular' | 'rating' | 'week' | 'month';
+export type PopularSort = 'popular' | 'rating' | 'week' | 'month' | 'views';
 export type PopularQuery = { sort?: PopularSort; category?: string; cuisine?: string; rated4?: boolean; verified?: boolean; query?: string; offset?: number };
 export type PopularReply = { ok: boolean; items?: PopularItem[]; total?: number; next?: number | null; cuisines?: string[] };
 
@@ -88,6 +88,18 @@ export async function callSaved(videoId: string, saved: boolean): Promise<{ ok: 
 export async function callRate(videoId: string, stars: number): Promise<{ ok: boolean; code?: string }> {
   const fn = httpsCallable<{ videoId: string; stars: number }, { ok: boolean; code?: string }>(await ready_(), 'rate', { timeout: 30_000 });
   return (await fn({ videoId, stars })).data;
+}
+
+/** 공개 후기와 프로필. action 으로 무엇을 할지 고른다. */
+export async function callReviews<T extends { ok: boolean; code?: string }>(data: { action: string } & Record<string, unknown>): Promise<T> {
+  const fn = httpsCallable<Record<string, unknown>, T>(await ready_(), 'reviews', { timeout: 30_000 });
+  return (await fn(data)).data;
+}
+
+/** 계정과 서버에 남긴 것을 모두 지운다. */
+export async function callDeleteAccount(): Promise<{ ok: boolean }> {
+  const fn = httpsCallable<object, { ok: boolean }>(await ready_(), 'deleteAccount', { timeout: 120_000 });
+  return (await fn({})).data;
 }
 
 /** 운영 기능. 운영자 계정이 아니면 서버가 forbidden 을 돌려준다. */

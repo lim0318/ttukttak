@@ -43,6 +43,7 @@ const styles = StyleSheet.create({
   on: { backgroundColor: C.acc, borderColor: C.acc },
   tag: { borderRadius: R.pill },
   tagOn: { backgroundColor: C.band, borderColor: C.band },
-  label: { fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  // 글꼴에 없는 '·' 는 다른 글꼴로 그려져 칩이 키가 커지므로 줄 높이를 고정한다.
+  label: { fontSize: FS.body, lineHeight: Math.round(FS.body * 1.3), fontFamily: F.r, color: C.ink },
   onLabel: { fontFamily: F.b, color: C.onAcc },
 });

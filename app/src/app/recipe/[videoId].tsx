@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Button from '../../components/Button';
+import MakeButton from '../../components/MakeButton';
 import { channelLabel } from '../../shared/channel';
 import IconButton from '../../components/IconButton';
 import Chips from '../../components/Chips';
@@ -291,7 +292,7 @@ export default function RecipeScreen() {
   };
 
   const items = [
-    ...(preview ? [] : [{ label: '메뉴에 넣기', icon: 'tray' as const, onPress: () => openAddToPlan(db, recipe) }]),
+    ...(preview ? [] : [{ label: '캘린더에 넣기', icon: 'calendar' as const, onPress: () => openAddToPlan(db, recipe) }]),
     ...(preview ? [] : [{ label: '내용 수정', icon: 'pencil' as const, onPress: () => setDraftFrom(recipe) }]),
     ...(!preview && isEdited(recipe) ? [{ label: '원본으로 되돌리기', icon: 'undo' as const, onPress: undo }] : []),
     { label: '틀린 곳 알리기', icon: 'flag' as const, onPress: () => setReporting(true) },
@@ -450,7 +451,7 @@ export default function RecipeScreen() {
 
         {!editing && (
           <View style={styles.status}>
-            <Text style={styles.statusText}>{toBuy.length === 0 ? '재료가 다 있어요' : `재료 ${toBuy.length}개가 모자라요`}</Text>
+            <Text style={styles.statusText}>{toBuy.length === 0 ? '재료가 다 있어요' : `재료 ${toBuy.length}개 부족`}</Text>
             {toBuy.length > 0 && (
               <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="모자란 재료 장보기에 담기" hitSlop={10} style={styles.statusButton} onPress={() => shop(recipe, state)}>
                 <Text style={styles.link}>장보기에 담기</Text>
@@ -511,14 +512,7 @@ export default function RecipeScreen() {
           <View style={styles.square}>
             <IconButton icon="basket" label="장보기에 담기" bare onPress={() => shop(recipe, state)} />
           </View>
-          <Button
-            kind="accent"
-            size="xl"
-            title="요리 시작"
-            icon={<Icon name="play" size={16} weight="fill" color={C.ink} />}
-            style={styles.flex}
-            onPress={() => router.push(`/cook/${videoId}`)}
-          />
+          <MakeButton style={styles.flex} onPress={() => router.push(`/cook/${videoId}`)} />
         </View>
       )}
       <ReportSheet
@@ -558,7 +552,7 @@ const styles = StyleSheet.create({
   tabOn: { borderBottomColor: C.ink },
   tabText: { fontSize: FS.lead + 1, fontFamily: F.b, color: C.idle },
   tabTextOn: { color: C.ink },
-  serving: { flexDirection: 'row', alignItems: 'center', padding: 2, borderRadius: R.sm, backgroundColor: C.soft },
+  serving: { flexDirection: 'row', alignItems: 'center', padding: 2, borderRadius: R.pill, backgroundColor: C.soft },
   stepper: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   people: { minWidth: 48, textAlign: 'center', fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
   list: { marginHorizontal: 20, marginBottom: 10 },
@@ -589,9 +583,9 @@ const styles = StyleSheet.create({
   rateText: { flex: 1, fontSize: FS.body - 1, fontFamily: F.r, color: C.sub },
   rateAction: { fontSize: FS.body - 1, fontFamily: F.b, color: C.ink },
   thick: { height: 10, marginTop: 14, backgroundColor: C.soft },
-  statusButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: R.sm, backgroundColor: C.bg },
+  statusButton: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: R.pill, backgroundColor: C.bg },
   time: { marginTop: 4, fontSize: FS.caption, fontFamily: F.b, color: '#b45309' },
-  square: { width: 54, height: 54, borderRadius: R.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft },
-  // "요리 시작"은 스크롤해도 늘 아래에 있다.
+  square: { width: 54, height: 54, borderRadius: R.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: C.soft },
+  // "뚝딱 만들기"는 스크롤해도 늘 아래에 있다.
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: S.page, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bg },
 });

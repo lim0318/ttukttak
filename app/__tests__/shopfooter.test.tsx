@@ -32,9 +32,9 @@ test('산 것이 있으면 아래에 냉장고로 옮기는 버튼이 고정되�
   await act(async () => new Promise(resolve => setImmediate(resolve)));
   expect(setPantry).toHaveBeenCalledWith(mockDb, '새우', true);
   expect(clearChecked).toHaveBeenCalled();
-  expect(getFooter()).toBe(true);
+  expect(getFooter()).toBe(66);
   await view.unmount();
-  expect(getFooter()).toBe(false);
+  expect(getFooter()).toBe(0);
 });
 
 test('산 것이 없으면 버튼이 없다', async () => {
@@ -42,11 +42,11 @@ test('산 것이 없으면 버튼이 없다', async () => {
   await render(<Shopping />);
   await screen.findByText('우유');
   expect(screen.queryByRole('button', { name: /냉장고에 넣기/ })).toBeNull();
-  expect(getFooter()).toBe(false);
+  expect(getFooter()).toBe(0);
   screen.getByText('쿠팡');
 });
 
 test('고정 버튼이 있으면 스낵바와 타이머 줄이 버튼 위로 올라간다', () => {
-  expect(bottomSpace(['(tabs)', 'shopping'], 0, true)).toEqual({ snack: 130, strip: 130, stripRight: 16 });
-  expect(bottomSpace(['(tabs)', 'shopping'], 1, true).snack).toBe(186);
+  expect(bottomSpace(['(tabs)', 'shopping'], 0, 66)).toEqual({ snack: 130, strip: 130, stripRight: 16 });
+  expect(bottomSpace(['(tabs)', 'shopping'], 1, 66).snack).toBe(186);
 });

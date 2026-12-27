@@ -148,7 +148,7 @@ export default function Shopping() {
         onLongPress={() => lineMenu(line)}
       >
         <Pop on={line.checked}>
-          <View style={[styles.box, line.checked && styles.boxOn]}>{line.checked ? <Icon name="check" size={16} weight="bold" color={C.ink} /> : null}</View>
+          <View style={[styles.box, line.checked && styles.boxOn]}>{line.checked ? <Icon name="check" size={16} weight="bold" color={C.onAcc} /> : null}</View>
         </Pop>
         <View style={styles.flex}>
           <Text style={[styles.name, line.checked && styles.done]}>{line.name}</Text>
@@ -188,11 +188,12 @@ export default function Shopping() {
   };
   // 산 것이 있으면 냉장고로 옮기는 버튼을 막대 위에 고정한다. 글자를 치는 동안에는 숨긴다.
   const footer = (bought > 0 || !!running) && !typing;
+  const footerHeight = footer ? (running ? RUN_SPACE : 0) + (bought > 0 ? FOOTER_SPACE : 0) : 0;
   useFocusEffect(
     useCallback(() => {
-      setFooter(footer);
-      return () => setFooter(false);
-    }, [footer]),
+      setFooter(footerHeight);
+      return () => setFooter(0);
+    }, [footerHeight]),
   );
   const more = () =>
     showMenu({
@@ -200,8 +201,8 @@ export default function Shopping() {
       items: [
         ...(bought > 0
           ? [
-              { label: '구매한 것 냉장고에 넣기', icon: 'fridge' as const, onPress: moveBought },
-              { label: '구매한 것 삭제하기', icon: 'check-square' as const, onPress: () => clearChecked(db).then(reload) },
+              { label: '산 것 냉장고에 넣기', icon: 'fridge' as const, onPress: moveBought },
+              { label: '산 것 삭제하기', icon: 'check-square' as const, onPress: () => clearChecked(db).then(reload) },
             ]
           : []),
         { label: '전체 삭제', icon: 'trash' as const, danger: true, onPress: removeAll },
@@ -221,8 +222,8 @@ export default function Shopping() {
           ) : undefined
         }
       />
-      {total > 0 && <ProgressBar ratio={bought / total} color={C.accent} track={C.line} style={styles.progress} />}
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space + (footer ? (running ? RUN_SPACE : 0) + (bought > 0 ? FOOTER_SPACE : 0) : 0) }} keyboardShouldPersistTaps="handled">
+      {total > 0 && <ProgressBar ratio={bought / total} color={C.ink} track={C.line} style={styles.progress} />}
+      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: space + footerHeight }} keyboardShouldPersistTaps="handled">
         <View style={styles.addRow}>
           <TextInput
             style={styles.input}
@@ -232,7 +233,11 @@ export default function Shopping() {
             onChangeText={setName}
             onSubmitEditing={add}
           />
-          <Button title="추가" onPress={add} />
+          {name.trim() ? (
+            <Press accessibilityRole="button" accessibilityLabel="추가" hitSlop={8} style={styles.addButton} onPress={add}>
+              <Text style={styles.addText}>추가</Text>
+            </Press>
+          ) : null}
         </View>
         {total > 0 && <Segmented options={['요리별', '합쳐 보기']} selected={view} onSelect={setView} />}
         {total === 0 && (
@@ -267,14 +272,14 @@ export default function Shopping() {
           })
         )}
         {!running && toFind.length > 0 && (
-          <Button kind="sub" title={`쿠팡에서 차례로 담기 · ${toFind.length}개`} style={styles.runStart} onPress={() => search(toFind, 0)} />
+          <Button kind="sub" title={`쿠팡에서 재료 ${toFind.length}개 차례로 담기`} style={styles.runStart} onPress={() => search(toFind, 0)} />
         )}
       </ScrollView>
       {footer && (
         <View style={[styles.footer, { bottom: bottom + TAB_HEIGHT + 10 }]}>
           {running && (
             <View style={styles.run}>
-              <Text style={styles.runTitle}>{`${running.names[running.at]} 찾아봤어요 (${running.at + 1}/${running.names.length})`}</Text>
+              <Text style={styles.runTitle}>{`${running.names[running.at]} 담았어요? (${running.at + 1}/${running.names.length})`}</Text>
               <Button kind="accent" title={running.names[running.at + 1] ? `담았어요 · 다음: ${running.names[running.at + 1]}` : '담았어요 · 끝내기'} oneLine onPress={() => nextFind(true)} />
               <View style={styles.runRow}>
                 <Button kind="sub" title={running.names[running.at + 1] ? '안 담고 다음' : '안 담고 끝내기'} style={styles.flex} onPress={() => nextFind(false)} />
@@ -291,16 +296,18 @@ export default function Shopping() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.gray },
-  emptyBox: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },
+  screen: { flex: 1, backgroundColor: C.bg },
+  emptyBox: { alignItems: 'center', gap: 6, marginHorizontal: 12, paddingVertical: 32, paddingHorizontal: 20, borderRadius: R.xl, backgroundColor: C.group },
   empty: { fontSize: FS.lead, lineHeight: 26, fontFamily: F.r, color: C.sub },
   progress: { marginHorizontal: 20, marginBottom: 14 },
-  addRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginHorizontal: 20, marginBottom: 12 },
-  input: { flex: 1, paddingHorizontal: 15, paddingVertical: 12, borderRadius: R.md, backgroundColor: C.bg, fontSize: FS.body, fontFamily: F.r, color: C.ink },
+  addRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginHorizontal: 20, marginBottom: 12, paddingRight: 8, borderRadius: R.md, backgroundColor: C.group },
+  addButton: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: R.pill, backgroundColor: C.ink },
+  addText: { fontSize: FS.caption, fontFamily: F.b, color: C.onAcc },
+  input: { flex: 1, paddingHorizontal: 15, paddingVertical: 12, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   // 요리 묶음마다 흰 상자 하나.
   emptyArt: { width: 120, height: 120, marginBottom: 4 },
   emptyTitle: { width: '100%', textAlign: 'center', fontSize: FS.large, fontFamily: F.b, color: C.ink },
-  group: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: C.bg, paddingVertical: 12 },
+  group: { marginHorizontal: 12, marginBottom: 12, padding: 18, borderRadius: R.xl, backgroundColor: C.group, paddingVertical: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
@@ -308,10 +315,10 @@ const styles = StyleSheet.create({
   amount: { fontSize: FS.body, fontFamily: F.r, color: C.sub },
   done: { textDecorationLine: 'line-through', opacity: 0.4 },
   dishes: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  shop: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8, backgroundColor: C.band },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 8, paddingVertical: 5, borderRadius: R.pill, backgroundColor: C.bg },
   shopText: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
-  box: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: C.grip, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { borderColor: C.accent, backgroundColor: C.accent },
+  box: { width: 24, height: 24, borderRadius: R.sm, borderWidth: 2, borderColor: C.grip, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { borderColor: C.ink, backgroundColor: C.ink },
   footer: { position: 'absolute', left: S.page, right: S.page, gap: 8 },
   carted: { fontSize: FS.small, fontFamily: F.b, color: C.verified },
   runStart: { marginHorizontal: 12, marginBottom: 12 },
@@ -319,7 +326,7 @@ const styles = StyleSheet.create({
   runTitle: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   runRow: { flexDirection: 'row', gap: 8 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 },
-  groupPhoto: { width: 64, height: 36, borderRadius: 8, backgroundColor: C.band },
+  groupPhoto: { width: 64, height: 36, borderRadius: R.sm, backgroundColor: C.band },
   groupName: { fontSize: FS.lead, fontFamily: F.b, color: C.ink },
   channel: { fontSize: FS.small, fontFamily: F.r, color: C.sub },
   count: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },

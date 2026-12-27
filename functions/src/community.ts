@@ -12,9 +12,10 @@ export async function setSaved(
 ): Promise<'ok' | 'unknown_video'> {
   if (!(await getVideo(store, videoId))) return 'unknown_video';
   let changed = false;
-  await store.update<{ active: boolean }>(`saves/${videoId}_${uid}`, cur => {
+  // uid 와 videoId 는 계정을 지울 때 찾으려고 같이 적는다.
+  await store.update<{ active: boolean; uid: string; videoId: string }>(`saves/${videoId}_${uid}`, cur => {
     changed = (cur?.active ?? false) !== saved;
-    return { active: saved };
+    return { active: saved, uid, videoId };
   });
   if (changed) await updateVideo(store, videoId, v => ({
     ...v,
@@ -24,24 +25,30 @@ export async function setSaved(
   return 'ok';
 }
 
-/** 별점을 준다. 담은 레시피에만 줄 수 있고, 사람마다 영상 하나에 하나만 남는다(다시 주면 바뀐다). */
+/** 별점을 준다. 담은 레시피에만 줄 수 있고, 사람마다 영상 하나에 하나만 남는다(다시 주면 바뀐다). stars 가 0 이면 내 별점을 거둔다. */
 export async function rateVideo(
   store: Store,
   { uid, videoId, stars }: { uid: string; videoId: string; stars: number },
   now = Date.now(),
 ): Promise<'ok' | 'unknown_video' | 'not_saved'> {
   if (!(await getVideo(store, videoId))) return 'unknown_video';
-  if (!(await store.get<{ active: boolean }>(`saves/${videoId}_${uid}`))?.active) return 'not_saved';
+  const path = `ratings/${videoId}_${uid}`;
+  // 거둘 때는 담겨 있지 않아도 된다(레시피를 지우면서 거둔다).
+  if (stars && !(await store.get<{ active: boolean }>(`saves/${videoId}_${uid}`))?.active) return 'not_saved';
+  if (!stars && !(await store.get(path))) return 'ok';
   let before = 0;
-  await store.update<{ stars: number }>(`ratings/${videoId}_${uid}`, cur => {
+  let first = false;
+  await store.update<{ stars: number; uid: string; videoId: string }>(path, cur => {
     before = cur?.stars ?? 0;
-    return { stars };
+    first = !cur;
+    return { stars, uid, videoId };
   });
   await updateVideo(store, videoId, v => ({
     ...v,
     ratingSum: v.ratingSum - before + stars,
-    ratingCount: v.ratingCount + (before ? 0 : 1),
-    ...(!before && { days: addPoints(v.days, now, 1) }),
+    ratingCount: v.ratingCount + (stars ? 1 : 0) - (before ? 1 : 0),
+    // 인기 점수는 처음 매길 때만 준다. 지웠다 다시 매겨 불릴 수 없다.
+    ...(first && { days: addPoints(v.days, now, 1) }),
   }));
   return 'ok';
 }

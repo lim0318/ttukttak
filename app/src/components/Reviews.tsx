@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
+import type { NamedReview } from '../api/community';
 import { addReview, deleteReview, type Review, updateReview } from '../db/reviews';
+import ReviewRow from './ReviewRow';
 import type { Db } from '../db/recipes';
 import { C, F, FS, M, R } from '../theme';
 import { ms, Press } from './motion';
 import Button from './Button';
+import { tick } from '../flow/haptic';
 import { showConfirm, showMenu, showSnack } from './dialogs';
-import Icon from './Icon';
 import MultilineInput from './MultilineInput';
 
 export const starText = (stars: number) => '★'.repeat(stars) + '☆'.repeat(5 - stars);
@@ -60,9 +62,26 @@ export function StarPicker({ stars, onPick }: { stars: number; onPick: (stars: n
   );
 }
 
-type Props = { db: Db; videoId: string; reviews: Review[]; onChange: () => void };
+/** 누구 이름으로 보이는지 알리는 한 줄. 후기를 쓰는 곳마다 둔다. */
+export function PublicNote({ name }: { name: string }) {
+  return <Text style={styles.note}>{`닉네임 “${name}”(으)로 모두에게 보여요.`}</Text>;
+}
 
-export default function Reviews({ db, videoId, reviews, onChange }: Props) {
+type Props = {
+  db: Db;
+  videoId: string;
+  reviews: Review[];
+  onChange: () => void;
+  /** 내 닉네임 */
+  name?: string;
+  /** 다른 사람이 남긴 것 */
+  others?: NamedReview[];
+  onUser?: (uid: string) => void;
+  onMine?: () => void;
+  onOtherMore?: (review: NamedReview) => void;
+};
+
+export default function Reviews({ db, videoId, reviews, onChange, name = '요리사', others = [], onUser = () => {}, onMine = () => {}, onOtherMore = () => {} }: Props) {
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<Review | null>(null);
@@ -71,9 +90,17 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
     setText('');
     setEditing(null);
   };
+  // 저장이 끝나기 전에 또 눌러도 한 번만 남긴다.
+  const saving = useRef(false);
   const save = async () => {
-    if (editing) await updateReview(db, editing.id, stars, text);
-    else await addReview(db, videoId, stars, text);
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      if (editing) await updateReview(db, editing.id, stars, text);
+      else await addReview(db, videoId, stars, text);
+    } finally {
+      saving.current = false;
+    }
     const edited = !!editing;
     reset();
     onChange();
@@ -110,29 +137,41 @@ export default function Reviews({ db, videoId, reviews, onChange }: Props) {
 
   return (
     <View style={styles.box}>
-      <StarPicker stars={stars} onPick={setStars} />
+      <StarPicker stars={stars} onPick={n => { tick(); setStars(n); }} />
       <MultilineInput
         style={styles.input}
         placeholder="다음엔 어떻게 만들지 적어 두세요"
         placeholderTextColor={C.sub}
         value={text}
         onChangeText={setText}
+        maxLength={500}
       />
+      <PublicNote name={name} />
       <Button kind="accent" title={editing ? '수정 저장' : '후기 남기기'} disabled={stars === 0} onPress={save} />
       {editing && <Button title="수정 취소" kind="sub" onPress={reset} />}
       {reviews.map(review => (
-        <View key={review.id} style={[styles.item, editing?.id === review.id && styles.editingItem]}>
-          <View style={styles.flex}>
-            <View style={styles.head}>
-              <Text style={styles.stars}>{starText(review.stars)}</Text>
-              <Text style={styles.date}>{day(review.createdAt)}</Text>
-            </View>
-            {review.text ? <Text style={styles.body}>{review.text}</Text> : null}
-          </View>
-          <Press scaleTo={0.9} accessibilityRole="button" accessibilityLabel="후기 더보기" hitSlop={10} onPress={() => menu(review)}>
-            <Icon name="more" size={26} weight="bold" color={C.sub} />
-          </Press>
-        </View>
+        <ReviewRow
+          key={review.id}
+          name={name}
+          mine
+          stars={starText(review.stars)}
+          date={day(review.createdAt)}
+          text={review.text}
+          dimmed={editing?.id === review.id}
+          onPress={onMine}
+          onMore={() => menu(review)}
+        />
+      ))}
+      {others.map(review => (
+        <ReviewRow
+          key={`${review.uid}_${review.id}`}
+          name={review.name}
+          stars={starText(review.stars)}
+          date={day(review.createdAt)}
+          text={review.text}
+          onPress={() => onUser(review.uid)}
+          onMore={() => onOtherMore(review)}
+        />
       ))}
     </View>
   );
@@ -145,11 +184,5 @@ const styles = StyleSheet.create({
   fillStar: { position: 'absolute', left: 0, top: 0 },
   emptyStar: { color: C.line },
   input: { minHeight: 80, textAlignVertical: 'top', fontSize: FS.body, fontFamily: F.r, color: C.ink, backgroundColor: C.soft, borderRadius: R.md, padding: 12 },
-  item: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line },
-  editingItem: { opacity: 0.5 },
-  flex: { flex: 1, gap: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stars: { fontSize: FS.body, color: C.star },
-  date: { fontSize: FS.caption, fontFamily: F.r, color: C.sub },
-  body: { fontSize: FS.body, lineHeight: 23, fontFamily: F.r, color: C.ink },
+  note: { fontSize: FS.small, fontFamily: F.r, color: C.sub, textAlign: 'center' },
 });

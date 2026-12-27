@@ -4,7 +4,9 @@ const HOURS_ONLY = /(\d+)(?:\s*[~-]\s*\d+)?\s*(시간|분|초)(?!량)/;
 
 export function findTimes(text: string): number[] {
   // "2~3분" 의 뒤 숫자를 지워 두면 한 가지 규칙으로 읽을 수 있다.
-  const plain = text.replace(new RegExp(HOURS_ONLY, 'g'), '$1$2');
+  // "1분 반" 은 1분 30초, "1시간 반" 은 1시간 30분이다. "5분 반죽" 처럼 뒤에 글자가 붙으면 아니다.
+  const halved = text.replace(/(\d+)\s*(분|시간)\s*반(?![가-힣])/g, (_, n, unit) => (unit === '분' ? `${n}분 30초` : `${n}시간 30분`));
+  const plain = halved.replace(new RegExp(HOURS_ONLY, 'g'), '$1$2');
   return [...plain.matchAll(TIME)]
     .map(([, h, m, s]) => Number(h ?? 0) * 3600 + Number(m ?? 0) * 60 + Number(s ?? 0))
     .filter(seconds => seconds > 0);

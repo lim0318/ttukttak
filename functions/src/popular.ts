@@ -3,7 +3,7 @@ import type { Store } from './store';
 import { getVideo, updateVideo, withChannelImage, type ChannelImageFetch, type VideoDoc } from './videos';
 
 export type PopularItem = { videoId: string; title: string; channel: string; channelImage?: string; ratingAvg: number; ratingCount: number; saves: number; verified: boolean; category?: string; cuisine?: string; views?: number };
-export type PopularSort = 'popular' | 'rating' | 'week' | 'month';
+export type PopularSort = 'popular' | 'rating' | 'week' | 'month' | 'views';
 export type PopularQuery = { sort?: PopularSort; category?: string; cuisine?: string; rated4?: boolean; verified?: boolean; query?: string; offset?: number };
 export type PopularPage = { items: PopularItem[]; total: number; next: number | null; cuisines: string[] };
 export type ViewsFetch = (videoIds: string[]) => Promise<Record<string, number> | undefined>;
@@ -103,7 +103,7 @@ function finish(store: Store, page: Ranked[], now: number, fetchImage?: ChannelI
   );
 }
 
-const KEY = { popular: 's', rating: 'r', week: 'w', month: 'm' } as const;
+const KEY = { popular: 's', rating: 'r', week: 'w', month: 'm', views: 'views' } as const;
 const squash = (s: string) => s.replace(/\s/g, '').toLowerCase();
 
 /** 인기 요리 20개. 거르기와 순서 바꾸기를 전체 목록에서 한다. */
@@ -120,7 +120,7 @@ export async function popularPage(store: Store, now: number, q: PopularQuery, de
   );
   const key = KEY[q.sort ?? 'popular'];
   // 목록은 이미 인기순이라 같은 값끼리는 인기순이 남는다.
-  if (key !== 's') kept.sort((a, b) => b[key] - a[key]);
+  if (key !== 's') kept.sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0));
   const offset = q.offset ?? 0;
   const end = offset + PAGE_SIZE;
   return {

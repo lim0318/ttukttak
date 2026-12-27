@@ -37,20 +37,32 @@ export default function AdminDetail() {
   // 서버에서 받은 그대로의 모양. 고친 곳이 있는지 비교하는 데 쓴다.
   const [saved, setSaved] = useState('');
 
-  const load = () =>
-    adminDetail(videoId).then(r => {
+  const [failed, setFailed] = useState(false);
+  const load = () => {
+    setFailed(false);
+    return adminDetail(videoId).then(r => {
       setD(r ?? null);
+      setFailed(!r?.recipe);
       if (r?.recipe) {
         const next = draftOf(r.recipe, r.title);
         setDraft(next);
         setSaved(JSON.stringify(next));
       }
     });
+  };
   useEffect(() => {
     load();
   }, [videoId]);
 
-  if (!d || !draft) return <Text style={styles.loading}>불러오는 중…</Text>;
+  if (!d || !draft)
+    return failed ? (
+      <View style={styles.failed}>
+        <Text style={styles.loading}>불러오지 못했어요.</Text>
+        <Button title="다시 시도" kind="sub" onPress={load} />
+      </View>
+    ) : (
+      <Text style={styles.loading}>불러오는 중…</Text>
+    );
   const dirty = JSON.stringify(draft) !== saved;
 
   const done = (text: string) => {
@@ -72,7 +84,7 @@ export default function AdminDetail() {
   const remove = () =>
     showConfirm({
       title: '서버에서 삭제할까요?',
-      message: '사용자 폰에 있는 복사본은 그대로예요.',
+      message: '사용자 휴대폰에 있는 복사본은 그대로예요.',
       confirmLabel: '삭제',
       danger: true,
       onConfirm: async () => ((await adminRemove(videoId)) ? router.back() : showSnack('실패했어요')),
@@ -137,7 +149,7 @@ export default function AdminDetail() {
         <Card plain title="재료">
           {draft.ingredients.map((i, n) => (
             <View key={n} style={styles.pair}>
-              <TextInput style={[styles.input, styles.ingName]} value={i.name} onChangeText={name => setIngredient(n, { name })} />
+              <MultilineInput style={[styles.input, styles.ingName]} value={i.name} onChangeText={name => setIngredient(n, { name })} />
               <MultilineInput style={[styles.input, styles.flex]} value={i.amount ?? ''} onChangeText={amount => setIngredient(n, { amount })} />
             </View>
           ))}
@@ -179,6 +191,7 @@ export default function AdminDetail() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
+  failed: { paddingHorizontal: S.page },
   loading: { padding: S.page, fontSize: FS.body, fontFamily: F.r, color: C.sub },
   content: { paddingTop: 4, paddingBottom: 24 },
   head: { flexDirection: 'row', gap: 12, marginHorizontal: S.page, marginBottom: 12 },

@@ -56,6 +56,8 @@ export default function Search() {
   const [items, setItems] = useState<SearchItem[] | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
+  // 실패한 뒤 같은 검색어로 다시 찾을 때 올린다.
+  const [tries, setTries] = useState(0);
   const [left, setLeft] = useState<number>();
   // 영상을 가져오고 돌아오면 남은 수와 "바로 열림"이 바뀌어 있다. 같은 검색어는 저장해 둔 결과라 검색 횟수를 쓰지 않는다.
   const asked = useRef('');
@@ -89,7 +91,7 @@ export default function Search() {
     return () => {
       alive = false;
     };
-  }, [query]);
+  }, [query, tries]);
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -106,13 +108,16 @@ export default function Search() {
             if (!t.trim()) setQuery('');
           }}
           returnKeyType="search"
-          onSubmitEditing={() => setQuery(text.trim())}
+          onSubmitEditing={() => {
+            setQuery(text.trim());
+            if (code) setTries(n => n + 1);
+          }}
         />
       </View>
       {!!query && !!items?.length && left !== undefined && (
         <View accessible accessibilityLabel={`오늘 가져올 수 있는 영상 ${left}개`} style={styles.left}>
           <Text style={styles.leftText}>
-            {left > 0 ? <>오늘 가져올 수 있는 영상 <Text style={styles.leftCount}>{`${left}개`}</Text></> : '오늘은 바로 열림 영상만 볼 수 있어요'}
+            {left > 0 ? <>오늘 가져올 수 있는 영상 <Text style={styles.leftCount}>{`${left}개`}</Text></> : '오늘은 ‘바로 열림’ 영상만 볼 수 있어요'}
           </Text>
           <View style={styles.dots}>
             {Array.from({ length: DAILY }, (_, i) => <View key={i} style={[styles.dot, i < left && styles.dotOn]} />)}
@@ -165,7 +170,9 @@ export default function Search() {
           <View style={styles.box}>
             <Text style={styles.boxTitle}>{code === 'search_limit' ? '오늘은 검색을 더 할 수 없어요' : '검색하지 못했어요'}</Text>
             <Text style={styles.boxText}>{keepWords(errorMessage(code))}</Text>
+            {code !== 'search_limit' && <Button title="다시 찾기" style={styles.open} onPress={() => setTries(n => n + 1)} />}
             <Button
+              kind={code === 'search_limit' ? undefined : 'sub'}
               title="유튜브 열기"
               icon={<YoutubeMark />}
               style={styles.open}
@@ -211,7 +218,7 @@ export default function Search() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.page },
   content: { paddingHorizontal: 20, paddingBottom: 32 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, marginHorizontal: 20, marginTop: 8, marginBottom: 14, paddingHorizontal: 20, borderRadius: 26, borderWidth: 1, borderColor: C.line, elevation: 3, backgroundColor: C.bg },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, marginHorizontal: 20, marginTop: 8, marginBottom: 14, paddingHorizontal: 20, borderRadius: R.md, backgroundColor: C.group },
   input: { flex: 1, paddingVertical: 12, fontSize: FS.body, fontFamily: F.r, color: C.ink },
   sub: { marginTop: 4, marginBottom: 8, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   wait: { marginTop: 40 },
@@ -219,7 +226,7 @@ const styles = StyleSheet.create({
   // 큰 카드는 제 여백이 있어서 화면 여백을 되돌린다.
   card: { marginHorizontal: -20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -20 },
-  box: { marginTop: 12, padding: 16, borderRadius: R.lg, borderWidth: 1, borderColor: C.line },
+  box: { marginTop: 12, marginHorizontal: -8, padding: 18, borderRadius: R.xl, backgroundColor: C.group },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   boxText: { marginTop: 6, fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
   open: { marginTop: 14, marginBottom: 6 },
@@ -230,7 +237,7 @@ const styles = StyleSheet.create({
   title: { fontSize: FS.lead, lineHeight: 22, fontFamily: F.b, color: C.ink },
   channel: { marginTop: 2, fontSize: FS.caption, fontFamily: F.r, color: C.sub },
   // "바로 열림"은 꽉 찬 검정, "가져오기"는 빈 테두리. 테두리 두께가 같아야 크기가 같다.
-  chip: { borderRadius: R.sm, paddingHorizontal: 11, paddingVertical: 8, borderWidth: 1, borderColor: C.grip, backgroundColor: C.bg },
+  chip: { borderRadius: R.pill, paddingHorizontal: 11, paddingVertical: 8, borderWidth: 1, borderColor: C.grip, backgroundColor: C.bg },
   chipOn: { borderColor: C.ink, backgroundColor: C.ink },
   chipText: { fontSize: FS.caption, fontFamily: F.b, color: C.ink },
   chipTextOn: { color: C.onAcc },

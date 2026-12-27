@@ -14,6 +14,9 @@ import { setPantry } from '../src/db/shopping';
 const mockRouter = { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), back: jest.fn(), dismissTo: jest.fn() };
 let mockParams: Record<string, string> = {};
 const mockDb = {};
+jest.mock('../src/flow/ratingSync', () => ({ queueRating: jest.fn() }));
+jest.mock('../src/api/auth', () => ({ myUid: () => '' }));
+jest.mock('../src/api/community', () => ({ fetchVideoReviews: jest.fn(async () => []), fetchRatings: jest.fn(async () => ({})), reportReview: jest.fn(), fetchPopular: jest.fn(async () => null), markSaved: jest.fn() }));
 jest.mock('expo-router', () => {
   const { useEffect } = require('react');
   return {
@@ -42,6 +45,7 @@ jest.mock('../src/db/shopping', () => ({
 jest.mock('../src/db/reviews', () => ({
   ...jest.requireActual('../src/db/reviews'),
   reviewStats: jest.fn(async () => ({ a: { avg: 4, count: 1 } })),
+  listBlocked: jest.fn(async () => []),
   listReviews: jest.fn(async () => [{ id: 'r1', videoId: 'a', stars: 4, text: '딱 좋았음', createdAt: new Date(2026, 11, 14).getTime() }]),
   addReview: jest.fn(async () => {}),
   updateReview: jest.fn(async () => {}),
@@ -100,7 +104,7 @@ test('만들 수 있는 것만 보면 필터에 표시가 뜨고, 알약은 없�
 
 test('냉장고는 지금 만들 수 있는 요리 수와 가진 재료 수를 상자에 적는다', async () => {
   await render(<Fridge />);
-  await screen.findByText('바로 만들 수 있는 요리');
+  await screen.findByText('바로 만드는 요리');
   screen.getByText('1개');
   screen.getByText('가진 재료 1');
   for (const label of ['지금 가능', '하나만 더']) expect(screen.queryByText(label)).toBeNull();
@@ -117,7 +121,7 @@ test('냉장고에서 넣고 빼고, 만들 수 있는 요리를 본다', async 
   await fireEvent.changeText(screen.getByPlaceholderText('재료 검색'), '목살');
   await fireEvent(screen.getByPlaceholderText('재료 검색'), 'submitEditing');
   expect(setPantry).toHaveBeenCalledWith(mockDb, '목살', true);
-  await fireEvent.press(screen.getByRole('button', { name: '바로 만들 수 있는 요리 1개 보기' }));
+  await fireEvent.press(screen.getByRole('button', { name: '바로 만드는 요리 1개 보기' }));
   screen.getByText('가진 재료로 충분해요');
 });
 
@@ -202,16 +206,6 @@ test('프로필 사진을 골라 저장한다', async () => {
   await fireEvent.press(screen.getByRole('button', { name: '프로필 사진 바꾸기' }));
   await screen.findByLabelText('프로필 사진 바꾸기');
   expect(setSetting).toHaveBeenCalledWith(mockDb, 'photo', 'data:image/jpeg;base64,QUJD');
-});
-
-test('프로필 수정에서 이름을 바꿔 저장한다', async () => {
-  await render(<Profile />);
-  await screen.findByText('러셀');
-  await fireEvent.press(screen.getByRole('button', { name: '프로필 수정' }));
-  await fireEvent.changeText(screen.getByPlaceholderText('이름'), ' 민수 ');
-  await fireEvent.press(screen.getByRole('button', { name: '저장' }));
-  expect(setSetting).toHaveBeenCalledWith(mockDb, 'name', '민수');
-  await screen.findByText('민수');
 });
 
 test('필터에서 별점을 고르면 목록이 줄고 숫자가 뜨며, 초기화하면 돌아온다', async () => {

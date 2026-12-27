@@ -18,7 +18,8 @@ type Props = {
   onCuisine: (cuisine: string) => void;
   onReset: () => void;
   /** 지금 고른 조건으로 보이는 레시피 수 */
-  count: number;
+  /** 다시 받는 중이라 아직 모르면 undefined */
+  count?: number;
   /** 인기 요리 모드. 정렬, 별점, 스위치가 인기 요리용으로 바뀐다. */
   hot?: { filters: HotFilters; onFilters: (patch: Partial<HotFilters>) => void };
 };
@@ -83,7 +84,7 @@ export default function FilterSheet({ visible, bottomInset, onClose, filters, cu
           />
         </View>
 
-        <Button title={`${count}개 보기`} onPress={onClose} style={styles.done} />
+        <Button title={count === undefined ? '보기' : `${count}개 보기`} onPress={onClose} style={styles.done} />
     </Sheet>
   );
 }

@@ -7,6 +7,8 @@ export interface Store {
   delete(path: string): Promise<void>;
   /** 컬렉션의 문서를 최대 limit 개 읽는다. */
   list<T>(collection: string, limit: number): Promise<T[]>;
+  /** field 값이 value 인 문서를 최대 limit 개 읽는다. */
+  where<T>(collection: string, field: string, value: string, limit: number): Promise<T[]>;
 }
 
 export class MemoryStore implements Store {
@@ -23,6 +25,10 @@ export class MemoryStore implements Store {
 
   async delete(path: string) {
     this.docs.delete(path);
+  }
+
+  async where<T>(collection: string, field: string, value: string, limit: number) {
+    return (await this.list<T>(collection, Infinity)).filter(v => (v as Record<string, unknown>)[field] === value).slice(0, limit);
   }
 
   async list<T>(collection: string, limit: number) {

@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { keepWords } from '../../components/keepWords';
 import { EMPTY_ART } from '../../components/emptyArt';
@@ -28,7 +28,7 @@ import YoutubeMark from '../../components/YoutubeMark';
 import CategoryTabs from '../../components/CategoryTabs';
 import { FAB_SIZE } from '../../flow/bottomSpace';
 import { listStates, type RecipeState } from '../../db/meta';
-import { listRecipes, saveRecipe } from '../../db/recipes';
+import { getRecipe, listRecipes, saveRecipe } from '../../db/recipes';
 import { reviewStats } from '../../db/reviews';
 import { cardStat, type CardStat } from '../../flow/cardStat';
 import { listPantry } from '../../db/shopping';
@@ -78,6 +78,18 @@ export default function Home() {
     const id = setTimeout(() => setAsked(query), 300);
     return () => clearTimeout(id);
   }, [query]);
+  // 검색을 연 채로 뒤로 가기를 누르면 앱을 나가지 않고 검색만 닫는다. 이 탭을 보고 있을 때만이다.
+  useFocusEffect(
+    useCallback(() => {
+      if (!seeking) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setQuery('');
+        setSeeking(false);
+        return true;
+      });
+      return () => sub.remove();
+    }, [seeking]),
+  );
   const jobs = useSyncExternalStore(subscribeJobs, getJobs);
   const pending = jobs.filter(j => j.status !== 'done');
   const finished = jobs.length - pending.length;
@@ -121,7 +133,13 @@ export default function Home() {
     });
     if (!fresh.length) return;
     fresh.forEach(r => kept.current.add(r.videoId + everyone[r.videoId].channelImage));
-    Promise.all(fresh.map(r => saveRecipe(db, { ...r, channelImage: everyone[r.videoId].channelImage }))).then(reload);
+    // 그사이 지웠거나 고친 레시피를 덮어쓰지 않게 저장할 때 다시 읽는다.
+    Promise.all(
+      fresh.map(async r => {
+        const latest = await getRecipe(db, r.videoId);
+        if (latest) await saveRecipe(db, { ...latest, channelImage: everyone[r.videoId].channelImage });
+      }),
+    ).then(reload);
   }, [recipes, everyone]);
 
   // 화면에 올 때와, 보고 있는 동안 가져오기가 끝났거나 뺀 것을 되돌렸을 때 다시 읽는다.
@@ -144,7 +162,10 @@ export default function Home() {
   const all = searching ? homeList(recipes, query, '전체') : filtered;
   const filterCount = activeCount(filters, picked);
 
-  const hotCuisines = CUISINES.filter(c => served.includes(c));
+  // 조건을 바꿔 다시 받는 동안에도 나라 칩이 사라지지 않게 마지막으로 받은 것을 둔다.
+  const lastServed = useRef(served);
+  if (received) lastServed.current = served;
+  const hotCuisines = CUISINES.filter(c => lastServed.current.includes(c));
   const narrowed = Object.keys(hotParams).some(k => k !== 'sort');
   const badge = hot ? hotActiveCount(hotFilters, hotCuisine) : filterCount;
   // 저장한 것이 하나도 없는 처음 화면. 인기 요리를 바로 보여 주므로 고르는 것들은 숨긴다.
@@ -166,7 +187,7 @@ export default function Home() {
   // 빈 화면의 제목과 그 아래 한 줄
   const [emptyTitle, emptyLine] =
     recipes.length === 0
-      ? ['아직 레시피가 없어요', '+ 를 눌러 링크를 넣어 보세요.']
+      ? ['아직 레시피가 없어요', '+를 눌러 링크를 넣어 보세요.']
       : !searching && filters.cookable
         ? ['지금 만들 수 있는 요리가 없어요', '냉장고에 재료를 더 넣어 보세요.']
         : !searching && favorites
@@ -200,7 +221,7 @@ export default function Home() {
         </View>
       ) : (
         <View style={styles.head}>
-          <Image accessibilityLabel="뚝딱" accessibilityIgnoresInvertColors source={require('../../../assets/logo-on-light.png')} style={styles.logo} />
+          <Image accessibilityLabel="뚝딱" accessibilityIgnoresInvertColors source={require('../../../assets/wordmark.png')} style={styles.logo} />
           <View style={styles.modes}>
             {([['내 레시피', false], ['인기 요리', true]] as const).map(([label, value]) => (
               <Press scaleTo={0.9} key={label} accessibilityRole="button" accessibilityState={{ selected: hot === value }} hitSlop={8} onPress={() => setHot(value)}>
@@ -371,7 +392,7 @@ export default function Home() {
           setFilters(NO_FILTERS);
           setCuisine('전체');
         }}
-        count={hot ? total : filtered.length}
+        count={hot ? (received === undefined ? undefined : total) : filtered.length}
         hot={hot ? { filters: hotFilters, onFilters: patch => setHotFilters(f => ({ ...f, ...patch })) } : undefined}
       />
     </View>
@@ -383,13 +404,13 @@ const styles = StyleSheet.create({
   // 검색을 열어도 아래가 밀리지 않게 제목 줄(head)과 높이, 필터 버튼 자리를 맞춘다.
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 52, paddingHorizontal: 20 },
   searchRowTool: { paddingRight: 12 },
-  search: { flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: 23, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, elevation: 3 },
+  search: { flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, borderRadius: R.md, backgroundColor: C.group },
   input: { flex: 1, paddingVertical: 0, fontSize: FS.lead, fontFamily: F.r, color: C.ink },
   tool: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ink },
+  badge: { position: 'absolute', top: 0, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: R.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: C.ink },
   badgeText: { fontSize: FS.micro, lineHeight: 14, fontFamily: F.b, color: C.onAcc },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingLeft: 20, paddingRight: 12 },
-  logo: { width: 30, height: 30, marginRight: 10, resizeMode: 'contain' },
+  logo: { width: 46, height: 26, marginRight: 14, resizeMode: 'contain' },
   modes: { flex: 1, flexDirection: 'row', gap: 16 },
   mode: { fontSize: FS.title, fontFamily: F.b, color: '#b0b8c1' },
   modeOn: { color: C.ink },

@@ -14,6 +14,9 @@ test.each([
   ['30초간 볶는다', [30]],
   ['1시간 10분 재운다', [4200]],
   ['1분 30초 데운다', [90]],
+  ['1분 반 데운다', [90]],
+  ['1시간 반 재운다', [5400]],
+  ['5분 반죽한다', [300]],
   ['2~3분 굽는다', [120]],
   ['중불에서 3분, 약불에서 10분', [180, 600]],
   ['180도 오븐에 2인분을 넣는다', []],
@@ -82,4 +85,15 @@ test('앱 밖의 알림에는 요리 이름과 단계가 함께 나온다', asyn
   startTimer('5단계', 180, { videoId: 'a', dish: '김치볶음밥' });
   await getTimers()[0].notice;
   expect(scheduled.mock.calls[scheduled.mock.calls.length - 1][0].content.body).toBe('김치볶음밥 5단계');
+});
+
+test('앱 밖에서 이미 알린 타이머는 돌아왔을 때 다시 울리지 않는다', async () => {
+  const buzz = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+  buzz.mockClear();
+  (Notifications.scheduleNotificationAsync as jest.Mock).mockResolvedValue('notice');
+  startTimer('1단계', 60);
+  jest.setSystemTime(Date.now() + 120_000);
+  await act(() => jest.advanceTimersByTimeAsync(600));
+  expect(getTimers()[0].left).toBe(0);
+  expect(buzz).not.toHaveBeenCalled();
 });

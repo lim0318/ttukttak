@@ -81,10 +81,10 @@ test('스낵바는 글과 버튼을 보이고 시간이 지나면 사라진다',
   jest.useFakeTimers();
   const go = jest.fn();
   await render(<DialogHost />);
-  await act(async () => showSnack('장보기에 담았어요 (재료 3개)', { label: '보기', onPress: go }));
-  screen.getByText('장보기에 담았어요 (재료 3개)');
+  await act(async () => showSnack('재료 3개를 장보기에 담았어요', { label: '보기', onPress: go }));
+  screen.getByText('재료 3개를 장보기에 담았어요');
   await act(async () => jest.advanceTimersByTime(SNACK_ACTION_MS + SNACK_EXIT_MS + 10));
-  expect(screen.queryByText('장보기에 담았어요 (재료 3개)')).toBeNull();
+  expect(screen.queryByText('재료 3개를 장보기에 담았어요')).toBeNull();
   await act(async () => showSnack('다시', { label: '보기', onPress: go }));
   await fireEvent.press(screen.getByRole('button', { name: '보기' }));
   expect(go).toHaveBeenCalledTimes(1);
@@ -162,12 +162,12 @@ test('연달아 띄우면 들어오는 움직임을 다시 하지 않고 글만 
   jest.useFakeTimers();
   const spy = jest.spyOn(Animated, 'spring');
   await render(<DialogHost />);
-  await act(async () => showSnack('메뉴에 넣었어요'));
+  await act(async () => showSnack('캘린더에 넣었어요'));
   const first = spy.mock.calls.length;
   expect(first).toBe(1);
   await act(async () => jest.advanceTimersByTime(300));
   await act(async () => showSnack('장보기에 담았어요'));
-  expect(screen.queryByText('메뉴에 넣었어요')).toBeNull();
+  expect(screen.queryByText('캘린더에 넣었어요')).toBeNull();
   screen.getByText('장보기에 담았어요');
   expect(screen.getAllByTestId('snack')).toHaveLength(1);
   expect(spy.mock.calls.length).toBe(first);

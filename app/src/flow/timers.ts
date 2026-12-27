@@ -46,6 +46,18 @@ async function ring(timer: Timer) {
   }
 }
 
+const buzz = () => Vibration.vibrate([0, 600, 300, 600, 300, 600]);
+
+// 앱 밖에 있는 동안 끝난 타이머는 예약한 알림이 이미 알렸으므로 돌아와서 또 울리지 않는다.
+async function finish(timer: Timer) {
+  // 정시에 끝난 것은 기다리지 않고 바로 진동한다.
+  if (Date.now() - timer.endsAt > 3000) {
+    if (await timer.notice) return;
+  }
+  buzz();
+  await ring(timer);
+}
+
 function tick() {
   const done: Timer[] = [];
   const next = timers.map(t => {
@@ -54,8 +66,7 @@ function tick() {
     return { ...t, left };
   });
   if (done.length && AppState.currentState !== 'background') {
-    Vibration.vibrate([0, 600, 300, 600, 300, 600]);
-    done.forEach(t => ring(t).catch(() => {}));
+    done.forEach(t => finish(t).catch(() => {}));
   }
   // 남은 초가 바뀔 때만 알린다. 0.5초마다 알리면 화면들이 계속 다시 그려진다.
   if (next.some((t, i) => t.left !== timers[i].left)) publish(next);

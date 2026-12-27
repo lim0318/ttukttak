@@ -1,0 +1,20 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>켜는 화면 시안</title><style>
+@font-face{font-family:N;src:url('file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/fonts/HakgyoansimNadeuri-B.ttf')}
+body{margin:0;padding:24px;background:#dfe2e6;font-family:N;color:#191f28}
+.wrap{display:flex;gap:22px;flex-wrap:wrap}figure{margin:0;width:270px}figcaption{min-height:66px;font-size:17px}figcaption b{display:block;font-size:22px}
+.p{position:relative;width:270px;height:560px;border-radius:30px;overflow:hidden;background:#fff}
+.home{position:absolute;inset:0;padding:40px 18px;font-size:24px}.home i{display:block;height:130px;border-radius:14px;background:#e9ecef;margin-top:16px}
+.cover{position:absolute;inset:0;background:#fff;animation:out 3s infinite}
+.c .cover{background:#18181a}
+.pot{position:absolute;left:87px;top:222px;width:96px;height:96px}
+.name{position:absolute;left:106px;top:320px;width:58px;height:33px;object-fit:contain}
+.inv{filter:invert(1)}
+.two img{position:absolute;left:0;top:0;width:58px;height:33px;object-fit:contain}
+@keyframes out{0%,45%{opacity:1}58%,92%{opacity:0}100%{opacity:1}}
+.a .name,.c .name{animation:up 3s infinite}
+@keyframes up{0%,6%{opacity:0;transform:translateY(10px)}20%,100%{opacity:1;transform:none}}
+.b .l{animation:l 3s infinite}.b .r{animation:r 3s infinite}.b .pot{animation:hop 3s infinite;transform-origin:50% 90%}
+@keyframes l{0%,6%{opacity:0;transform:scale(1.5)}11%,100%{opacity:1;transform:none}}
+@keyframes r{0%,17%{opacity:0;transform:scale(1.5)}22%,100%{opacity:1;transform:none}}
+@keyframes hop{0%,7%{transform:none}11%{transform:scale(1.1,.9)}15%,18%{transform:none}22%{transform:scale(1.13,.87)}27%,100%{transform:none}}
+</style><body><h2>켜는 화면 (3초마다 다시 재생돼요)</h2><div class="wrap"><figure class="now"><figcaption><b>지금</b>냄비와 이름이 한 번에 나왔다가 사라져요</figcaption><div class="p"><div class="home">뚝딱<i></i><i></i></div><div class="cover"><img class="pot" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/logo-on-light.png"><img class="name" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/wordmark.png"></div></div></figure><figure class="a"><figcaption><b>A. 이어지게</b>냄비는 제자리, 이름만 아래에서 올라와요</figcaption><div class="p"><div class="home">뚝딱<i></i><i></i></div><div class="cover"><img class="pot" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/logo-on-light.png"><img class="name" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/wordmark.png"></div></div></figure><figure class="b"><figcaption><b>B. 뚝, 딱</b>글자가 한 자씩 찍히고 냄비가 두 번 통통</figcaption><div class="p"><div class="home">뚝딱<i></i><i></i></div><div class="cover"><img class="pot" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/logo-on-light.png"><div class="name two"><img class="l" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/wordmark-ttuk.png"><img class="r" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/wordmark-ttak.png"></div></div></div></figure><figure class="c"><figcaption><b>C. 검은 바탕</b>앱 아이콘과 같은 색. 열릴 때 그대로 이어져요</figcaption><div class="p"><div class="home">뚝딱<i></i><i></i></div><div class="cover"><img class="pot" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/logo-on-dark.png"><img class="name inv" src="file:///C:/Users/thesk/OneDrive/Desktop/ttukttak/app/assets/wordmark.png"></div></div></figure></div></body></html>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Icon, { type IconName } from './Icon';
 import Sheet from './Sheet';
@@ -30,6 +30,11 @@ export default function ReportSheet({ visible, bottomInset, onClose, onSend }: P
   const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
   const [detail, setDetail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle');
+
+  // 다시 열었을 때 지난번의 실패 문구가 남아 있지 않게 한다.
+  useEffect(() => {
+    if (!visible) setState('idle');
+  }, [visible]);
 
   const send = async () => {
     setState('sending');

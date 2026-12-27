@@ -45,3 +45,11 @@ test('손으로 적은 것은 집에 있다고 해 둔 재료여도 살 것으�
   await addManual(db, '물');
   expect((await listShopping(db)).map(l => l.checked)).toEqual([false, false]);
 });
+
+test('다시 담아도 분량이 같은 것은 산 것 표시가 남는다', async () => {
+  const items = [{ name: '계란', amount: '2개' }, { name: '두부', amount: '1모' }];
+  await addFromRecipe(db, 'a', '가', items);
+  await setChecked(db, (await listShopping(db)).flatMap(l => l.ids), true);
+  await addFromRecipe(db, 'a', '가', [items[0], { name: '두부', amount: '2모' }]);
+  expect((await listShopping(db)).map(l => [l.name, l.checked])).toEqual([['두부', false], ['계란', true]]);
+});

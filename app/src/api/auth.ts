@@ -24,6 +24,15 @@ export function useAuthState(): AuthState {
   return state;
 }
 
+/** 로그인한 내 계정 번호. 모르면 ''. */
+export function myUid(): string {
+  try {
+    return getAuth(getApp()).currentUser?.uid ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export type SignInResult = 'ok' | 'cancelled' | 'failed';
 
 /** 구글 계정을 골라 Firebase 에 로그인한다. 사용자가 창을 닫으면 'cancelled'. */

@@ -39,11 +39,11 @@ export function filterAndSort(recipes: Recipe[], f: Filters, { ratings, viewedAt
   return kept;
 }
 
-export const HOT_SORTS = ['인기순', '평점순', '이번 주', '이번 달'] as const;
+export const HOT_SORTS = ['인기순', '조회수순', '평점순', '이번 주', '이번 달'] as const;
 export type HotSort = (typeof HOT_SORTS)[number];
 export const HOT_RATINGS = ['전체', '4점 이상'] as const;
 
-const SORT_KEY: Record<HotSort, PopularSort> = { 인기순: 'popular', 평점순: 'rating', '이번 주': 'week', '이번 달': 'month' };
+const SORT_KEY: Record<HotSort, PopularSort> = { 인기순: 'popular', 조회수순: 'views', 평점순: 'rating', '이번 주': 'week', '이번 달': 'month' };
 
 /** 인기 요리 모드의 필터. 나라는 홈과 같이, 순서는 따로 둔다. */
 export type HotFilters = {

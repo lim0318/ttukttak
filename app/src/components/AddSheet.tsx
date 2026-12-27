@@ -32,7 +32,7 @@ export default function AddSheet({ visible, bottomInset, onClose }: { visible: b
       <SheetRow
         icon={<YoutubeMark height={18} />}
         label="유튜브에서 요리 영상 찾기"
-        note="영상에서 공유 → '뚝딱'을 고르면 돼요"
+        note="영상에서 공유를 누르고 '뚝딱'을 고르면 돼요"
         onPress={() => {
           close();
           Linking.openURL(YOUTUBE);

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Settings from '../src/app/settings';
 import { closeDialog, currentDialog } from '../src/components/dialogs';
 
+jest.mock('../src/flow/account', () => ({ deleteAccount: jest.fn() }));
 jest.mock('expo-constants', () => ({ expoConfig: { version: '1.0.0' } }));
 jest.mock('expo-router', () => {
   const { useEffect } = require('react');

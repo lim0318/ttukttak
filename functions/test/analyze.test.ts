@@ -149,6 +149,12 @@ describe('analyzeVideo', () => {
     expect(await day(store)).toBe(0);
   });
 
+  it('a quota error that used no tokens does not use up the user\'s try', async () => {
+    const { deps, store } = setup({ gemini: vi.fn(async () => { throw geminiError('quota', { inputTokens: 0, outputTokens: 0 }); }) });
+    await analyzeVideo(deps, { uid: 'u1', videoId: V });
+    expect((await usage(store, 'u1'))?.attempts ?? 0).toBe(0);
+  });
+
   it("our own quota/busy errors and youtube hiccups do not count against the video", async () => {
     const quota = setup({ gemini: vi.fn(async () => { throw geminiError('quota'); }) });
     for (let i = 0; i < 4; i++) expect(await analyzeVideo(quota.deps, { uid: `u${i}`, videoId: V })).toEqual({ ok: false, code: 'busy' });

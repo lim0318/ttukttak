@@ -13,10 +13,12 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
 jest.mock('../src/db/recipes', () => ({ listRecipes: jest.fn(async () => []) }));
 jest.mock('../src/db/shopping', () => ({ listPantry: jest.fn(async () => []) }));
+jest.mock('../src/api/community', () => ({ fetchPopular: jest.fn(async () => null) }));
+jest.mock('../src/db/cooked', () => ({ listCooked: jest.fn(async () => []) }));
 jest.mock('../src/db/plan', () => ({
   listPlan: jest.fn(async () => []), removePlan: jest.fn(async () => {}), pruneBefore: jest.fn(async () => {}), addPlan: jest.fn(async () => {}),
 }));
-jest.mock('../src/flow/planShopping', () => ({ planShoppingCount: jest.fn(async () => 0), addPlanToShopping: jest.fn(async () => 0) }));
+jest.mock('../src/flow/planShopping', () => ({ planShopped: jest.fn(async () => false), planShoppingCount: jest.fn(async () => 0), addPlanToShopping: jest.fn(async () => 0) }));
 jest.mock('../src/components/PlanPickSheet', () => ({
   __esModule: true,
   default: (props: { day: string | null; onPick: (r: Recipe) => void }) => {

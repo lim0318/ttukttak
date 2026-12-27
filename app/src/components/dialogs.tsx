@@ -8,6 +8,7 @@ import DayPickerSheet from './DayPickerSheet';
 import Sheet, { SheetRow } from './Sheet';
 import { reduced, Press } from './motion';
 import { FAB_SIZE } from '../flow/bottomSpace';
+import { warn } from '../flow/haptic';
 import { C, F, FS, R, S, spring } from '../theme';
 
 // 앱의 모든 확인 창, 고르는 메뉴, 스낵바는 여기서 연다. 안드로이드 기본 알림창은 쓰지 않는다.
@@ -46,7 +47,10 @@ export const closeDialog = () => {
   emit();
 };
 export const showMenu = (d: Omit<Extract<Dialog, { kind: 'menu' }>, 'kind'>) => open({ kind: 'menu', ...d });
-export const showConfirm = (d: Omit<Extract<Dialog, { kind: 'confirm' }>, 'kind'>) => open({ kind: 'confirm', ...d });
+export const showConfirm = (d: Omit<Extract<Dialog, { kind: 'confirm' }>, 'kind'>) => {
+  if (d.danger) warn();
+  open({ kind: 'confirm', ...d });
+};
 export const showDays = (d: Omit<Extract<Dialog, { kind: 'days' }>, 'kind'>) => open({ kind: 'days', ...d });
 export const showInfo = (d: Omit<Extract<Dialog, { kind: 'info' }>, 'kind'>) => open({ kind: 'info', ...d });
 
@@ -130,11 +134,12 @@ function Box({ d }: { d: Extract<Dialog, { kind: 'confirm' | 'info' }> }) {
                 <Button title="취소" kind="sub" onPress={closeDialog} style={styles.flex} />
                 <Button
                   title={d.confirmLabel}
+                  kind={danger ? 'danger' : 'main'}
                   onPress={() => {
                     closeDialog();
                     d.onConfirm();
                   }}
-                  style={[styles.flex, danger && styles.confirmDanger]}
+                  style={styles.flex}
                 />
               </>
             ) : (
@@ -223,11 +228,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   gap: { height: 8, marginHorizontal: -16, marginVertical: 6, backgroundColor: C.band },
   backdrop: { flex: 1, justifyContent: 'center', padding: 28, backgroundColor: C.scrim },
-  box: { padding: 22, gap: 6, borderRadius: 22, backgroundColor: C.bg },
+  box: { padding: 22, gap: 6, borderRadius: R.xl, backgroundColor: C.bg },
   boxTitle: { fontSize: FS.large, fontFamily: F.b, color: C.ink },
   boxText: { fontSize: FS.body, lineHeight: 22, fontFamily: F.r, color: C.sub },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 14, alignSelf: 'stretch' },
-  confirmDanger: { backgroundColor: C.danger },
   snackWrap: { position: 'absolute', left: S.page, right: S.page },
   snack: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: FAB_SIZE, paddingVertical: 14, paddingHorizontal: 16, borderRadius: R.md, backgroundColor: C.ink },
   snackText: { flex: 1, fontSize: FS.body, fontFamily: F.r, color: C.onAcc },

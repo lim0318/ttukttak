@@ -65,7 +65,17 @@ test('오늘 가져올 수 있는 영상 수를 검색창 아래에 보이고, �
   await fireEvent(screen.getByPlaceholderText('요리 이름'), 'submitEditing');
   await screen.findByLabelText('오늘 가져올 수 있는 영상 2개');
   await act(async () => mockFocus.at(-1)!());
-  await screen.findByText('오늘은 바로 열림 영상만 볼 수 있어요');
+  await screen.findByText('오늘은 ‘바로 열림’ 영상만 볼 수 있어요');
+});
+
+test('검색에 실패하면 같은 검색어로 다시 찾을 수 있다', async () => {
+  const items = [{ videoId: 'v', title: '찌개', channel: 'c', thumb: '', analyzed: false }];
+  (callSearch as jest.Mock).mockResolvedValueOnce({ ok: false, code: 'busy' }).mockResolvedValueOnce({ ok: true, items });
+  await render(<Search />);
+  await fireEvent.changeText(screen.getByPlaceholderText('요리 이름'), '된장');
+  await fireEvent(screen.getByPlaceholderText('요리 이름'), 'submitEditing');
+  await fireEvent.press(await screen.findByRole('button', { name: '다시 찾기' }));
+  await screen.findByRole('button', { name: '찌개' });
 });
 
 test('인기 요리를 못 불러오면 다시 불러올 수 있다', async () => {

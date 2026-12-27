@@ -8,6 +8,8 @@ import { useAuthState } from '../api/auth';
 import DialogHost from '../components/dialogs';
 import Intro from '../components/Intro';
 import LoginScreen from '../components/LoginScreen';
+import RatingSync from '../components/RatingSync';
+import GuideGate from '../components/GuideGate';
 import { bottomSpace } from '../flow/bottomSpace';
 import { useFooter } from '../flow/footer';
 import { getTimers, subscribeTimers } from '../flow/timers';
@@ -66,6 +68,7 @@ export default function Layout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="guide" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: '설정', headerTitleAlign: 'center' }} />
           <Stack.Screen name="admin" options={{ title: '운영', headerTitleAlign: 'center' }} />
           <Stack.Screen name="admin/import" options={{ title: '레시피 넣기', headerTitleAlign: 'center' }} />
@@ -73,11 +76,16 @@ export default function Layout() {
           <Stack.Screen name="search" options={{ title: '유튜브에서 찾기', headerTitleAlign: 'center' }} />
           <Stack.Screen name="analyze/[videoId]" options={{ title: '가져오기', headerTitleAlign: 'center' }} />
           <Stack.Screen name="recipe/[videoId]" options={{ title: '레시피', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="user/[uid]" options={{ title: '후기 모음', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="privacy" options={{ title: '개인정보 처리방침', headerTitleAlign: 'center' }} />
+          <Stack.Screen name="profile-edit" options={{ title: '프로필 수정', headerTitleAlign: 'center' }} />
           <Stack.Screen name="review/[videoId]" options={{ title: '후기', headerTitleAlign: 'center' }} />
           <Stack.Screen name="cook/[videoId]" options={{ headerShown: false, contentStyle: { backgroundColor: DARK.bg } }} />
           <Stack.Screen name="done/[videoId]" options={{ headerShown: false }} />
         </Stack>
         <ShareHandler />
+        <RatingSync />
+        <GuideGate />
       </SQLiteProvider>
       )}
       <Overlays />

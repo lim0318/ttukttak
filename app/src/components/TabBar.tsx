@@ -15,7 +15,7 @@ import { Pop, Press } from './motion';
 const TABS: Record<string, [string, NavName]> = {
   index: ['뚝딱', 'logo'],
   fridge: ['냉장고', 'fridge'],
-  menu: ['메뉴', 'tray'],
+  menu: ['캘린더', 'calendar'],
   shopping: ['장보기', 'basket'],
   profile: ['내 정보', 'chef'],
 };

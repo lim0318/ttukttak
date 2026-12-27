@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
+import { addCooked } from '../src/db/cooked';
 import { addPlan } from '../src/db/plan';
 import { initDb, saveRecipe, type Db } from '../src/db/recipes';
-import { listShopping, setPantry } from '../src/db/shopping';
+import { listShopping, removeLines, setPantry } from '../src/db/shopping';
 import { setState } from '../src/db/meta';
-import { addPlanToShopping, planShoppingCount } from '../src/flow/planShopping';
+import { addPlanToShopping, planShopped, planShoppingCount } from '../src/flow/planShopping';
 import type { Recipe } from '../src/shared/recipe';
 
 const make = (videoId: string, title: string, ingredients: Recipe['ingredients']): Recipe => ({
@@ -86,4 +87,27 @@ test('저장해 둔 인분 배수가 곱해진다', async () => {
 test('계획이 비면 0개를 돌려주고 장보기는 그대로다', async () => {
   expect(await addPlanToShopping(db, sunday)).toBe(0);
   expect(await listShopping(db)).toEqual([]);
+});
+
+test('계획의 재료가 그대로 장보기에 있으면 담은 것으로 본다', async () => {
+  await addPlan(db, ['2026-12-22'], tofu.videoId);
+  expect(await planShopped(db, sunday)).toBe(false);
+  await addPlanToShopping(db, sunday);
+  expect(await planShopped(db, sunday)).toBe(true);
+});
+
+test('장보기에서 빼거나 계획이 늘면 다시 담을 수 있다', async () => {
+  await addPlan(db, ['2026-12-22'], tofu.videoId);
+  await addPlanToShopping(db, sunday);
+  await addPlan(db, ['2026-12-25'], tofu.videoId);
+  expect(await planShopped(db, sunday)).toBe(false);
+  await addPlanToShopping(db, sunday);
+  await removeLines(db, (await line('두부'))!.ids);
+  expect(await planShopped(db, sunday)).toBe(false);
+});
+
+test('오늘 이미 만든 요리는 담을 것에서 뺀다', async () => {
+  await addPlan(db, ['2026-12-20'], tofu.videoId);
+  await addCooked(db, tofu, sunday.getTime());
+  expect(await planShoppingCount(db, sunday)).toBe(0);
 });

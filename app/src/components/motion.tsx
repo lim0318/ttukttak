@@ -66,6 +66,8 @@ export function Pop({ on, children }: { on: boolean; children: ReactNode }) {
 /** 사진이 다 불러와지면 서서히 나타나는 Image. 그 전에는 바탕색만 보인다. */
 export function FadeImage({ onLoad, onError, style, source, ...rest }: ImageProps) {
   const opacity = useRef(new Animated.Value(0)).current;
+  // 연하게 쓰는 그림(style 의 opacity)은 그 진하기까지만 나타난다.
+  const dim = StyleSheet.flatten(style)?.opacity as number | undefined;
   const [failed, setFailed] = useState(false);
   const uri = (source as { uri?: string } | undefined)?.uri;
   // 고화질 썸네일이 없는 영상은 작은 썸네일로 바꿔 받는다.
@@ -78,7 +80,7 @@ export function FadeImage({ onLoad, onError, style, source, ...rest }: ImageProp
         if (!failed && uri && uri !== thumbFallback(uri)) setFailed(true);
         onError?.(e);
       }}
-      style={[style, { opacity }]}
+      style={[style, { opacity: dim === undefined ? opacity : opacity.interpolate({ inputRange: [0, 1], outputRange: [0, dim] }) }]}
       onLoad={e => {
         Animated.timing(opacity, { toValue: 1, duration: ms(M.fade), useNativeDriver: true }).start();
         onLoad?.(e);

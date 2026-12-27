@@ -3,7 +3,7 @@ import DayPickerSheet from '../src/components/DayPickerSheet';
 
 const wednesday = new Date(2026, 11, 23);
 const sheet = (props: Partial<React.ComponentProps<typeof DayPickerSheet>> = {}) => (
-  <DayPickerSheet title="메뉴에 넣기" subtitle="두부조림" marked={[]} today={wednesday} bottomInset={0} onConfirm={jest.fn()} onClose={jest.fn()} {...props} />
+  <DayPickerSheet title="캘린더에 넣기" subtitle="두부조림" marked={[]} today={wednesday} bottomInset={0} onConfirm={jest.fn()} onClose={jest.fn()} {...props} />
 );
 
 test('지난 날은 눌러도 고를 수 없다', async () => {
@@ -40,7 +40,7 @@ test('두 주의 같은 요일을 고르면 요일 대신 날 수로 말하고, 
 
 test('이미 메뉴가 있는 날은 이름에 표시된다', async () => {
   await render(sheet({ marked: ['2026-12-25'] }));
-  screen.getByRole('button', { name: '12월 25일 (금) 메뉴 있음' });
+  screen.getByRole('button', { name: '12월 25일 (금) 예정 있음' });
   screen.getByText('점은 이미 넣은 날이에요.');
   screen.getByText('이번 주');
   screen.getByText('다음 주');

@@ -59,7 +59,7 @@ const open = async () => {
       <DialogHost />
     </>,
   );
-  await screen.findByText('재료 2개가 모자라요');
+  await screen.findByText('재료 2개 부족');
 };
 const settle = () => act(async () => new Promise(resolve => setImmediate(resolve)));
 
@@ -68,7 +68,7 @@ test('재료를 사야 하는 것과 있는 것으로 나눠 보여준다', asyn
   screen.getByText('사야 해요 2');
   screen.getByText('있어요 2');
   screen.getByText('한식 · 밥');
-  screen.getByRole('button', { name: '요리 시작' });
+  screen.getByRole('button', { name: '뚝딱 만들기' });
   screen.getByText('순서 1');
 });
 
@@ -83,12 +83,12 @@ test('사야 하는 재료를 누르면 냉장고에 넣고 되돌릴 수 있다
   await fireEvent.press(screen.getByRole('checkbox', { name: '김치' }));
   await settle();
   screen.getByText('김치를 냉장고에 넣었어요');
-  screen.getByText('재료 1개가 모자라요');
+  screen.getByText('재료 1개 부족');
   screen.getByText('있어요 3');
   await fireEvent.press(screen.getByRole('button', { name: '되돌리기' }));
   await settle();
   expect(setPantry).toHaveBeenLastCalledWith(mockDb, '김치', false);
-  screen.getByText('재료 2개가 모자라요');
+  screen.getByText('재료 2개 부족');
 });
 
 test('재료가 다 있으면 다 있다고 말하고 담기 버튼이 없다', async () => {
@@ -121,5 +121,5 @@ test('못 불러오면 다시 시도할 수 있다', async () => {
   await render(<RecipeScreen />);
   await screen.findByText('레시피를 불러오지 못했어요.\n인터넷 연결을 확인해 주세요.');
   await fireEvent.press(screen.getByRole('button', { name: '다시 시도' }));
-  await screen.findByText('재료 2개가 모자라요');
+  await screen.findByText('재료 2개 부족');
 });

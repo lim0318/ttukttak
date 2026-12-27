@@ -66,7 +66,7 @@ test('고치는 동안에는 취소와 저장만 있고, 화면을 벗어나는 
   screen.getByText('수정');
   screen.getByRole('button', { name: '수정 취소' });
   screen.getByRole('button', { name: '저장' });
-  for (const name of ['요리 시작', '관심', '장보기에 담기', '후기 보기', '더보기']) expect(screen.queryByRole('button', { name })).toBeNull();
+  for (const name of ['뚝딱 만들기', '관심', '장보기에 담기', '후기 보기', '더보기']) expect(screen.queryByRole('button', { name })).toBeNull();
 });
 
 test('종류를 눌러도 저장을 누르기 전에는 아무것도 저장하지 않는다', async () => {
@@ -76,7 +76,7 @@ test('종류를 눌러도 저장을 누르기 전에는 아무것도 저장하�
   await press('저장');
   expect(saveRecipe).toHaveBeenCalledTimes(1);
   expect(saveRecipe).toHaveBeenCalledWith(mockDb, expect.objectContaining({ cuisine: '중식', original: expect.objectContaining({ cuisine: '한식' }) }));
-  screen.getByRole('button', { name: '요리 시작' });
+  screen.getByRole('button', { name: '뚝딱 만들기' });
 });
 
 test('바꾼 뒤 취소하면 묻고, 나가면 고치기 전으로 돌아간다', async () => {
@@ -87,7 +87,7 @@ test('바꾼 뒤 취소하면 묻고, 나가면 고치기 전으로 돌아간다
   await press('나가기');
   expect(screen.queryByDisplayValue('치즈 계란말이')).toBeNull();
   screen.getByText('계란말이');
-  screen.getByRole('button', { name: '요리 시작' });
+  screen.getByRole('button', { name: '뚝딱 만들기' });
   expect(saveRecipe).not.toHaveBeenCalled();
 });
 
@@ -95,7 +95,7 @@ test('바꾼 게 없으면 묻지 않고 바로 끝난다', async () => {
   await startEditing();
   await press('수정 취소');
   expect(currentDialog()).toBeNull();
-  screen.getByRole('button', { name: '요리 시작' });
+  screen.getByRole('button', { name: '뚝딱 만들기' });
 });
 
 test('뒤로 가기도 취소와 같게 묻는다', async () => {
